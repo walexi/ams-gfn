@@ -105,7 +105,9 @@ Pull requests opened from repository branches are automatically summarized by
 GitHub Copilot through `.github/workflows/pr-summary.yml`. Add a repository
 secret named `COPILOT_GITHUB_TOKEN` before using this workflow. The workflow
 updates only the section between `<!-- ai-pr-summary:start -->` and
-`<!-- ai-pr-summary:end -->`, preserving the rest of the PR description.
+`<!-- ai-pr-summary:end -->`, preserving the rest of the PR description. It
+allows Copilot to select an available model instead of pinning a model that may
+not be included in your Copilot plan.
 
 ## Project layout
 
