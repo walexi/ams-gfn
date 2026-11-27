@@ -5,8 +5,12 @@ type: software
 authors:
   - family-names: Onabola
     given-names: Olawale
+  - family-names: Kapur
+    given-names: Uday
+  - family-names: Hamza
+    given-names: Inès Ben
 version: 0.1.0
 date-released: 2026-11-26
-repository-code: "https://github.com/<owner>/<repository>"
+repository-code: "https://github.com/walexi/ams_GFN"
 license: MIT
 abstract: "GFlowNet-based active learning for AMS layout design."
