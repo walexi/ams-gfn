@@ -39,11 +39,8 @@ uv run python --version
 
 ## Running the project
 
-The current entry point is a small smoke entry point:
-
-```bash
-uv run python main.py
-```
+The repository currently contains the package scaffold and development
+tooling; no application entry point has been added yet.
 
 Hydra configuration files are stored in `configs/`. Add experiment-specific
 values to `configs/config.yaml` and pass overrides to a Hydra entry point with
@@ -105,16 +102,47 @@ The workflow is defined in `.github/workflows/ci.yml`.
 
 ```text
 ams_GFN/
-├── configs/              # Hydra configuration files
-├── src/ams_gfn/          # Reusable project package
-├── tests/                # Automated tests
-├── docs/                 # Development and publication documentation
-├── experiments/          # Experiment notes and reproducibility metadata
-├── CITATION.cff          # Software citation metadata
-├── main.py               # Current entry point
-├── pyproject.toml        # Project and tool configuration
-├── uv.lock               # Locked dependency versions
-└── .github/workflows/    # CI configuration
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.md
+│   │   ├── experiment_report.md
+│   │   └── feature_request.md
+│   ├── CODEOWNERS
+│   ├── dependabot.yml
+│   ├── pull_request_template.md
+│   └── workflows/
+│       └── ci.yml
+├── configs/
+│   └── config.yaml                 # Hydra configuration
+├── docs/                           # Development and publication documentation
+│   ├── architecture.md
+│   ├── configuration.md
+│   ├── experiments.md
+│   ├── getting-started.md
+│   └── publication-checklist.md
+├── experiments/
+│   └── README.md                   # Experiment and reproducibility guidance
+├── src/ams_gfn/                    # Reusable project package
+│   ├── active_learning/
+│   ├── data/
+│   ├── gflownet/
+│   ├── models/
+│   ├── objectives/
+│   └── utils/
+├── tests/
+│   └── test_smoke.py
+├── .gitignore
+├── .pre-commit-config.yaml
+├── .python-version
+├── AUTHORS.md
+├── CITATION.cff                   # Software citation metadata
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── pyproject.toml                  # Project and tool configuration
+├── README.md
+├── SECURITY.md
+└── uv.lock                         # Locked dependency versions
 ```
 
 Generated files such as `.venv/`, `__pycache__/`, `.pytest_cache/`, and Ruff
