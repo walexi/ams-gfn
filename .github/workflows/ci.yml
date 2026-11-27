@@ -36,4 +36,8 @@ jobs:
 
       - name: Run tests
         if: always()
-        run: uv run pytest
+        run: uv run pytest --cov=ams_gfn --cov-report=term-missing
+
+      - name: Run type checks
+        if: always()
+        run: uv run mypy src tests
