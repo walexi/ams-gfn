@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# uv virtual environment
+.venv/
+
+# Test and tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Coverage reports
+.coverage
+.coverage.*
+htmlcov/
+
+# Data, experiments, and generated results
+data/raw/
+data/processed/
+experiments/logs/
+experiments/checkpoints/
+experiments/results/
+outputs/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
