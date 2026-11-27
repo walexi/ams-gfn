@@ -3,6 +3,8 @@
 ## Authors
 
 - Olawale Onabola
+- Uday Kapur
+- Inès Ben Hamza
 
 Update this file as authorship and contribution roles become formalized. For
 publication work, follow the applicable school, supervisor, and journal
