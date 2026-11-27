@@ -10,3 +10,16 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+# Data, experiments, and generated results
+data/raw/
+data/processed/
+experiments/logs/
+experiments/checkpoints/
+experiments/results/
+outputs/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
