@@ -101,14 +101,6 @@ installs dependencies with uv, runs the pre-commit checks, executes pytest with
 coverage, and runs mypy type checks.
 The workflow is defined in `.github/workflows/ci.yml`.
 
-Pull requests opened from repository branches are automatically summarized by
-GitHub Copilot through `.github/workflows/pr-summary.yml`. Add a repository
-secret named `COPILOT_GITHUB_TOKEN` before using this workflow. The workflow
-updates only the section between `<!-- ai-pr-summary:start -->` and
-`<!-- ai-pr-summary:end -->`, preserving the rest of the PR description. It
-uses the structured prompt in
-`.github/prompts/pr-summary.prompt.yml` and the `claude-sonnet-4.5` model.
-
 ## Project layout
 
 ```text
