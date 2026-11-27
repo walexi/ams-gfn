@@ -1,8 +1,8 @@
 # AMS-GFN
 
-[![CI](https://github.com/walexi/ams_GFN/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/walexi/ams_GFN/actions/workflows/ci.yml)
+[![CI](https://github.com/walexi/ams-gfn/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/walexi/ams-gfn/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.13%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![License](https://img.shields.io/github/license/walexi/ams_GFN)](LICENSE)
+[![License](https://img.shields.io/github/license/walexi/ams-gfn)](LICENSE)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](.pre-commit-config.yaml)
 
 AMS-GFN is a Python project for exploring GFlowNet-based active learning for AMS
@@ -21,8 +21,8 @@ pytest for testing.
 Clone the repository and enter the project directory:
 
 ```bash
-git clone git@github.com:walexi/ams_GFN.git
-cd ams_GFN
+git clone git@github.com:walexi/ams-gfn.git
+cd ams-gfn
 ```
 
 Create the virtual environment and install the locked dependencies:
@@ -101,7 +101,7 @@ The workflow is defined in `.github/workflows/ci.yml`.
 ## Project layout
 
 ```text
-ams_GFN/
+ams-gfn/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug_report.md

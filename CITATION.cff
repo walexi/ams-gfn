@@ -11,6 +11,6 @@ authors:
     given-names: Inès Ben
 version: 0.1.0
 date-released: 2026-11-26
-repository-code: "https://github.com/walexi/ams_GFN"
+repository-code: "https://github.com/walexi/ams-gfn"
 license: MIT
 abstract: "GFlowNet-based active learning for AMS layout design."
