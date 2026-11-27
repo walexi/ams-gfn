@@ -11,6 +11,11 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 
+# Coverage reports
+.coverage
+.coverage.*
+htmlcov/
+
 # Data, experiments, and generated results
 data/raw/
 data/processed/
