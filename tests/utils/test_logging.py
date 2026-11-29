@@ -19,10 +19,11 @@ def clean_root_logger() -> Iterator[logging.Logger]:
     try:
         yield root_logger
     finally:
-        for handler in root_logger.handlers:
-            handler.close()
-        root_logger.handlers.clear()
-        root_logger.handlers.extend(original_handlers)
+        for handler in root_logger.handlers[:]:
+            if getattr(handler, "_ams_gfn_handler", False):
+                root_logger.removeHandler(handler)
+                handler.close()
+        root_logger.handlers[:] = original_handlers
         root_logger.setLevel(original_level)
 
 
@@ -41,8 +42,13 @@ def test_configure_logging_adds_one_console_handler(
     configure_logging()
     configure_logging()
 
-    assert len(clean_root_logger.handlers) == 1
-    assert isinstance(clean_root_logger.handlers[0], logging.StreamHandler)
+    project_handlers = [
+        handler
+        for handler in clean_root_logger.handlers
+        if getattr(handler, "_ams_gfn_handler", False)
+    ]
+    assert len(project_handlers) == 1
+    assert isinstance(project_handlers[0], logging.StreamHandler)
 
 
 def test_configure_logging_sets_root_level(
