@@ -129,7 +129,10 @@ ams-gfn/
 │   ├── models/
 │   ├── objectives/
 │   └── utils/
+│       └── logging.py              # Centralized project logging configuration
 ├── tests/
+│   ├── utils/
+│   │   └── test_logging.py         # Logging configuration tests
 │   └── test_smoke.py
 ├── .gitignore
 ├── .pre-commit-config.yaml
