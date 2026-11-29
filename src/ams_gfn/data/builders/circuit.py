@@ -195,8 +195,6 @@ def _add_net_geometry(
         via_count=geometry["via_count"],
         span_x=geometry["span_x"],
         span_y=geometry["span_y"],
-        est_r_ohm=geometry["est_r_ohm"],
-        est_c_ff=geometry["est_c_ff"],
         is_port=float(is_port),
     )
 
