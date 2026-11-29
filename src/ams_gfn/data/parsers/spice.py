@@ -1,0 +1,238 @@
+"""Parser for OSIRIS pre-layout SPICE netlists."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from ams_gfn.data.types import Circuit, Component, Net, PinConnection
+from ams_gfn.utils.logging import get_logger
+
+logger = get_logger(__name__)
+
+
+UNIT_SCALE = {
+    "f": 1e-15,
+    "p": 1e-12,
+    "n": 1e-9,
+    "u": 1e-6,
+    "m": 1e-3,
+    "k": 1e3,
+    "meg": 1e6,
+    "g": 1e9,
+}
+
+SKY130_MIM_CAP_FF_PER_UM2 = 2.0
+
+
+def parse_eng_value(value: str) -> float:
+    """Parse a decimal value with an optional engineering suffix."""
+    text = value.strip()
+    suffix_start = next(
+        (index for index, character in enumerate(text) if character.isalpha()),
+        len(text),
+    )
+    number_text = text[:suffix_start]
+    suffix = text[suffix_start:].lower()
+    try:
+        number = float(number_text)
+    except ValueError:
+        return 0.0
+    return number * UNIT_SCALE.get(suffix, 1.0)
+
+
+def _component_parameters(tokens: list[str]) -> dict[str, float]:
+    """Return keyword parameters from a tokenized SPICE component line."""
+    parameters: dict[str, float] = {}
+    for token in tokens:
+        if "=" not in token:
+            continue
+        key, raw_value = token.split("=", 1)
+        parameters[key.lower()] = parse_eng_value(raw_value)
+    return parameters
+
+
+def _component_geometry(
+    parameters: dict[str, float],
+) -> tuple[float, float, float, float]:
+    """Return width, length, finger count, and multiplier in model units."""
+    return (
+        parameters.get("w", 0.0) * 1e6,
+        parameters.get("l", 0.0) * 1e6,
+        parameters.get("nf", 1.0),
+        parameters.get("m", 1.0),
+    )
+
+
+def _parse_mosfet(
+    name: str,
+    positional_tokens: list[str],
+    parameters: dict[str, float],
+) -> tuple[Component, set[Net]]:
+    """Parse a MOSFET component."""
+    terminals = {
+        "D": positional_tokens[1],
+        "G": positional_tokens[2],
+        "S": positional_tokens[3],
+        "B": positional_tokens[4],
+    }
+    model = positional_tokens[5].lower()
+    dev_type = 1.0 if ("nfet" in model or "nmos" in model) else 2.0
+    width, length, fingers, multiplier = _component_geometry(parameters)
+    return (
+        Component(
+            name,
+            dev_type,
+            model,
+            terminals,
+            width,
+            length,
+            fingers,
+            multiplier,
+            0.0,
+        ),
+        {Net(net_name) for net_name in terminals.values()},
+    )
+
+
+def _parse_capacitor(
+    name: str,
+    positional_tokens: list[str],
+    parameters: dict[str, float],
+) -> tuple[Component, set[Net]]:
+    """Parse a capacitor component."""
+    terminals = {"P": positional_tokens[1], "N": positional_tokens[2]}
+    model = positional_tokens[3].lower() if len(positional_tokens) >= 4 else "capacitor"
+    width, length, fingers, multiplier = _component_geometry(parameters)
+    if "c" in parameters:
+        value = parameters["c"] * 1e15
+    elif width > 0 and length > 0:
+        value = width * length * SKY130_MIM_CAP_FF_PER_UM2
+    elif len(positional_tokens) >= 4:
+        value = parse_eng_value(positional_tokens[3]) * 1e15
+    else:
+        value = 0.0
+    return (
+        Component(
+            name,
+            3.0,
+            model,
+            terminals,
+            width,
+            length,
+            fingers,
+            multiplier,
+            value,
+        ),
+        {Net(net_name) for net_name in terminals.values()},
+    )
+
+
+def _parse_resistor(
+    name: str,
+    positional_tokens: list[str],
+    parameters: dict[str, float],
+) -> tuple[Component, set[Net]]:
+    """Parse a resistor component."""
+    terminals = {"P": positional_tokens[1], "N": positional_tokens[2]}
+    model = positional_tokens[3].lower() if len(positional_tokens) >= 4 else "resistor"
+    width, length, fingers, multiplier = _component_geometry(parameters)
+    if "r" in parameters:
+        value = parameters["r"]
+    elif len(positional_tokens) >= 4:
+        value = parse_eng_value(positional_tokens[3])
+    else:
+        value = 0.0
+    return (
+        Component(
+            name,
+            4.0,
+            model,
+            terminals,
+            width,
+            length,
+            fingers,
+            multiplier,
+            value,
+        ),
+        {Net(net_name) for net_name in terminals.values()},
+    )
+
+
+def _extract_component(tokens: list[str]) -> tuple[Component, set[Net]]:
+    """Extract one component and its referenced nets from SPICE tokens."""
+    name = tokens[0]
+    prefix = name.upper()
+    positional_tokens = [token for token in tokens if "=" not in token]
+    parameters = _component_parameters(tokens)
+
+    if prefix.startswith(("M", "XM")) and len(positional_tokens) >= 6:
+        return _parse_mosfet(name, positional_tokens, parameters)
+    if prefix.startswith(("C", "XC")) and len(positional_tokens) >= 3:
+        return _parse_capacitor(name, positional_tokens, parameters)
+    if prefix.startswith(("R", "XR")) and len(positional_tokens) >= 3:
+        return _parse_resistor(name, positional_tokens, parameters)
+    raise ValueError(f"Unable to resolve component: {name}")
+
+
+def parse_netlist(spice_path: Path) -> Circuit:
+    """Parse an OSIRIS pre-layout SPICE netlist.
+
+    Args:
+        spice_path: Path to the SPICE netlist file.
+
+    Returns:
+        Parsed circuit containing immutable tuples of components, nets, and
+        top-level pin connections.
+
+    Raises:
+        FileNotFoundError: If the netlist does not exist.
+        ValueError: If a component line cannot be parsed.
+    """
+    path = Path(spice_path)
+    if not path.is_file():
+        message = f"Netlist file does not exist: {path}"
+        logger.error(message)
+        raise FileNotFoundError(message)
+
+    logger.debug("Reading pre-layout SPICE netlist file: %s", path)
+    components: list[Component] = []
+    nets: set[Net] = set()
+    pin_connections: set[PinConnection] = set()
+    subckt_name = ""
+
+    with path.open() as file:
+        raw_lines = file.readlines()
+
+    lines: list[str] = []
+    for raw_line in raw_lines:
+        line = raw_line.strip()
+        if not line or line.startswith("*"):
+            continue
+        if line.startswith("+") and lines:
+            lines[-1] += " " + line[1:].strip()
+        else:
+            lines.append(line)
+
+    for line in lines:
+        tokens = line.split()
+        head = tokens[0].lower()
+
+        if head == ".subckt" and len(tokens) >= 2:
+            subckt_name = tokens[1]
+            port_nets = {Net(token) for token in tokens[2:]}
+            pin_connections.update(PinConnection(net) for net in port_nets)
+            nets.update(port_nets)
+            continue
+        if head.startswith("."):
+            continue
+
+        component, component_nets = _extract_component(tokens)
+        components.append(component)
+        nets.update(component_nets)
+
+    return Circuit(
+        name=subckt_name,
+        components=tuple(components),
+        nets=tuple(nets),
+        pin_connections=tuple(pin_connections),
+    )
