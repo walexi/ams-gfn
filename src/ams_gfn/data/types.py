@@ -8,32 +8,28 @@ from typing import Any, Self
 
 @dataclass(frozen=True, slots=True)
 class Component:
-    """Represent a component in a parsed GDSII.
+    """Represent a component parsed from a GDSII layout or SPICE netlist.
 
     Attributes:
-        name:        type of device
-        device_type: 1.0 if "nfet" or "nmos" else 2.0
-        model:
-        terminals:
-        width:       Channel width (or passive width) in microns (µm)
-        length:      Channel length (or passive length) in microns (µm)
-        nf:          Total number of fingers
-        m:           Device multiplier (number of parallel instances)
-        value:       Nominal component value for passives (fF for capacitors,
-                     Ohms for resistors, and 0.0 for MOSFETs)
-        x:           Physical X-coordinate of the device's center in microns (µm),
-                     centered relative to the chip's midpoint
-        y:           Physical Y-coordinate of the device's center in microns (µm),
-                     centered relative to the chip's midpoint
-        angles:      cell's placement rotation angle (sine_angle, cos_angle)
-        bw:          Physical bounding-box width of the placed layout cell(s)
-                     in microns (µm)
-        bh:          Physical bounding-box height of the placed layout cell(s)
-                     in microns (µm)
-        mirror:      Reflection flag (1.0 if mirrored across the X-axis in GDSII,
-                     0.0 otherwise)
-        split_count: Number of separate physical layout subcells merged to form this
-                     single SPICE device.
+        name: Component identifier from the source netlist or layout.
+        device_type: Numeric device category used to match SPICE and GDSII devices.
+        model: Device model or passive component type.
+        terminals: Mapping from terminal names to net names.
+        width: Channel or passive width in micrometres.
+        length: Channel or passive length in micrometres.
+        nf: Total number of device fingers.
+        m: Device multiplier, representing parallel instances.
+        value: Nominal passive value; capacitors use femtofarads and resistors use
+            ohms. MOSFETs use zero.
+        x: Layout-centred X-coordinate in micrometres relative to the chip centre.
+        y: Layout-centred Y-coordinate in micrometres relative to the chip centre.
+        angles: Sine and cosine of the layout placement angle.
+        angle: Layout placement angle in degrees.
+        bw: Placed layout bounding-box width in micrometres.
+        bh: Placed layout bounding-box height in micrometres.
+        mirror: Whether the layout instance is mirrored across the X-axis.
+        split_count: Number of layout subcells merged into this component.
+        near: Nearest nearby component, when proximity links have been added.
     """
 
     name: str
@@ -66,22 +62,23 @@ class Component:
 
 @dataclass(frozen=True, slots=True)
 class Net:
-    """Represent a net in a parsed GDSII.
+    """Represent a net parsed from a GDSII layout or SPICE netlist.
 
     Attributes:
-        name: name of net
-        li1:  Local Interconnect 1. The lowest, ultra-thin routing layer
-              (made of titanium nitride) sitting directly above the silicon transistors.
-        met1: Metal 1. Primary block-level routing and device pin connections
-              (usually routed horizontally). The routing layer above li1.
-        met2: Metal 2. Intermediate block-level routing that is stacked above met1
-              (usually routed vertically).
-        met3: Metal 3. Longer signal routing across analog blocks, local power/ground
-              distribution, and bottom plate of MIM capacitors.
-        met4: Metal 4. Global signals, clock/bias lines, power rails, and top plate
-              / bottom plate of MIM capacitors.
-        met5: Metal 5. Topmost, lowest-resistance layer used for chip-wide power grids
-              (VDD/VSS), I/O pad connections, and top-plate MIM capacitors.
+        name: Net identifier.
+        li1: Routed polygon area on Local Interconnect 1 in square micrometres.
+        met1: Routed polygon area on Metal 1 in square micrometres.
+        met2: Routed polygon area on Metal 2 in square micrometres.
+        met3: Routed polygon area on Metal 3 in square micrometres.
+        met4: Routed polygon area on Metal 4 in square micrometres.
+        met5: Routed polygon area on Metal 5 in square micrometres.
+        via_count: Number of vias crossing routing layers on this net.
+        span_x: Routed-shape bounding-box width in micrometres.
+        span_y: Routed-shape bounding-box height in micrometres.
+        r: Resistance feature associated with the net, when available.
+        c: Capacitance feature associated with the net, when available.
+        is_port: Whether the net is declared as a top-level port in the SPICE
+            subcircuit definition, represented as ``1.0`` or ``0.0``.
     """
 
     name: str
@@ -101,12 +98,14 @@ class Net:
 
 @dataclass(frozen=True, slots=True)
 class PinConnection:
-    """Represent a component-to-pin connection.
+    """Represent a connection between a component terminal and a net.
 
     Attributes:
-        compoent: Identifier of the component attached to the pin.
-        pin: Name of the connected pin, such as ``drain``, ``source``, or
-            ``gate``.
+        pin: Net connected to the component terminal.
+        component: Component attached to the net, when layout matching is complete.
+        x: Layout X-coordinate of the connection in micrometres.
+        y: Layout Y-coordinate of the connection in micrometres.
+        terminal: Component terminal name, such as ``D``, ``G``, ``S``, or ``B``.
     """
 
     pin: Net
@@ -118,10 +117,16 @@ class PinConnection:
 
 @dataclass(frozen=True, slots=True)
 class Circuit:
-    """Intermediate representation of a parsed GDSII file.
+    """Immutable intermediate representation of a parsed circuit.
 
     Attributes:
-        components: Components extracted from the source GDSII file.
+        name: Circuit or subcircuit name.
+        components: Components extracted from the SPICE netlist and enriched with
+            matching GDSII layout data when available.
+        nets: Nets extracted from the SPICE netlist and enriched with layout data
+            when available.
+        pin_connections: Component-to-net connections extracted from the source
+            files.
     """
 
     name: str

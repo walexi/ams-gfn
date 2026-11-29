@@ -13,13 +13,14 @@ logger = get_logger(__name__)
 
 
 def _classify_osiris_gds_cell(cell_name: str) -> tuple[float | None, int]:
-    """Maps OSIRIS subcell names (e.g., DCL_NMOS_S_..._X3_Y1_...) to (type_id, sub_nf).
+    """Classify an OSIRIS subcell name and determine its finger count.
 
     Args:
-        cell_name (str): _description_
+        cell_name: OSIRIS subcell name, including its device type and dimensions.
 
     Returns:
-        tuple[float | None, int]: _description_
+        A tuple containing the numeric device type and the number of fingers in the
+        subcell. The device type is ``None`` for unrecognized cells.
     """
     upper = cell_name.upper()
     nf_match = re.search(r"_X(\d+)_Y(\d+)_", upper)
@@ -42,12 +43,13 @@ def _build_layout_netlist(
     """Build the KLayout netlist and registered metal/via layers.
 
     Args:
-        layout (Any): _description_
-        top_cell (Any): _description_
-        layers (dict[str, tuple[Any, Any, Any]]): _description_
+        layout: KLayout layout containing the top-level cell.
+        top_cell: Top-level KLayout cell to inspect.
+        layers: Mapping from layer names to metal, via, and text layer IDs.
 
     Returns:
-        tuple[Any, dict[str, Any], dict[str, Any]]: _description_
+        A tuple containing the KLayout netlist object, registered metal layers, and
+        registered via layers.
     """
     all_layer_ids = [
         lid for layer_ids in layers.values() for lid in layer_ids if lid is not None
@@ -79,14 +81,15 @@ def _extract_net_geometry(
     """Extract per-net metal area, routing dimensions, and regions.
 
     Args:
-        l2n (Any): _description_
-        top_cell (Any): _description_
-        reg_metals (dict[str, Any]): _description_
-        reg_vias (dict[str, Any]): _description_
-        dbu (float): _description_
+        l2n: KLayout layout-to-netlist extractor.
+        top_cell: Top-level KLayout cell whose netlist is being inspected.
+        reg_metals: Mapping from routing-layer names to KLayout metal layers.
+        reg_vias: Mapping from routing-layer names to KLayout via layers.
+        dbu: Layout database-unit scale in micrometres.
 
     Returns:
-        dict[str, Any]: _description_
+        A mapping from expanded net names to layer areas, via counts, bounding-box
+        spans, and the combined KLayout region.
     """
     l2n.extract_netlist()
     top_circuit = l2n.netlist().circuit_by_name(top_cell.name)
@@ -121,13 +124,14 @@ def _extract_gds_devices(
     """Extract recognized OSIRIS device instances from the top cell.
 
     Args:
-        top_cell (Any): _description_
-        dbu (float): _description_
-        chip_cx (float): _description_
-        chip_cy (float): _description_
+        top_cell: Top-level KLayout cell containing device instances.
+        dbu: Layout database-unit scale in micrometres.
+        chip_cx: Chip-centre X-coordinate in micrometres.
+        chip_cy: Chip-centre Y-coordinate in micrometres.
 
     Returns:
-        list[dict[str, Any]]: _description_
+        Device dictionaries containing the recognized type, geometry, placement,
+        and source cell name.
     """
     devices: list[dict[str, Any]] = []
     for instance in top_cell.each_inst():
@@ -157,13 +161,15 @@ def parse_gdsii(gds_path: Path) -> tuple:
     """Parse a GDSII file into an intermediate representation.
 
     Args:
-        gds_path (Path): _description_
+        gds_path: Path to the GDSII layout file.
 
     Raises:
-        FileNotFoundError: _description_
+        FileNotFoundError: If ``gds_path`` does not exist.
+        OSError: If KLayout cannot read the file.
 
     Returns:
-        tuple: _description_
+        A tuple containing the extracted device dictionaries, per-net geometry, and
+        ``(chip_cx, chip_cy, dbu)`` layout metadata.
     """
     gds_path = Path(gds_path)
     if not gds_path.is_file():
