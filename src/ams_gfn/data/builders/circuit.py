@@ -20,7 +20,27 @@ def build_circuit(
     gds_path: Path,
     proximity_radius_um: float = 15.0,
 ) -> Circuit:
-    """Build an enriched immutable circuit from SPICE and GDSII files."""
+    """Build an immutable circuit enriched with GDSII layout information.
+
+    The SPICE netlist provides the circuit topology and component parameters.
+    Matching GDSII devices add placement, dimensions, routing geometry, and
+    pin coordinates. Components that cannot be matched retain default layout
+    values.
+
+    Args:
+        spice_path: Path to the source SPICE netlist.
+        gds_path: Path to the source GDSII layout.
+        proximity_radius_um: Maximum distance in micrometres for linking a
+            component to nearby components.
+
+    Returns:
+        An immutable circuit containing enriched components, nets, and pin
+        connections.
+
+    Raises:
+        FileNotFoundError: If either input file does not exist.
+        ValueError: If the SPICE netlist contains an unsupported component line.
+    """
     parsed_circuit = parse_netlist(spice_path)
     gds_devices, net_geometry, (chip_cx, chip_cy, dbu) = parse_gdsii(gds_path)
 
@@ -63,7 +83,17 @@ def _add_layout_geometry(
     net_geometry: dict[str, Any],
     dbu: float,
 ) -> tuple[tuple[Component, ...], tuple[Any | None, ...]]:
-    """Return components enriched with matched GDSII geometry."""
+    """Match components to GDSII instances and apply layout geometry.
+
+    Args:
+        components: Components parsed from the SPICE netlist.
+        gds_devices: Recognized device instances extracted from GDSII.
+        net_geometry: Per-net GDSII routing geometry used for matching.
+        dbu: Layout database-unit scale in micrometres.
+
+    Returns:
+        A tuple containing updated components and their matched bounding boxes.
+    """
     used_gds: set[int] = set()
     updated_components: list[Component] = []
     matched_boxes: list[Any | None] = []
@@ -102,7 +132,21 @@ def _choose_gds_devices(
     net_geometry: dict[str, Any],
     used_gds: set[int],
 ) -> list[tuple[int, dict[str, Any]]]:
-    """Choose the best GDSII device instances for one component."""
+    """Choose the best unused GDSII instances for one component.
+
+    Candidates are ranked by terminal-net overlap and a small diode-specific
+    bonus for four-terminal or DCL cells. Selected instance indices are added
+    to ``used_gds`` so that they cannot be reused by another component.
+
+    Args:
+        component: SPICE component to match.
+        gds_devices: Recognized GDSII device instances.
+        net_geometry: Per-net routing regions used to score overlap.
+        used_gds: Set of already-assigned GDSII device indices.
+
+    Returns:
+        Selected GDSII device indices and their device dictionaries.
+    """
     candidates = []
     for index, gds_device in enumerate(gds_devices):
         if index in used_gds or gds_device["type_id"] != component.device_type:
@@ -140,7 +184,16 @@ def _layout_values(
     chosen: list[tuple[int, dict[str, Any]]],
     dbu: float,
 ) -> tuple[dict[str, float], Any | None]:
-    """Calculate aggregate layout values for matched GDSII devices."""
+    """Calculate aggregate placement and bounding-box values.
+
+    Args:
+        chosen: Matched GDSII device indices and device dictionaries.
+        dbu: Layout database-unit scale in micrometres.
+
+    Returns:
+        A tuple containing aggregate layout values and the merged bounding box.
+        If no devices were matched, default values and ``None`` are returned.
+    """
     if not chosen:
         return (
             {
@@ -179,7 +232,17 @@ def _add_net_geometry(
     geometry: dict[str, Any] | None,
     is_port: bool,
 ) -> Net:
-    """Return a net enriched with layout geometry."""
+    """Return a net enriched with GDSII routing geometry.
+
+    Args:
+        net: Net parsed from the SPICE netlist.
+        geometry: Per-net GDSII geometry, or ``None`` when no layout match exists.
+        is_port: Whether the net is a top-level circuit port.
+
+    Returns:
+        A new net containing the available routing areas, dimensions, and port
+        flag. The input net is not mutated.
+    """
     if geometry is None:
         return replace(net, is_port=float(is_port))
 
@@ -203,7 +266,16 @@ def _add_proximity_links(
     components: tuple[Component, ...],
     radius_um: float,
 ) -> tuple[Component, ...]:
-    """Return components with references to their nearest nearby component."""
+    """Attach each component's nearest component within a distance radius.
+
+    Args:
+        components: Immutable component sequence to enrich.
+        radius_um: Maximum linking distance in micrometres.
+
+    Returns:
+        A new tuple of components with their ``near`` references populated when
+        a nearby component exists.
+    """
     nearby_names: dict[str, str] = {}
     for component in components:
         nearby = [
@@ -241,7 +313,22 @@ def _attach_pin_connections(
     chip_cy: float,
     dbu: float,
 ) -> tuple[PinConnection, ...]:
-    """Return pin connections with updated net, component, and coordinates."""
+    """Attach finalized nets, components, and coordinates to pin connections.
+
+    Args:
+        pin_connections: Connections produced while parsing the SPICE netlist.
+        components: Components enriched with GDSII layout information.
+        net_by_name: Finalized nets keyed by net name.
+        net_geometry: Per-net GDSII routing geometry.
+        matched_boxes: Matched component bounding boxes in component order.
+        chip_cx: Chip-centre X-coordinate in micrometres.
+        chip_cy: Chip-centre Y-coordinate in micrometres.
+        dbu: Layout database-unit scale in micrometres.
+
+    Returns:
+        Pin connections updated with final net and component objects and layout
+        coordinates.
+    """
     by_net: dict[str, list[PinConnection]] = defaultdict(list)
     for connection in pin_connections:
         by_net[connection.pin.name].append(connection)
@@ -290,7 +377,20 @@ def _pin_offset(
     chip_cy: float,
     dbu: float,
 ) -> tuple[float, float]:
-    """Calculate a component pin offset from an overlapping layout region."""
+    """Calculate a component pin offset from an overlapping routing region.
+
+    Args:
+        component: Component whose pin offset is being calculated.
+        device_box: Matched component bounding box, if available.
+        geometry: Net geometry containing the routed region, if available.
+        chip_cx: Chip-centre X-coordinate in micrometres.
+        chip_cy: Chip-centre Y-coordinate in micrometres.
+        dbu: Layout database-unit scale in micrometres.
+
+    Returns:
+        The X and Y offsets from the component centre in micrometres. ``(0.0,
+        0.0)`` is returned when no overlapping region can be determined.
+    """
     if device_box is None or geometry is None:
         return 0.0, 0.0
 

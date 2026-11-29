@@ -25,7 +25,19 @@ SKY130_MIM_CAP_FF_PER_UM2 = 2.0
 
 
 def parse_eng_value(value: str) -> float:
-    """Parse a decimal value with an optional engineering suffix."""
+    """Parse a decimal value with an optional engineering suffix.
+
+    Unknown suffixes are treated as unitless values. Malformed numeric text is
+    converted to ``0.0`` so that a malformed component parameter does not abort
+    the complete netlist parse.
+
+    Args:
+        value: Text containing a decimal number and optional suffix, such as
+            ``"2.5u"`` or ``"10k"``.
+
+    Returns:
+        The numeric value after applying the engineering-prefix scale.
+    """
     text = value.strip()
     suffix_start = next(
         (index for index, character in enumerate(text) if character.isalpha()),
@@ -41,7 +53,14 @@ def parse_eng_value(value: str) -> float:
 
 
 def _component_parameters(tokens: list[str]) -> dict[str, float]:
-    """Return keyword parameters from a tokenized SPICE component line."""
+    """Extract keyword parameters from a tokenized SPICE component line.
+
+    Args:
+        tokens: Whitespace-tokenized component-line fields.
+
+    Returns:
+        A mapping from lower-case parameter names to parsed numeric values.
+    """
     parameters: dict[str, float] = {}
     for token in tokens:
         if "=" not in token:
@@ -54,7 +73,17 @@ def _component_parameters(tokens: list[str]) -> dict[str, float]:
 def _component_geometry(
     parameters: dict[str, float],
 ) -> tuple[float, float, float, float]:
-    """Return width, length, finger count, and multiplier in model units."""
+    """Extract MOSFET and passive geometry parameters.
+
+    Width and length values are converted from metres to micrometres. Missing
+    geometry parameters use zero for dimensions and one for multiplicities.
+
+    Args:
+        parameters: Parsed keyword parameters from a SPICE component line.
+
+    Returns:
+        A tuple containing width, length, finger count, and multiplier.
+    """
     return (
         parameters.get("w", 0.0) * 1e6,
         parameters.get("l", 0.0) * 1e6,
@@ -68,7 +97,16 @@ def _parse_mosfet(
     positional_tokens: list[str],
     parameters: dict[str, float],
 ) -> tuple[Component, set[Net]]:
-    """Parse a MOSFET component."""
+    """Parse a MOSFET component and collect its referenced nets.
+
+    Args:
+        name: Component identifier.
+        positional_tokens: Non-keyword fields from the component line.
+        parameters: Parsed keyword parameters from the component line.
+
+    Returns:
+        The parsed component and the set of nets referenced by its terminals.
+    """
     terminals = {
         "D": positional_tokens[1],
         "G": positional_tokens[2],
@@ -99,7 +137,20 @@ def _parse_capacitor(
     positional_tokens: list[str],
     parameters: dict[str, float],
 ) -> tuple[Component, set[Net]]:
-    """Parse a capacitor component."""
+    """Parse a capacitor component and collect its referenced nets.
+
+    Capacitor values are stored in femtofarads. Values are taken from the
+    explicit ``c`` parameter, inferred from dimensions, or read from the
+    positional value field, in that order.
+
+    Args:
+        name: Component identifier.
+        positional_tokens: Non-keyword fields from the component line.
+        parameters: Parsed keyword parameters from the component line.
+
+    Returns:
+        The parsed component and the set of nets connected to its terminals.
+    """
     terminals = {"P": positional_tokens[1], "N": positional_tokens[2]}
     model = positional_tokens[3].lower() if len(positional_tokens) >= 4 else "capacitor"
     width, length, fingers, multiplier = _component_geometry(parameters)
@@ -132,7 +183,16 @@ def _parse_resistor(
     positional_tokens: list[str],
     parameters: dict[str, float],
 ) -> tuple[Component, set[Net]]:
-    """Parse a resistor component."""
+    """Parse a resistor component and collect its referenced nets.
+
+    Args:
+        name: Component identifier.
+        positional_tokens: Non-keyword fields from the component line.
+        parameters: Parsed keyword parameters from the component line.
+
+    Returns:
+        The parsed component and the set of nets connected to its terminals.
+    """
     terminals = {"P": positional_tokens[1], "N": positional_tokens[2]}
     model = positional_tokens[3].lower() if len(positional_tokens) >= 4 else "resistor"
     width, length, fingers, multiplier = _component_geometry(parameters)
