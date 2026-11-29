@@ -6,7 +6,6 @@
   "python.analysis.exclude": [
     "**/Osiris_Dataset/**",
     "**/osiris/**",
-    "**/.venv/**",
     "**/.mypy_cache/**",
     "**/.ruff_cache/**",
     "**/.pytest_cache/**"
@@ -16,7 +15,6 @@
   "files.watcherExclude": {
     "**/Osiris_Dataset/**": true,
     "**/osiris/**": true,
-    "**/.venv/**": true,
     "**/.mypy_cache/**": true,
     "**/.ruff_cache/**": true,
     "**/.pytest_cache/**": true,
@@ -25,13 +23,11 @@
   "search.exclude": {
     "**/Osiris_Dataset/**": true,
     "**/osiris/**": true,
-    "**/.venv/**": true,
     "**/*.parquet": true
   },
   "files.exclude": {
     "**/Osiris_Dataset/**": true,
-    "**/osiris/**": true,
-    "**/.venv/**": true
+    "**/osiris/**": true
   },
   "editor.codeActionsOnSave": {
     "source.fixAll.ruff": "explicit",
