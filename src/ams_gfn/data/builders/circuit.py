@@ -1,0 +1,307 @@
+"""Build immutable circuits from SPICE and GDSII data."""
+
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+from klayout import db
+
+from ams_gfn.data.parsers.gdsii import parse_gdsii
+from ams_gfn.data.parsers.spice import parse_netlist
+from ams_gfn.data.types import Circuit, Component, Net, PinConnection
+
+
+def build_circuit(
+    spice_path: Path,
+    gds_path: Path,
+    proximity_radius_um: float = 15.0,
+) -> Circuit:
+    """Build an enriched immutable circuit from SPICE and GDSII files."""
+    parsed_circuit = parse_netlist(spice_path)
+    gds_devices, net_geometry, (chip_cx, chip_cy, dbu) = parse_gdsii(gds_path)
+
+    components, matched_boxes = _add_layout_geometry(
+        parsed_circuit.components,
+        gds_devices,
+        net_geometry,
+        dbu,
+    )
+    components = _add_proximity_links(components, proximity_radius_um)
+
+    port_names = {pin.pin.name for pin in parsed_circuit.pin_connections}
+    nets = tuple(
+        _add_net_geometry(net, net_geometry.get(net.name), net.name in port_names)
+        for net in parsed_circuit.nets
+    )
+    net_by_name = {net.name: net for net in nets}
+    pin_connections = _attach_pin_connections(
+        parsed_circuit.pin_connections,
+        components,
+        net_by_name,
+        net_geometry,
+        matched_boxes,
+        chip_cx,
+        chip_cy,
+        dbu,
+    )
+
+    return Circuit(
+        name=parsed_circuit.name,
+        components=components,
+        nets=nets,
+        pin_connections=pin_connections,
+    )
+
+
+def _add_layout_geometry(
+    components: tuple[Component, ...],
+    gds_devices: list[dict[str, Any]],
+    net_geometry: dict[str, Any],
+    dbu: float,
+) -> tuple[tuple[Component, ...], tuple[Any | None, ...]]:
+    """Return components enriched with matched GDSII geometry."""
+    used_gds: set[int] = set()
+    updated_components: list[Component] = []
+    matched_boxes: list[Any | None] = []
+
+    for component in components:
+        chosen = _choose_gds_devices(
+            component,
+            gds_devices,
+            net_geometry,
+            used_gds,
+        )
+        geometry, matched_box = _layout_values(chosen, dbu)
+        matched_boxes.append(matched_box)
+
+        radians = math.radians(geometry["angle"])
+        updated_components.append(
+            replace(
+                component,
+                x=geometry["x"],
+                y=geometry["y"],
+                bw=geometry["width"],
+                bh=geometry["height"],
+                angles=(math.sin(radians), math.cos(radians)),
+                mirror=geometry["mirror"],
+                split_count=geometry["split_count"],
+                angle=geometry["angle"],
+            )
+        )
+
+    return tuple(updated_components), tuple(matched_boxes)
+
+
+def _choose_gds_devices(
+    component: Component,
+    gds_devices: list[dict[str, Any]],
+    net_geometry: dict[str, Any],
+    used_gds: set[int],
+) -> list[tuple[int, dict[str, Any]]]:
+    """Choose the best GDSII device instances for one component."""
+    candidates = []
+    for index, gds_device in enumerate(gds_devices):
+        if index in used_gds or gds_device["type_id"] != component.device_type:
+            continue
+        gds_region = db.Region(gds_device["bbox"])
+        overlap_score = sum(
+            1
+            for net_name in component.terminals.values()
+            if net_name in net_geometry
+            and not (net_geometry[net_name]["region"] & gds_region).is_empty()
+        )
+        diode_bonus = int(
+            component.device_type in (1.0, 2.0)
+            and component.terminals["D"] == component.terminals["G"]
+            and (
+                "4T" in gds_device["cell_name"].upper()
+                or "DCL" in gds_device["cell_name"].upper()
+            )
+        )
+        candidates.append((overlap_score + diode_bonus, index, gds_device))
+
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    chosen = []
+    accumulated_nf = 0
+    for _, index, gds_device in candidates:
+        if accumulated_nf >= component.nf:
+            break
+        chosen.append((index, gds_device))
+        used_gds.add(index)
+        accumulated_nf += gds_device["sub_nf"]
+    return chosen
+
+
+def _layout_values(
+    chosen: list[tuple[int, dict[str, Any]]],
+    dbu: float,
+) -> tuple[dict[str, float], Any | None]:
+    """Calculate aggregate layout values for matched GDSII devices."""
+    if not chosen:
+        return (
+            {
+                "x": 0.0,
+                "y": 0.0,
+                "width": 0.0,
+                "height": 0.0,
+                "angle": 0.0,
+                "mirror": 0.0,
+                "split_count": 0.0,
+            },
+            None,
+        )
+
+    center_x = sum(device["cx"] for _, device in chosen) / len(chosen)
+    center_y = sum(device["cy"] for _, device in chosen) / len(chosen)
+    merged_box = chosen[0][1]["bbox"].dup()
+    for _, device in chosen[1:]:
+        merged_box += device["bbox"]
+    return (
+        {
+            "x": center_x,
+            "y": center_y,
+            "width": merged_box.width() * dbu,
+            "height": merged_box.height() * dbu,
+            "angle": chosen[0][1]["angle"],
+            "mirror": chosen[0][1]["mirror"],
+            "split_count": float(len(chosen)),
+        },
+        merged_box,
+    )
+
+
+def _add_net_geometry(
+    net: Net,
+    geometry: dict[str, Any] | None,
+    is_port: bool,
+) -> Net:
+    """Return a net enriched with layout geometry."""
+    if geometry is None:
+        return replace(net, is_port=float(is_port))
+
+    areas = geometry["areas"]
+    return replace(
+        net,
+        li1=areas["li1"],
+        met1=areas["met1"],
+        met2=areas["met2"],
+        met3=areas["met3"],
+        met4=areas["met4"],
+        met5=areas["met5"],
+        via_count=geometry["via_count"],
+        span_x=geometry["span_x"],
+        span_y=geometry["span_y"],
+        est_r_ohm=geometry["est_r_ohm"],
+        est_c_ff=geometry["est_c_ff"],
+        is_port=float(is_port),
+    )
+
+
+def _add_proximity_links(
+    components: tuple[Component, ...],
+    radius_um: float,
+) -> tuple[Component, ...]:
+    """Return components with references to their nearest nearby component."""
+    nearby_names: dict[str, str] = {}
+    for component in components:
+        nearby = [
+            other
+            for other in components
+            if other.name != component.name
+            and math.hypot(other.x - component.x, other.y - component.y) <= radius_um
+        ]
+        if nearby:
+            nearest = min(
+                nearby,
+                key=lambda other, current=component: math.hypot(
+                    other.x - current.x,
+                    other.y - current.y,
+                ),
+            )
+            nearby_names[component.name] = nearest.name
+
+    components_by_name = {component.name: component for component in components}
+    updated_components = []
+    for component in components:
+        near_name = nearby_names.get(component.name)
+        near = components_by_name[near_name] if near_name is not None else None
+        updated_components.append(replace(component, near=near))
+    return tuple(updated_components)
+
+
+def _attach_pin_connections(
+    pin_connections: tuple[PinConnection, ...],
+    components: tuple[Component, ...],
+    net_by_name: dict[str, Net],
+    net_geometry: dict[str, Any],
+    matched_boxes: tuple[Any | None, ...],
+    chip_cx: float,
+    chip_cy: float,
+    dbu: float,
+) -> tuple[PinConnection, ...]:
+    """Return pin connections with updated net, component, and coordinates."""
+    by_net: dict[str, list[PinConnection]] = defaultdict(list)
+    for connection in pin_connections:
+        by_net[connection.pin.name].append(connection)
+
+    updated_by_net = {
+        name: [replace(connection, pin=net_by_name[name]) for connection in values]
+        for name, values in by_net.items()
+        if name in net_by_name
+    }
+
+    for index, component in enumerate(components):
+        device_box = matched_boxes[index]
+        for terminal, net_name in component.terminals.items():
+            if net_name not in updated_by_net:
+                continue
+
+            pin_x, pin_y = _pin_offset(
+                component,
+                device_box,
+                net_geometry.get(net_name),
+                chip_cx,
+                chip_cy,
+                dbu,
+            )
+            updated_by_net[net_name] = [
+                replace(
+                    connection,
+                    component=component,
+                    x=pin_x,
+                    y=pin_y,
+                    terminal=terminal,
+                )
+                for connection in updated_by_net[net_name]
+            ]
+
+    return tuple(
+        connection for values in updated_by_net.values() for connection in values
+    )
+
+
+def _pin_offset(
+    component: Component,
+    device_box: Any | None,
+    geometry: dict[str, Any] | None,
+    chip_cx: float,
+    chip_cy: float,
+    dbu: float,
+) -> tuple[float, float]:
+    """Calculate a component pin offset from an overlapping layout region."""
+    if device_box is None or geometry is None:
+        return 0.0, 0.0
+
+    pin_overlap = geometry["region"] & db.Region(device_box)
+    if pin_overlap.is_empty():
+        return 0.0, 0.0
+
+    point = pin_overlap.bbox().center()
+    return (
+        (point.x * dbu - chip_cx) - component.x,
+        (point.y * dbu - chip_cy) - component.y,
+    )
