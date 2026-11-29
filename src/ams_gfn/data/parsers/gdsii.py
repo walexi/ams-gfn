@@ -11,15 +11,6 @@ from ams_gfn.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
-SKY130_RC_PARAMS = {
-    "li1": {"r_sq": 12.8, "c_area": 0.037},
-    "met1": {"r_sq": 0.125, "c_area": 0.026},
-    "met2": {"r_sq": 0.125, "c_area": 0.017},
-    "met3": {"r_sq": 0.047, "c_area": 0.012},
-    "met4": {"r_sq": 0.047, "c_area": 0.009},
-    "met5": {"r_sq": 0.029, "c_area": 0.007},
-}
-
 
 def _classify_osiris_gds_cell(cell_name: str) -> tuple[float | None, int]:
     """Maps OSIRIS subcell names (e.g., DCL_NMOS_S_..._X3_Y1_...) to (type_id, sub_nf).
@@ -85,7 +76,7 @@ def _extract_net_geometry(
     reg_vias: dict[str, Any],
     dbu: float,
 ) -> dict[str, Any]:
-    """Extract per-net metal area, parasitic estimates, and regions.
+    """Extract per-net metal area, routing dimensions, and regions.
 
     Args:
         l2n (Any): _description_
@@ -104,18 +95,13 @@ def _extract_net_geometry(
     net_geom: dict[str, Any] = {}
     for net in top_circuit.each_net():
         areas: dict[str, float] = {}
-        est_r, est_c, via_count = 0.0, 0.0, 0
+        via_count = 0
         combined_region = db.Region()
         for layer_name, metal in reg_metals.items():
             region = l2n.shapes_of_net(net, metal, True)
             combined_region += region
             area_um2 = region.area() * dbu**2
-            perimeter_um = region.perimeter() * dbu
             areas[layer_name] = area_um2
-            if area_um2 > 0:
-                squares = max(1.0, (perimeter_um / 2.0) ** 2 / area_um2)
-                est_r += squares * SKY130_RC_PARAMS[layer_name]["r_sq"]
-                est_c += area_um2 * SKY130_RC_PARAMS[layer_name]["c_area"]
             if layer_name in reg_vias:
                 via_count += l2n.shapes_of_net(net, reg_vias[layer_name], True).count()
         bbox = combined_region.bbox()
@@ -124,8 +110,6 @@ def _extract_net_geometry(
             "via_count": float(via_count),
             "span_x": bbox.width() * dbu if not bbox.empty() else 0.0,
             "span_y": bbox.height() * dbu if not bbox.empty() else 0.0,
-            "est_r_ohm": est_r,
-            "est_c_ff": est_c,
             "region": combined_region,
         }
     return net_geom

@@ -96,8 +96,6 @@ class Net:
     span_y: float | None = None
     r: float = 0.0
     c: float = 0.0
-    est_r_ohm: float | None = None
-    est_c_ff: float | None = None
     is_port: float | None = None
 
 
