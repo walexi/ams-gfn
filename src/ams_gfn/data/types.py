@@ -36,13 +36,11 @@ class Component:
     device_type: DeviceType
     model: str
     terminals: Mapping[str, Any]
-
     width: float
     length: float
     nf: float
     m: float
     value: float
-
     # placement/routing information
     x: float | None = None
     y: float | None = None
