@@ -2,17 +2,19 @@
 
 import itertools
 import re
+from logging import Logger
 from pathlib import Path
 from typing import Any
 
 from klayout import db
 
+from ams_gfn.data.enum import DeviceType, OrientationType
 from ams_gfn.utils.logging import get_logger
 
-logger = get_logger(__name__)
+logger: Logger = get_logger(__name__)
 
 
-def _classify_osiris_gds_cell(cell_name: str) -> tuple[float | None, int]:
+def _classify_osiris_gds_cell(cell_name: str) -> tuple[DeviceType | None, int]:
     """Classify an OSIRIS subcell name and determine its finger count.
 
     Args:
@@ -27,13 +29,13 @@ def _classify_osiris_gds_cell(cell_name: str) -> tuple[float | None, int]:
     sub_nf = int(nf_match.group(1)) * int(nf_match.group(2)) if nf_match else 1
 
     if "NMOS" in upper:
-        return 1.0, sub_nf
+        return DeviceType.NFET, sub_nf
     if "PMOS" in upper:
-        return 2.0, sub_nf
+        return DeviceType.PFET, sub_nf
     if "CAP" in upper:
-        return 3.0, 1
+        return DeviceType.CAPACITOR, 1
     if "RES" in upper:
-        return 4.0, 1
+        return DeviceType.RESISTOR, 1
     return None, 1
 
 
@@ -149,8 +151,10 @@ def _extract_gds_devices(
                 "cy": box.center().y * dbu - chip_cy,
                 "w": box.width() * dbu,
                 "h": box.height() * dbu,
-                "angle": instance.trans.angle,
-                "mirror": float(instance.trans.is_mirror()),
+                "orientation": OrientationType.from_layout(
+                    instance.trans.angle,
+                    instance.trans.is_mirror(),
+                ),
                 "bbox": box,
             }
         )
