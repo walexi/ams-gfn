@@ -8,6 +8,7 @@ from ams_gfn.data.enum import (
     CircuitStage,
     DeviceType,
     MissingValuePolicy,
+    Orientation,
     OrientationType,
     TerminalType,
 )
@@ -26,6 +27,7 @@ __all__ = [
     "DeviceType",
     "MissingValuePolicy",
     "Net",
+    "Orientation",
     "OrientationType",
     "PinConnection",
     "TerminalType",
