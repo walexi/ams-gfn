@@ -1,6 +1,8 @@
-"""Enumerations used by the data representation and conversion pipeline."""
+"""Enumerations and value objects used by the data pipeline."""
 
+from dataclasses import dataclass
 from enum import IntEnum, StrEnum
+from math import isfinite
 
 
 class CircuitStage(StrEnum):
@@ -39,6 +41,30 @@ class DeviceType(IntEnum):
     RESISTOR = 3
     INDUCTOR = 4
     UNKNOWN = 5
+
+
+@dataclass(frozen=True, slots=True)
+class Orientation:
+    """Represent a layout rotation and optional X-axis reflection.
+
+    Unlike :class:`OrientationType`, this value object supports arbitrary
+    layout rotation angles rather than only Manhattan orientations.
+    """
+
+    angle: float
+    x_reflection: bool = False
+
+    def __post_init__(self) -> None:
+        """Normalize the angle to the ``[0, 360)`` interval."""
+        normalized_angle = float(self.angle) % 360
+        if not isfinite(normalized_angle):
+            raise ValueError(f"Orientation angle must be finite: {self.angle}")
+        object.__setattr__(self, "angle", normalized_angle)
+
+    @classmethod
+    def from_layout(cls, angle: float, x_reflection: bool) -> "Orientation":
+        """Create an orientation from raw layout transformation values."""
+        return cls(angle=angle, x_reflection=x_reflection)
 
 
 class OrientationType(IntEnum):
