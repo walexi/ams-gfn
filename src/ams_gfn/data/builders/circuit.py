@@ -10,7 +10,7 @@ from typing import Any
 
 from klayout import db
 
-from ams_gfn.data.enum import CircuitStage
+from ams_gfn.data.enum import CircuitStage, DeviceType, TerminalType
 from ams_gfn.data.parsers.gdsii import parse_gdsii
 from ams_gfn.data.parsers.spice import parse_netlist
 from ams_gfn.data.types import Circuit, Component, Net, PinConnection
@@ -110,7 +110,6 @@ def _add_layout_geometry(
         geometry, matched_box = _layout_values(chosen, dbu)
         matched_boxes.append(matched_box)
 
-        radians = math.radians(geometry["angle"])
         updated_components.append(
             replace(
                 component,
@@ -118,10 +117,8 @@ def _add_layout_geometry(
                 y=geometry["y"],
                 bw=geometry["width"],
                 bh=geometry["height"],
-                angles=(math.sin(radians), math.cos(radians)),
-                mirror=geometry["mirror"],
+                orientation=geometry["orientation"],
                 split_count=geometry["split_count"],
-                angle=geometry["angle"],
             )
         )
 
@@ -161,7 +158,7 @@ def _choose_gds_devices(
             and not (net_geometry[net_name]["region"] & gds_region).is_empty()
         )
         diode_bonus = int(
-            component.device_type in (1.0, 2.0)
+            component.device_type in (DeviceType.NFET, DeviceType.PFET)
             and component.terminals["D"] == component.terminals["G"]
             and (
                 "4T" in gds_device["cell_name"].upper()
@@ -185,7 +182,7 @@ def _choose_gds_devices(
 def _layout_values(
     chosen: list[tuple[int, dict[str, Any]]],
     dbu: float,
-) -> tuple[dict[str, float], Any | None]:
+) -> tuple[dict[str, Any], Any | None]:
     """Calculate aggregate placement and bounding-box values.
 
     Args:
@@ -203,8 +200,7 @@ def _layout_values(
                 "y": 0.0,
                 "width": 0.0,
                 "height": 0.0,
-                "angle": 0.0,
-                "mirror": 0.0,
+                "orientation": None,
                 "split_count": 0.0,
             },
             None,
@@ -221,8 +217,7 @@ def _layout_values(
             "y": center_y,
             "width": merged_box.width() * dbu,
             "height": merged_box.height() * dbu,
-            "angle": chosen[0][1]["angle"],
-            "mirror": chosen[0][1]["mirror"],
+            "orientation": chosen[0][1]["orientation"],
             "split_count": float(len(chosen)),
         },
         merged_box,
@@ -280,20 +275,18 @@ def _add_proximity_links(
     """
     nearby_names: dict[str, str] = {}
     for component in components:
-        nearby = [
-            other
-            for other in components
-            if other.name != component.name
-            and math.hypot(other.x - component.x, other.y - component.y) <= radius_um
-        ]
+        if component.x is None or component.y is None:
+            continue
+
+        nearby: list[tuple[Component, float]] = []
+        for other in components:
+            if other.name == component.name or other.x is None or other.y is None:
+                continue
+            distance = math.hypot(other.x - component.x, other.y - component.y)
+            if distance <= radius_um:
+                nearby.append((other, distance))
         if nearby:
-            nearest = min(
-                nearby,
-                key=lambda other, current=component: math.hypot(
-                    other.x - current.x,
-                    other.y - current.y,
-                ),
-            )
+            nearest = min(nearby, key=lambda item: item[1])[0]
             nearby_names[component.name] = nearest.name
 
     components_by_name = {component.name: component for component in components}
@@ -361,7 +354,7 @@ def _attach_pin_connections(
                     component=component,
                     x=pin_x,
                     y=pin_y,
-                    terminal=terminal,
+                    terminal=TerminalType[terminal],
                 )
                 for connection in updated_by_net[net_name]
             ]
