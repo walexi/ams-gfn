@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ams_gfn.data import DeviceType, OrientationType
+from ams_gfn.data import DeviceType, Orientation
 from ams_gfn.data.parsers.gdsii import parse_gdsii
 
 
@@ -18,7 +18,7 @@ def test_parse_gdsii_reads_sample(gdsii_sample: Path) -> None:
     assert metadata[2] > 0
     assert all({"cell_name", "type_id", "bbox"} <= device.keys() for device in devices)
     assert all(isinstance(device["type_id"], DeviceType) for device in devices)
-    assert all(isinstance(device["orientation"], OrientationType) for device in devices)
+    assert all(isinstance(device["orientation"], Orientation) for device in devices)
 
 
 def test_parse_gdsii_rejects_missing_file(tmp_path: Path) -> None:

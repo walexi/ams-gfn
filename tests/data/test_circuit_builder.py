@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from ams_gfn.data import CircuitStage, OrientationType, TerminalType
+from ams_gfn.data import CircuitStage, Orientation, TerminalType
 from ams_gfn.data.builders import build_circuit
 
 
@@ -22,8 +22,7 @@ def test_build_circuit_from_samples(spice_sample: Path, gdsii_sample: Path) -> N
         for connection in circuit.pin_connections
     )
     assert all(
-        component.orientation is None
-        or isinstance(component.orientation, OrientationType)
+        component.orientation is None or isinstance(component.orientation, Orientation)
         for component in circuit.components
     )
     assert any(component.orientation is not None for component in circuit.components)
