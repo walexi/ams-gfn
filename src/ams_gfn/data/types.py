@@ -2,8 +2,16 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, Self
+
+
+class CircuitStage(StrEnum):
+    """Describe the level of physical information available for a circuit."""
+
+    PLACEMENT = "placement"
+    ROUTING = "routing"
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,3 +141,4 @@ class Circuit:
     components: tuple[Component, ...]
     nets: tuple[Net, ...]
     pin_connections: tuple[PinConnection, ...] = field(default_factory=tuple)
+    stage: CircuitStage = CircuitStage.ROUTING
