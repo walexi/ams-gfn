@@ -2,16 +2,10 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, Self
 
-
-class CircuitStage(StrEnum):
-    """Describe the level of physical information available for a circuit."""
-
-    PLACEMENT = "placement"
-    ROUTING = "routing"
+from ams_gfn.data.enum import CircuitStage
 
 
 @dataclass(frozen=True, slots=True)
