@@ -8,8 +8,11 @@ from ams_gfn.data import (
     Circuit,
     CircuitStage,
     Component,
+    DeviceType,
     Net,
+    OrientationType,
     PinConnection,
+    TerminalType,
 )
 
 
@@ -35,11 +38,28 @@ def test_circuit_stage_identifies_available_layout_data() -> None:
     assert routed_circuit.stage is CircuitStage.ROUTING
 
 
+def test_orientation_type_preserves_rotation_and_reflection() -> None:
+    """Keep reflected and non-reflected orientations distinct."""
+    assert OrientationType.R0 != OrientationType.MX
+    assert OrientationType.R90 != OrientationType.MXR90
+    assert OrientationType.R0.angle == 0
+    assert OrientationType.MX.angle == 0
+    assert not OrientationType.R0.x_reflection
+    assert OrientationType.MX.x_reflection
+
+    assert OrientationType.from_layout(0, False) is OrientationType.R0
+    assert OrientationType.from_layout(0, True) is OrientationType.MX
+    assert OrientationType.from_layout(90, True) is OrientationType.MXR90
+
+    with pytest.raises(ValueError, match="Unsupported Manhattan orientation"):
+        OrientationType.from_layout(45, False)
+
+
 def test_component_freezes_terminal_mapping() -> None:
     """Prevent mutation of a component's terminal mapping."""
     component = Component(
         name="M0",
-        device_type=1.0,
+        device_type=DeviceType.NFET,
         model="nfet",
         terminals={"D": "net_d"},
         width=2.0,
@@ -57,8 +77,18 @@ def test_component_freezes_terminal_mapping() -> None:
 def test_domain_objects_are_frozen_and_slotted() -> None:
     """Reject mutation and undeclared attributes on domain objects."""
     net = Net("VDD")
-    component = Component("R0", 4.0, "resistor", {"P": "VDD"}, 0, 0, 1, 1, 10)
-    connection = PinConnection(pin=net, component=component, terminal="P")
+    component = Component(
+        "R0",
+        DeviceType.RESISTOR,
+        "resistor",
+        {"P": "VDD"},
+        0,
+        0,
+        1,
+        1,
+        10,
+    )
+    connection = PinConnection(pin=net, component=component, terminal=TerminalType.P)
     circuit = Circuit(
         "test",
         (component,),

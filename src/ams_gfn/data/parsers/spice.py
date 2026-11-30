@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ams_gfn.data.enum import CircuitStage
+from ams_gfn.data.enum import CircuitStage, DeviceType
 from ams_gfn.data.types import Circuit, Component, Net, PinConnection
 from ams_gfn.utils.logging import get_logger
 
@@ -115,7 +115,9 @@ def _parse_mosfet(
         "B": positional_tokens[4],
     }
     model = positional_tokens[5].lower()
-    dev_type = 1.0 if ("nfet" in model or "nmos" in model) else 2.0
+    dev_type = (
+        DeviceType.NFET if "nfet" in model or "nmos" in model else DeviceType.PFET
+    )
     width, length, fingers, multiplier = _component_geometry(parameters)
     return (
         Component(
@@ -152,7 +154,10 @@ def _parse_capacitor(
     Returns:
         The parsed component and the set of nets connected to its terminals.
     """
-    terminals = {"P": positional_tokens[1], "N": positional_tokens[2]}
+    terminals = {
+        "P": positional_tokens[1],
+        "N": positional_tokens[2],
+    }
     model = positional_tokens[3].lower() if len(positional_tokens) >= 4 else "capacitor"
     width, length, fingers, multiplier = _component_geometry(parameters)
     if "c" in parameters:
@@ -166,7 +171,7 @@ def _parse_capacitor(
     return (
         Component(
             name,
-            3.0,
+            DeviceType.CAPACITOR,
             model,
             terminals,
             width,
@@ -206,7 +211,7 @@ def _parse_resistor(
     return (
         Component(
             name,
-            4.0,
+            DeviceType.RESISTOR,
             model,
             terminals,
             width,

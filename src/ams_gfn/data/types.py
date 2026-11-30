@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Self
 
-from ams_gfn.data.enum import CircuitStage
+from ams_gfn.data.enum import CircuitStage, DeviceType, OrientationType, TerminalType
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,7 +14,7 @@ class Component:
 
     Attributes:
         name: Component identifier from the source netlist or layout.
-        device_type: Numeric device category used to match SPICE and GDSII devices.
+        device_type: Device category used to match SPICE and GDSII devices.
         model: Device model or passive component type.
         terminals: Mapping from terminal names to net names.
         width: Channel or passive width in micrometres.
@@ -25,32 +25,31 @@ class Component:
             ohms. MOSFETs use zero.
         x: Layout-centred X-coordinate in micrometres relative to the chip centre.
         y: Layout-centred Y-coordinate in micrometres relative to the chip centre.
-        angles: Sine and cosine of the layout placement angle.
-        angle: Layout placement angle in degrees.
+        orientation: Layout placement orientation, including rotation and reflection.
         bw: Placed layout bounding-box width in micrometres.
         bh: Placed layout bounding-box height in micrometres.
-        mirror: Whether the layout instance is mirrored across the X-axis.
         split_count: Number of layout subcells merged into this component.
         near: Nearest nearby component, when proximity links have been added.
     """
 
     name: str
-    device_type: float
+    device_type: DeviceType
     model: str
     terminals: Mapping[str, Any]
+
     width: float
     length: float
     nf: float
     m: float
     value: float
-    x: float = 0
-    y: float = 0
-    angles: tuple[float, float] = (0.0, 0.0)
-    angle: float = 0.0
-    bw: float = 0.0
-    bh: float = 0.0
-    mirror: float | None = None
-    split_count: float = 0.0
+
+    # placement/routing information
+    x: float | None = None
+    y: float | None = None
+    orientation: OrientationType | None = None
+    bw: float | None = None
+    bh: float | None = None
+    split_count: float | None = None
     near: Self | None = None
 
     def __post_init__(self) -> None:
@@ -84,17 +83,22 @@ class Net:
     """
 
     name: str
-    li1: str = ""
-    met1: str = ""
-    met2: str = ""
-    met3: str = ""
-    met4: str = ""
-    met5: str = ""
+
+    # Routing features; None means routing data is unavailable.
+    li1: float | None = None
+    met1: float | None = None
+    met2: float | None = None
+    met3: float | None = None
+    met4: float | None = None
+    met5: float | None = None
     via_count: float | None = None
     span_x: float | None = None
     span_y: float | None = None
-    r: float = 0.0
-    c: float = 0.0
+
+    # Electrical features; None means unavailable.
+    r: float | None = None
+    c: float | None = None
+
     is_port: float | None = None
 
 
@@ -107,14 +111,14 @@ class PinConnection:
         component: Component attached to the net, when layout matching is complete.
         x: Layout X-coordinate of the connection in micrometres.
         y: Layout Y-coordinate of the connection in micrometres.
-        terminal: Component terminal name, such as ``D``, ``G``, ``S``, or ``B``.
+        terminal: Component terminal type, such as ``D``, ``G``, ``S``, or ``B``.
     """
 
     pin: Net
     component: Component | None = None
     x: float | None = None
     y: float | None = None
-    terminal: str = ""
+    terminal: TerminalType | None = None
 
 
 @dataclass(frozen=True, slots=True)
