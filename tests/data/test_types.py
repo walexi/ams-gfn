@@ -10,6 +10,7 @@ from ams_gfn.data import (
     Component,
     DeviceType,
     Net,
+    Orientation,
     OrientationType,
     PinConnection,
     TerminalType,
@@ -53,6 +54,14 @@ def test_orientation_type_preserves_rotation_and_reflection() -> None:
 
     with pytest.raises(ValueError, match="Unsupported Manhattan orientation"):
         OrientationType.from_layout(45, False)
+
+
+def test_orientation_supports_arbitrary_layout_angles() -> None:
+    """Preserve non-Manhattan layout rotations without quantization."""
+    orientation = Orientation.from_layout(362.0, True)
+
+    assert orientation.angle == 2.0
+    assert orientation.x_reflection
 
 
 def test_component_freezes_terminal_mapping() -> None:
