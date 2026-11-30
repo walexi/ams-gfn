@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ams_gfn.data.types import Circuit, Component, Net, PinConnection
+from ams_gfn.data import Circuit, CircuitStage, Component, Net, PinConnection
 from ams_gfn.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -295,4 +295,5 @@ def parse_netlist(spice_path: Path) -> Circuit:
         components=tuple(components),
         nets=tuple(nets),
         pin_connections=tuple(pin_connections),
+        stage=CircuitStage.PLACEMENT,
     )
