@@ -36,6 +36,7 @@ class Component:
     device_type: DeviceType
     model: str
     terminals: Mapping[str, Any]
+
     width: float
     length: float
     nf: float
