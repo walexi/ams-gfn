@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ams_gfn.data.types import Circuit, CircuitStage, Component, Net, PinConnection
+from ams_gfn.data.enum import CircuitStage
+from ams_gfn.data.types import Circuit, Component, Net, PinConnection
 from ams_gfn.utils.logging import get_logger
 
 logger = get_logger(__name__)
