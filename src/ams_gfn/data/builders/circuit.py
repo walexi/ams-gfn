@@ -10,9 +10,9 @@ from typing import Any
 
 from klayout import db
 
+from ams_gfn.data import Circuit, CircuitStage, Component, Net, PinConnection
 from ams_gfn.data.parsers.gdsii import parse_gdsii
 from ams_gfn.data.parsers.spice import parse_netlist
-from ams_gfn.data.types import Circuit, Component, Net, PinConnection
 
 
 def build_circuit(
@@ -74,6 +74,7 @@ def build_circuit(
         components=components,
         nets=nets,
         pin_connections=pin_connections,
+        stage=CircuitStage.ROUTING,
     )
 
 
