@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Self
 
-from ams_gfn.data.enum import CircuitStage, DeviceType, OrientationType, TerminalType
+from ams_gfn.data.enum import CircuitStage, DeviceType, Orientation, TerminalType
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +46,7 @@ class Component:
     # placement/routing information
     x: float | None = None
     y: float | None = None
-    orientation: OrientationType | None = None
+    orientation: Orientation | None = None
     bw: float | None = None
     bh: float | None = None
     split_count: float | None = None
