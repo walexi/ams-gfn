@@ -2,10 +2,9 @@
 
 from logging import Logger
 from math import cos, hypot, log1p, sin
-from typing import TypeAlias
+from typing import TypeAlias, cast
 
 import torch
-import torch_geometric.transforms as T
 from torch_geometric.data.hetero_data import HeteroData
 
 from ams_gfn.data import CircuitStage
@@ -18,6 +17,7 @@ logger: Logger = get_logger(__name__)
 
 FeatureValue: TypeAlias = float | int | None
 FeatureInput: TypeAlias = list[FeatureValue] | list[list[FeatureValue]]
+EdgeIndexInput: TypeAlias = list[list[float | int]]
 
 
 def _normalize_feature_rows(values: FeatureInput) -> list[list[FeatureValue]]:
@@ -27,10 +27,15 @@ def _normalize_feature_rows(values: FeatureInput) -> list[list[FeatureValue]]:
     if not values:
         return []
     if all(not isinstance(value, list) for value in values):
-        return [values]
+        return [cast(list[FeatureValue], values)]
     if any(not isinstance(value, list) for value in values):
         raise TypeError("values must be a flat list or a list of lists")
-    return values
+    return cast(list[list[FeatureValue]], values)
+
+
+def _edge_index_tensor(edge_index: EdgeIndexInput) -> torch.Tensor:
+    """Convert edge rows to a PyG ``[2, number_of_edges]`` tensor."""
+    return torch.tensor(edge_index, dtype=torch.long).reshape(2, -1)
 
 
 class CircuitHeteroDataConverter:
@@ -92,8 +97,10 @@ class CircuitHeteroDataConverter:
                             f"stage_index={index} is outside a feature row of "
                             f"length {len(row)}"
                         )
-        else:
+        elif rows:
             stage_indexes = list(range(len(rows[0])))
+        else:
+            stage_indexes = []
 
         masked_rows: list[list[float | int]] = []
         masks: list[list[bool]] = []
@@ -154,7 +161,9 @@ class CircuitHeteroDataConverter:
         components_features, components_features_mask = self._mask_missing_values(
             components_features_input,
             circuit.stage,
-            list(range(5, len(components_features_input[0]))),
+            list(range(5, len(components_features_input[0])))
+            if components_features_input
+            else [],
         )
         """
         @TODO list all the atttributes used to build the net node features
@@ -249,27 +258,43 @@ class CircuitHeteroDataConverter:
         circuit_graph = HeteroData()
 
         circuit_graph["component"].x = torch.tensor(
-            components_features, dtype=torch.long
+            components_features, dtype=torch.float
         )
         circuit_graph["net"].x = torch.tensor(net_features, dtype=torch.float)
 
-        circuit_graph["component", "connects_to", "net"].edge_index = torch.tensor(
-            components_to_nets_edge_index, dtype=torch.long
-        )
-        circuit_graph["component", "connects_to", "net"].edge_attr = torch.tensor(
+        connection_edge_index = _edge_index_tensor(components_to_nets_edge_index)
+        connection_edge_attr = torch.tensor(
             components_to_nets_edge_attr, dtype=torch.float
-        )
-        circuit_graph["component", "connects_to", "net"].terminal_id = torch.tensor(
+        ).reshape(-1, 2)
+        connection_terminal_id = torch.tensor(
             [pin_connection.terminal for pin_connection in circuit.pin_connections],
             dtype=torch.long,
         )
+        circuit_graph[
+            "component", "connects_to", "net"
+        ].edge_index = connection_edge_index
+        circuit_graph[
+            "component", "connects_to", "net"
+        ].edge_attr = connection_edge_attr
+        circuit_graph[
+            "component", "connects_to", "net"
+        ].terminal_id = connection_terminal_id
+        circuit_graph[
+            "net", "connected_by", "component"
+        ].edge_index = connection_edge_index.flip(0)
+        circuit_graph[
+            "net", "connected_by", "component"
+        ].edge_attr = connection_edge_attr
+        circuit_graph[
+            "net", "connected_by", "component"
+        ].terminal_id = connection_terminal_id
 
-        circuit_graph["component", "near", "component"].edge_index = torch.tensor(
-            component_near_component_edge_index, dtype=torch.long
+        circuit_graph["component", "near", "component"].edge_index = _edge_index_tensor(
+            component_near_component_edge_index
         )
         circuit_graph["component", "near", "component"].edge_attr = torch.tensor(
             component_near_component_edge_attr, dtype=torch.float
-        )
+        ).reshape(-1, 1)
 
         if self.include_masks:
             circuit_graph["component"].x_mask = torch.tensor(
@@ -293,7 +318,5 @@ class CircuitHeteroDataConverter:
             ].edge_attr_mask = torch.tensor(
                 component_near_component_edge_attr_mask, dtype=torch.bool
             )
-
-        circuit_graph = T.ToUndirected()(circuit_graph)
 
         return circuit_graph
