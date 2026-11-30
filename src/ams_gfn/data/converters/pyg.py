@@ -272,17 +272,27 @@ class CircuitHeteroDataConverter:
         )
 
         if self.include_masks:
-            circuit_graph["component"].x_mask = components_features_mask
-            circuit_graph["net"].x_mask = net_features_mask
+            circuit_graph["component"].x_mask = torch.tensor(
+                components_features_mask, dtype=torch.bool
+            )
+            circuit_graph["net"].x_mask = torch.tensor(
+                net_features_mask, dtype=torch.bool
+            )
             circuit_graph[
                 "component", "connects_to", "net"
-            ].edge_attr_mask = components_to_nets_edge_attr_mask
+            ].edge_attr_mask = torch.tensor(
+                components_to_nets_edge_attr_mask, dtype=torch.bool
+            )
             circuit_graph[
                 "component", "near", "component"
-            ].edge_index_mask = component_near_component_edge_index_mask
+            ].edge_index_mask = torch.tensor(
+                component_near_component_edge_index_mask, dtype=torch.bool
+            )
             circuit_graph[
                 "component", "near", "component"
-            ].edge_attr_mask = component_near_component_edge_attr_mask
+            ].edge_attr_mask = torch.tensor(
+                component_near_component_edge_attr_mask, dtype=torch.bool
+            )
 
         circuit_graph = T.ToUndirected()(circuit_graph)
 
