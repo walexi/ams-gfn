@@ -393,7 +393,6 @@ class CircuitHeteroDataConverter:
             ].edge_attr_mask = torch.tensor(
                 component_near_component_edge_attr_mask, dtype=torch.bool
             )
-
         logger.debug(
             "Created PyG graph for %s: component_nodes=%d, net_nodes=%d, "
             "connection_edges=%d, proximity_edges=%d",
