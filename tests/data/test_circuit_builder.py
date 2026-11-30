@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from ams_gfn.data import CircuitStage
 from ams_gfn.data.builders import build_circuit
 
 
@@ -10,6 +11,7 @@ def test_build_circuit_from_samples(spice_sample: Path, gdsii_sample: Path) -> N
     circuit = build_circuit(spice_sample, gdsii_sample)
 
     assert circuit.name == "miller_ota_3"
+    assert circuit.stage is CircuitStage.ROUTING
     assert circuit.components
     assert circuit.nets
     assert all(component.bw >= 0 for component in circuit.components)
