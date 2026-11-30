@@ -8,7 +8,7 @@ from typing import Any
 
 from klayout import db
 
-from ams_gfn.data.enum import DeviceType, OrientationType
+from ams_gfn.data.enum import DeviceType, Orientation
 from ams_gfn.utils.logging import get_logger
 
 logger: Logger = get_logger(__name__)
@@ -151,7 +151,7 @@ def _extract_gds_devices(
                 "cy": box.center().y * dbu - chip_cy,
                 "w": box.width() * dbu,
                 "h": box.height() * dbu,
-                "orientation": OrientationType.from_layout(
+                "orientation": Orientation.from_layout(
                     instance.trans.angle,
                     instance.trans.is_mirror(),
                 ),
