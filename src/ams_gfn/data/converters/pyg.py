@@ -7,8 +7,7 @@ from typing import TypeAlias, cast
 import torch
 from torch_geometric.data.hetero_data import HeteroData
 
-from ams_gfn.data import CircuitStage
-from ams_gfn.data.enum import MissingValuePolicy
+from ams_gfn.data.enum import CircuitStage, MissingValuePolicy
 from ams_gfn.data.types import Circuit
 from ams_gfn.utils.logging import get_logger
 
