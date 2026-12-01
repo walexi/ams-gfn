@@ -160,11 +160,12 @@ def test_osiris_dataset_initializes_three_split_datasets(
     """Load the summary table and initialize train, validation, and test sets."""
     table = _sample_table()
     captured: list[pd.DataFrame] = []
+    parquet_paths: list[Path] = []
 
     monkeypatch.setattr(
         datasets_module.pd,
         "read_parquet",
-        lambda path: table,
+        lambda path: parquet_paths.append(Path(path)) or table,
     )
 
     class FakeCircuitGraphDataset:
@@ -174,6 +175,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
             """Store the table passed for one split."""
             captured.append(split_table)
             self.table = split_table
+            self.root = root
 
     monkeypatch.setattr(
         datasets_module,
@@ -183,6 +185,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
 
     dataset = OsirisCircuitDataset(
         str(tmp_path),
+        "$root/osiris",
         "summary.parquet",
         test_fraction=0.2,
         validation_fraction=0.25,
@@ -194,3 +197,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
     assert dataset.train.table.equals(captured[0])
     assert dataset.validation.table.equals(captured[1])
     assert dataset.test.table.equals(captured[2])
+    assert parquet_paths == [tmp_path / "osiris" / "summary.parquet"]
+    assert dataset.train.root == str(tmp_path / "osiris")
+    assert dataset.validation.root == str(tmp_path / "osiris")
+    assert dataset.test.root == str(tmp_path / "osiris")
