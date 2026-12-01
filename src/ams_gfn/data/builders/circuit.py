@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from dataclasses import replace
+from logging import Logger
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,9 @@ from ams_gfn.data.enum import CircuitStage, DeviceType, TerminalType
 from ams_gfn.data.parsers.gdsii import parse_gdsii
 from ams_gfn.data.parsers.spice import parse_netlist
 from ams_gfn.data.types import Circuit, Component, Net, PinConnection
+from ams_gfn.utils.logging import get_logger
+
+logger: Logger = get_logger(__name__)
 
 
 def build_circuit(
@@ -42,8 +46,16 @@ def build_circuit(
         FileNotFoundError: If either input file does not exist.
         ValueError: If the SPICE netlist contains an unsupported component line.
     """
+    logger.info("Building circuit from SPICE=%s and GDSII=%s", spice_path, gds_path)
     parsed_circuit = parse_netlist(spice_path)
     gds_devices, net_geometry, (chip_cx, chip_cy, dbu) = parse_gdsii(gds_path)
+    logger.debug(
+        "Parsed circuit inputs: components=%d, nets=%d, gds_devices=%d, routed_nets=%d",
+        len(parsed_circuit.components),
+        len(parsed_circuit.nets),
+        len(gds_devices),
+        len(net_geometry),
+    )
 
     components, matched_boxes = _add_layout_geometry(
         parsed_circuit.components,
@@ -70,13 +82,21 @@ def build_circuit(
         dbu,
     )
 
-    return Circuit(
+    circuit = Circuit(
         name=parsed_circuit.name,
         components=components,
         nets=nets,
         pin_connections=pin_connections,
         stage=CircuitStage.ROUTING,
     )
+    logger.info(
+        "Built circuit %s: components=%d, nets=%d, pin_connections=%d",
+        circuit.name,
+        len(circuit.components),
+        len(circuit.nets),
+        len(circuit.pin_connections),
+    )
+    return circuit
 
 
 def _add_layout_geometry(
@@ -108,6 +128,12 @@ def _add_layout_geometry(
             used_gds,
         )
         geometry, matched_box = _layout_values(chosen, dbu)
+        if not chosen:
+            logger.warning(
+                "No GDSII instance matched component %s (%s)",
+                component.name,
+                component.device_type.name,
+            )
         matched_boxes.append(matched_box)
 
         updated_components.append(
@@ -176,6 +202,11 @@ def _choose_gds_devices(
         chosen.append((index, gds_device))
         used_gds.add(index)
         accumulated_nf += gds_device["sub_nf"]
+    logger.debug(
+        "Matched %d GDSII instance(s) to component %s",
+        len(chosen),
+        component.name,
+    )
     return chosen
 
 
@@ -241,6 +272,7 @@ def _add_net_geometry(
         flag. The input net is not mutated.
     """
     if geometry is None:
+        logger.debug("No routing geometry found for net %s", net.name)
         return replace(net, is_port=float(is_port))
 
     areas = geometry["areas"]
@@ -288,6 +320,13 @@ def _add_proximity_links(
         if nearby:
             nearest = min(nearby, key=lambda item: item[1])[0]
             nearby_names[component.name] = nearest.name
+
+    logger.debug(
+        "Added proximity links for %d of %d components within %.2f um",
+        len(nearby_names),
+        len(components),
+        radius_um,
+    )
 
     components_by_name = {component.name: component for component in components}
     updated_components = []
@@ -338,6 +377,13 @@ def _attach_pin_connections(
         device_box = matched_boxes[index]
         for terminal, net_name in component.terminals.items():
             if net_name not in updated_by_net:
+                logger.warning(
+                    "Skipping pin connection for component %s terminal %s: "
+                    "net %s was not found",
+                    component.name,
+                    terminal,
+                    net_name,
+                )
                 continue
 
             pin_x, pin_y = _pin_offset(

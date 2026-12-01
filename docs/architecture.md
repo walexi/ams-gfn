@@ -5,8 +5,8 @@ The project separates experiment orchestration from reusable package code:
 - `scripts/train_model.py`: Hydra application entry point;
 - `src/ams_gfn/training/`: pipeline factory and Lightning Fabric trainer;
 - `src/ams_gfn/utils/`: project logging and W&B logger helpers;
-- `src/ams_gfn/data/`: source-data parsing, typed circuit representations,
-  circuit construction, PyG conversion, dataset processing, and dataloaders;
+- `src/ams_gfn/data/`: parsing, typed circuits, PyG conversion, datasets, and
+  dataloaders;
 - `src/ams_gfn/models/`: reusable model definitions;
 - `src/ams_gfn/gflownet/`: environments, transitions, policies, and sampling;
 - `src/ams_gfn/active_learning/`: surrogate models, acquisition functions, and
