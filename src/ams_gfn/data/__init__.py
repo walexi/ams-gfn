@@ -4,6 +4,7 @@ Data parsing, building, and representation APIs.
 """
 
 from ams_gfn.data.builders import build_circuit
+from ams_gfn.data.datasets import CircuitGraphDataset, OsirisCircuitDataset
 from ams_gfn.data.enum import (
     CircuitStage,
     DeviceType,
@@ -22,6 +23,7 @@ from ams_gfn.data.types import (
 
 __all__ = [
     "Circuit",
+    "CircuitGraphDataset",
     "CircuitStage",
     "Component",
     "DeviceType",
@@ -29,6 +31,7 @@ __all__ = [
     "Net",
     "Orientation",
     "OrientationType",
+    "OsirisCircuitDataset",
     "PinConnection",
     "TerminalType",
     "build_circuit",
