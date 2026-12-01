@@ -95,6 +95,9 @@ def test_circuit_graph_dataset_builds_and_loads_graphs(
     class FakeConverter:
         """Provide the converter API used by ``CircuitGraphDataset``."""
 
+        def __init__(self, *args: object, **kwargs: object):
+            """Accept converter configuration without using it."""
+
         def convert(self, circuit: HeteroData) -> HeteroData:
             """Return the graph unchanged."""
             return circuit
@@ -102,7 +105,7 @@ def test_circuit_graph_dataset_builds_and_loads_graphs(
     monkeypatch.setattr(datasets_module, "build_circuit", fake_build_circuit)
     monkeypatch.setattr(datasets_module, "CircuitHeteroDataConverter", FakeConverter)
 
-    dataset = CircuitGraphDataset(tmp_path, table, proximity_radius_um=12.5)
+    dataset = CircuitGraphDataset(tmp_path, table, {}, proximity_radius_um=12.5)
 
     assert len(dataset) == 2
     assert dataset[0]["sample"].x.item() == 1
@@ -135,6 +138,9 @@ def test_circuit_graph_dataset_applies_filter_and_transform(
     class FakeConverter:
         """Provide the converter API used by the dataset."""
 
+        def __init__(self, *args: object, **kwargs: object):
+            """Accept converter configuration without using it."""
+
         def convert(self, circuit: HeteroData) -> HeteroData:
             """Return the graph unchanged."""
             return circuit
@@ -145,6 +151,7 @@ def test_circuit_graph_dataset_applies_filter_and_transform(
     dataset = CircuitGraphDataset(
         tmp_path,
         table,
+        {},
         pre_filter=lambda graph: bool(graph["sample"].x.item() == 1.0),
         pre_transform=lambda graph: graph,
     )
@@ -172,15 +179,27 @@ def test_osiris_dataset_initializes_three_split_datasets(
         "read_parquet",
         fake_read_parquet,
     )
+    monkeypatch.setattr(
+        datasets_module,
+        "load_yaml",
+        lambda path: {"nfet": 0, "resistor": 1},
+    )
 
     class FakeCircuitGraphDataset:
         """Capture split tables without running graph processing."""
 
-        def __init__(self, root: str, split_table: pd.DataFrame, **kwargs: object):
+        def __init__(
+            self,
+            root: str,
+            split_table: pd.DataFrame,
+            components_model_vocab: dict[str, int],
+            **kwargs: object,
+        ):
             """Store the table passed for one split."""
             captured.append(split_table)
             self.table = split_table
             self.root = root
+            self.components_model_vocab = components_model_vocab
 
     monkeypatch.setattr(
         datasets_module,
@@ -192,6 +211,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
         str(tmp_path),
         "$root/osiris",
         "summary.parquet",
+        "components_model_vocab.yaml",
         test_fraction=0.2,
         validation_fraction=0.25,
         split_seed=7,
