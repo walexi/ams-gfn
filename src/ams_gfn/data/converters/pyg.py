@@ -38,10 +38,35 @@ def _edge_index_tensor(edge_index: EdgeIndexInput) -> torch.Tensor:
 
 
 class CircuitHeteroDataConverter:
-    """Convert placement-only or routed circuits into PyG HeteroData."""
+    """Convert placement-only or routed circuits into PyG HeteroData.
+
+    The converter preserves a stable feature order so downstream models can
+    use the same input schema for placement-only and routed circuits. Values
+    that are unavailable at the circuit stage are replaced according to
+    ``missing_value_policy`` and can be exposed through boolean mask tensors.
+
+    Feature schemas:
+
+    * ``component.x``: ``width``, ``length``, ``nf``, ``m``, ``log1p(value)``,
+      ``x``, ``y``, ``x_reflection``, ``bw``, ``bh``, ``split_count``,
+      ``sin(angle)``, and ``cos(angle)``. The first five features are available
+      at placement; the remaining features are routing/layout features.
+    * ``net.x``: ``li1``, ``met1``, ``met2``, ``met3``, ``met4``, ``met5``,
+      ``via_count``, ``span_x``, ``span_y``, ``log1p(r)``, and ``log1p(c)``.
+    * ``("component", "connects_to", "net").edge_attr``:
+      connection ``x`` and ``y`` offsets. The same attributes are mirrored on
+      the reverse ``connected_by`` relation. ``terminal_id`` stores the
+      integer value of each :class:`TerminalType`.
+    * ``("component", "near", "component").edge_attr``: ``log1p`` of the
+      Euclidean distance between nearby component centres.
+
+    When ``include_masks`` is true, ``x_mask`` and ``edge_attr_mask`` tensors
+    use the same ordering as their corresponding feature tensors.
+    """
 
     def __init__(
         self,
+        components_model_vocab: dict[str, int],
         *,
         missing_value_policy: MissingValuePolicy = MissingValuePolicy.MASK,
         include_masks: bool = True,
@@ -49,12 +74,14 @@ class CircuitHeteroDataConverter:
         """Initialize the converter's missing-value handling policy.
 
         Args:
+            components_model_vocab: Vocabulary for mapping component models to integers.
             missing_value_policy: Strategy used when circuit features are absent.
             include_masks: Whether to include feature-availability masks in the
                 resulting PyG data object.
         """
         self.missing_value_policy = missing_value_policy
         self.include_masks = include_masks
+        self.components_model_vocab = components_model_vocab
 
     def _mask_missing_values(
         self,
@@ -137,7 +164,13 @@ class CircuitHeteroDataConverter:
         return masked_rows, masks
 
     def convert(self, circuit: Circuit) -> HeteroData:
-        """Convert one Circuit into a heterogeneous graph."""
+        """Convert one Circuit into a heterogeneous graph.
+
+        The output contains component and net node stores, forward and reverse
+        component-net relations, and component proximity relations. Feature
+        ordering is defined in the class docstring and must remain stable for
+        trained downstream models.
+        """
         logger.info(
             "Converting circuit %s to PyG HeteroData: stage=%s, components=%d, "
             "nets=%d, pin_connections=%d",
@@ -154,9 +187,6 @@ class CircuitHeteroDataConverter:
         component_name_to_id = {c.name: i for i, c in enumerate(circuit.components)}
         net_name_to_id = {n.name: i for i, n in enumerate(circuit.nets)}
 
-        """
-        @TODO list all the attributes used to build the component node features
-        """
         components_features_input: list[list[FeatureValue]] = [
             [
                 c.width,
@@ -187,9 +217,10 @@ class CircuitHeteroDataConverter:
             if components_features_input
             else [],
         )
-        """
-        @TODO list all the atttributes used to build the net node features
-        """
+        components_device_type = [c.device_type.value for c in circuit.components]
+        components_model = [
+            self.components_model_vocab.get(c.model, 0) for c in circuit.components
+        ]
         net_features_input: FeatureInput = [
             [
                 net.li1,
@@ -225,8 +256,6 @@ class CircuitHeteroDataConverter:
                 ),
             )
         )
-        # @TODO list all the atttributes used to build the components_to_nets_edge feat
-
         components_to_nets_edge_attr_input: list[list[float | None]] = [
             [
                 pin_connection.x,
@@ -288,6 +317,12 @@ class CircuitHeteroDataConverter:
 
         circuit_graph["component"].x = torch.tensor(
             components_features, dtype=torch.float
+        )
+        circuit_graph["component"].device_type = torch.tensor(
+            components_device_type, dtype=torch.long
+        )
+        circuit_graph["component"].model = torch.tensor(
+            components_model, dtype=torch.long
         )
         circuit_graph["net"].x = torch.tensor(net_features, dtype=torch.float)
 
