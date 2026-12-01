@@ -28,7 +28,7 @@ class CircuitGraphDataset(Dataset):
 
     def __init__(
         self,
-        root,
+        root: str | Path,
         table: pd.DataFrame,
         *,
         proximity_radius_um: float = 15,
@@ -43,7 +43,6 @@ class CircuitGraphDataset(Dataset):
             table: DataFrame containing one circuit sample per row.
             proximity_radius_um: Maximum layout proximity distance in micrometers
                 used when building each circuit graph.
-            graph_builder: Function converting one DataFrame row to a graph.
             transform: Lazy transform applied when a graph is retrieved.
             pre_transform: Transform applied once during initialization.
             pre_filter: Predicate selecting graphs during initialization.
@@ -52,7 +51,7 @@ class CircuitGraphDataset(Dataset):
         self.proximity_radius_um: float = proximity_radius_um
 
         super().__init__(
-            root,
+            str(root),
             transform=transform,
             pre_transform=pre_transform,
             pre_filter=pre_filter,
@@ -120,7 +119,6 @@ class OsirisCircuitDataset:
         """Load OSIRIS and initialize graph datasets for each split.
 
         Args:
-            graph_builder: Function converting one OSIRIS row to a graph.
             root: Optional local root retained for future artifact resolution.
             src: Dataset source path, with ``$root`` expanded to ``root``.
             summary_filename: Parquet file containing the OSIRIS summary table.

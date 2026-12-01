@@ -5,7 +5,8 @@ The project separates experiment orchestration from reusable package code:
 - `scripts/train_model.py`: Hydra application entry point;
 - `src/ams_gfn/training/`: pipeline factory and Lightning Fabric trainer;
 - `src/ams_gfn/utils/`: project logging and W&B logger helpers;
-- `src/ams_gfn/data/`: data loading and preprocessing;
+- `src/ams_gfn/data/`: source-data parsing, typed circuit representations,
+  circuit construction, PyG conversion, dataset processing, and dataloaders;
 - `src/ams_gfn/models/`: reusable model definitions;
 - `src/ams_gfn/gflownet/`: environments, transitions, policies, and sampling;
 - `src/ams_gfn/active_learning/`: surrogate models, acquisition functions, and
@@ -14,8 +15,8 @@ The project separates experiment orchestration from reusable package code:
 - `configs/`: Hydra configuration groups;
 - `tests/`: unit and integration tests.
 
-Keep the entry point focused on lifecycle and configuration selection; keep
-reusable training and experiment logic in the package.
+Keep entry points focused on lifecycle and configuration selection; keep
+reusable training, data processing, and experiment logic in the package.
 
 ## Training flow
 
@@ -44,3 +45,26 @@ The logger choice is composed from `configs/logger/`: `debug` writes locally
 with `CSVLogger`, while `online` uses Hydra to instantiate the configured
 Weights & Biases Fabric logger. The `data` and `model` configuration groups
 must provide valid targets and settings for a runnable experiment.
+
+## Implemented data pipeline
+
+The current data path is:
+
+```text
+SPICE netlist ──┐
+                ├──> Circuit builder ──> typed Circuit ──> PyG HeteroData
+GDSII layout ───┘                                      │
+                                                       └──> Dataset ──> DataLoaders
+```
+
+The SPICE and GDSII parsers produce the inputs used by
+`data.builders.circuit.build_circuit`. The circuit builder combines topology,
+device properties, placement, routing geometry, and proximity information.
+`data.converters.pyg.CircuitHeteroDataConverter` represents components and nets
+as node types and uses `connects_to`, `connected_by`, and `near` relationships.
+
+`data.datasets.OsirisCircuitDataset` reads an OSIRIS parquet summary and creates
+train, validation, and test `CircuitGraphDataset` instances. Splits use separate
+random seeds and can be filtered by circuit family. The resulting datasets are
+passed to `data.dataloaders.create_dataloaders`, which shuffles only the training
+loader.

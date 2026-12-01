@@ -43,6 +43,32 @@ The Hydra training entry point is `scripts/train_model.py`. It composes data,
 model, training, and logger configurations, then builds the training pipeline
 and calls the configured trainer.
 
+```python
+from ams_gfn.data import OsirisCircuitDataset
+from ams_gfn.data.dataloaders import create_dataloaders
+
+datasets = OsirisCircuitDataset(
+    root="/network/projects/amsgfn",
+    src="$root/osiris",
+    summary_filename="osiris.parquet",
+    test_fraction=0.2,
+    validation_fraction=0.1,
+    split_seed=42,
+    validation_seed=43,
+)
+
+dataloaders = create_dataloaders(
+    datasets,
+    batch_size=32,
+    num_workers=2,
+)
+```
+
+The data pipeline can also be used independently of the training entry point.
+It reads an OSIRIS parquet summary, creates deterministic train/validation/test
+splits, builds circuits from referenced SPICE and GDSII files, converts them
+to PyTorch Geometric heterogeneous graphs, and creates PyG dataloaders.
+
 Select local CSV logging for a debug run:
 
 ```bash
@@ -73,6 +99,22 @@ The training factory instantiates the configured dataset and model, builds
 train/validation/test dataloaders, and creates the trainer. The trainer uses
 Lightning Fabric, Hydra-instantiated metrics/optimizer/scheduler configurations,
 and saves checkpoints to the configured `training.checkpoint_dir`.
+
+### Data pipeline
+
+The implemented pipeline is organized as follows:
+
+1. `parsers/spice.py` parses the source netlist into typed circuit objects.
+2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
+3. `builders/circuit.py` combines the parsed data into an enriched `Circuit`.
+4. `converters/pyg.py` converts components and nets into a PyG `HeteroData`
+   graph, including missing-value masks for placement-only data.
+5. `datasets.py` processes graph samples and creates deterministic data splits.
+6. `dataloaders.py` creates shuffled training and sequential validation/test
+   loaders.
+
+The graph contains component and net nodes with the following edge types:
+`connects_to`, `connected_by`, and `near`.
 
 ## Testing
 
@@ -138,8 +180,16 @@ ams-gfn/
 │       └── ci.yml
 ├── configs/
 │   ├── config.yaml                 # Hydra defaults and run directory
-│   ├── logger/                     # Local CSV and online W&B logger choices
-│   └── training/                   # Trainer, metric, optimizer, scheduler settings
+│   ├── data/
+│   │   ├── components_model_vocab.yaml
+│   │   └── osiris_dataset.yaml     # OSIRIS dataset configuration
+│   ├── logger/
+│   │   ├── debug.yaml              # Local CSV logging
+│   │   └── online.yaml             # Weights & Biases logging
+│   ├── model/
+│   │   └── proxy_gnn.yaml
+│   └── training/
+│       └── proxy_config.yaml        # Trainer, metrics, optimizer, scheduler
 ├── docs/                           # Development and publication documentation
 │   ├── architecture.md
 │   ├── configuration.md
@@ -150,18 +200,58 @@ ams-gfn/
 │   └── README.md                   # Experiment and reproducibility guidance
 ├── src/ams_gfn/                    # Reusable project package
 │   ├── active_learning/
+│   │   └── __init__.py
 │   ├── data/
+│   │   ├── __init__.py
+│   │   ├── builders/
+│   │   │   ├── __init__.py
+│   │   │   └── circuit.py          # Build circuits from SPICE and GDSII data
+│   │   ├── converters/
+│   │   │   ├── json.py
+│   │   │   └── pyg.py              # Convert circuits to PyG HeteroData
+│   │   ├── dataloaders.py          # Create train/validation/test loaders
+│   │   ├── datasets.py             # Load and split OSIRIS data
+│   │   ├── enum.py
+│   │   ├── parsers/
+│   │   │   ├── __init__.py
+│   │   │   ├── gdsii.py            # Parse GDSII layout data
+│   │   │   └── spice.py            # Parse SPICE netlists
+│   │   └── types.py                # Typed circuit representations
 │   ├── gflownet/
+│   │   └── __init__.py
 │   ├── models/
+│   │   └── __init__.py
 │   ├── objectives/
-│   ├── training/                   # Training factory and Lightning Fabric trainer
+│   │   └── __init__.py
+│   ├── training/
+│   │   ├── __init__.py
+│   │   ├── factory.py              # Construct configured training components
+│   │   └── trainer.py              # Lightning Fabric training and evaluation
 │   └── utils/
+│       ├── __init__.py
 │       ├── logging.py              # Centralized project logging configuration
 │       └── wandb.py                # Experiment logger creation and metric forwarding
 ├── scripts/
 │   └── train_model.py              # Hydra training entry point
 ├── tests/
+│   ├── data/
+│   │   ├── converters/
+│   │   │   ├── test_pyg.py
+│   │   │   └── test_pyg_masking.py
+│   │   ├── samples/
+│   │   │   ├── gdsii/miller_ota_3.gds
+│   │   │   └── spice/miller_ota_3.sp
+│   │   ├── README.md
+│   │   ├── conftest.py
+│   │   ├── test_circuit_builder.py
+│   │   ├── test_dataloaders.py
+│   │   ├── test_datasets.py
+│   │   ├── test_gdsii_parser.py
+│   │   ├── test_netlist_parser.py
+│   │   └── test_types.py
 │   ├── training/                   # Training factory and trainer tests
+│   │   ├── test_factory.py
+│   │   └── test_trainer.py
 │   ├── utils/
 │   │   ├── test_logging.py         # Logging configuration tests
 │   │   └── test_wandb.py           # Experiment logger tests
