@@ -35,4 +35,26 @@ as node types and uses `connects_to`, `connected_by`, and `near` relationships.
 train, validation, and test `CircuitGraphDataset` instances. Splits use separate
 random seeds and can be filtered by circuit family. The resulting datasets are
 passed to `data.dataloaders.create_dataloaders`, which shuffles only the training
-loader.
+loader. Dataset initialization requires a component-model vocabulary YAML file;
+its path is resolved relative to the configured OSIRIS source directory.
+
+### PyG feature contract
+
+`CircuitHeteroDataConverter` uses a stable feature order for downstream model
+compatibility:
+
+- Component nodes: `width`, `length`, `nf`, `m`, `log1p(value)`, `x`, `y`,
+  `x_reflection`, `bw`, `bh`, `split_count`, `sin(angle)`, and `cos(angle)`.
+  The component store also contains `model` and `device_type` categorical
+  tensors. `model` uses the configured vocabulary and `device_type` uses
+  `DeviceType` enum values; both are `torch.long`.
+- Net nodes: `li1`, `met1`, `met2`, `met3`, `met4`, `met5`, `via_count`,
+  `span_x`, `span_y`, `log1p(r)`, and `log1p(c)`.
+- Component-to-net edges: pin `x` and `y` offsets, plus a categorical
+  `terminal_id`. The reverse `connected_by` relation mirrors these values.
+- Component proximity edges: `log1p` Euclidean distance between component
+  centres.
+
+Missing values are handled by the configured `MissingValuePolicy`. When masks
+are enabled, each mask follows the same feature or edge-attribute order as its
+corresponding tensor.
