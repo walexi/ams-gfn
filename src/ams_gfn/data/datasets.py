@@ -14,6 +14,8 @@ from torch_geometric.data.hetero_data import HeteroData
 
 from ams_gfn.data.builders.circuit import build_circuit
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
+from ams_gfn.data.enum import MissingValuePolicy
+from ams_gfn.utils import load_yaml
 from ams_gfn.utils.logging import get_logger
 
 logger: Logger = get_logger(__name__)
@@ -34,8 +36,11 @@ class CircuitGraphDataset(Dataset):
         self,
         root: str | Path,
         table: pd.DataFrame,
+        components_model_vocab: dict[str, int],
         *,
         proximity_radius_um: float = 15,
+        missing_value_policy: MissingValuePolicy = MissingValuePolicy.MASK,
+        include_masks: bool = True,
         transform: Callable[[HeteroData], Any] | None = None,
         pre_transform: Callable[[HeteroData], HeteroData] | None = None,
         pre_filter: Callable[[HeteroData], bool] | None = None,
@@ -45,14 +50,21 @@ class CircuitGraphDataset(Dataset):
         Args:
             root: Root directory where processed graph samples are stored.
             table: DataFrame containing one circuit sample per row.
+            components_model_vocab: Mapping from component model names to
+                vocabulary indices.
             proximity_radius_um: Maximum layout proximity distance in micrometers
                 used when building each circuit graph.
+            missing_value_policy: Policy for handling missing values in circuit data.
+            include_masks: Whether to include missing-value masks in graph features.
             transform: Lazy transform applied when a graph is retrieved.
             pre_transform: Transform applied once during initialization.
             pre_filter: Predicate selecting graphs during initialization.
         """
         self.table = table.reset_index(drop=True).copy()
+        self.components_model_vocab: dict[str, int] = components_model_vocab
         self.proximity_radius_um: float = proximity_radius_um
+        self.missing_value_policy: MissingValuePolicy = missing_value_policy
+        self.include_masks: bool = include_masks
         logger.info(
             "Initializing graph dataset with %d rows at root %s",
             len(self.table),
@@ -92,7 +104,11 @@ class CircuitGraphDataset(Dataset):
                 circuit = build_circuit(
                     spice_file, gsdii_file, self.proximity_radius_um
                 )
-                circuit_graph = CircuitHeteroDataConverter().convert(circuit)
+                circuit_graph = CircuitHeteroDataConverter(
+                    self.components_model_vocab,
+                    missing_value_policy=self.missing_value_policy,
+                    include_masks=self.include_masks,
+                ).convert(circuit)
             except Exception:
                 logger.exception("Failed to process dataset row %d", idx)
                 raise
@@ -136,6 +152,7 @@ class OsirisCircuitDataset:
         root: str,
         src: str,
         summary_filename: str,
+        components_model_vocab_filename: str,
         *,
         test_fraction: float = 0.2,
         validation_fraction: float = 0.1,
@@ -143,6 +160,8 @@ class OsirisCircuitDataset:
         validation_seed: int = 43,
         limit: float | None = None,
         circuit_family: CircuitFamily | None = None,
+        missing_value_policy: MissingValuePolicy = MissingValuePolicy.MASK,
+        include_masks: bool = True,
         transform: Callable[[HeteroData], Any] | None = None,
     ) -> None:
         """Load OSIRIS and initialize graph datasets for each split.
@@ -151,6 +170,8 @@ class OsirisCircuitDataset:
             root: Optional local root retained for future artifact resolution.
             src: Dataset source path, with ``$root`` expanded to ``root``.
             summary_filename: Parquet file containing the OSIRIS summary table.
+            components_model_vocab_filename: YAML file mapping component
+                model names to vocabulary indices.
             test_fraction: Fraction reserved for the deterministic test split.
             validation_fraction: Fraction of the training pool used for
                 validation.
@@ -158,6 +179,8 @@ class OsirisCircuitDataset:
             validation_seed: Seed for the reproducible train/validation shuffle.
             limit: Optional fraction of the table to retain before splitting.
             circuit_family: Optional circuit family to include in the dataset.
+            missing_value_policy: Policy for handling missing circuit values.
+            include_masks: Whether to include masks for missing values.
             transform: Lazy PyG transform applied to retrieved graphs.
 
         Raises:
@@ -169,6 +192,17 @@ class OsirisCircuitDataset:
         logger.info("Loading OSIRIS summary table from %s", file_path)
         table = pd.read_parquet(file_path)
         logger.debug("Loaded OSIRIS summary with %d rows", len(table))
+        logger.info(
+            "Loading component model vocabulary from %s",
+            components_model_vocab_filename,
+        )
+        components_model_vocab = load_yaml(
+            osp.join(data_path, components_model_vocab_filename)
+        )
+        logger.debug(
+            "Loaded component model vocabulary with %d entries",
+            len(components_model_vocab),
+        )
 
         train_table, validation_table, test_table = _split_osiris_table(
             table,
@@ -183,17 +217,26 @@ class OsirisCircuitDataset:
         self.train = CircuitGraphDataset(
             data_path,
             train_table,
+            components_model_vocab,
             transform=transform,
+            missing_value_policy=missing_value_policy,
+            include_masks=include_masks,
         )
         self.validation = CircuitGraphDataset(
             data_path,
             validation_table,
+            components_model_vocab,
             transform=transform,
+            missing_value_policy=missing_value_policy,
+            include_masks=include_masks,
         )
         self.test = CircuitGraphDataset(
             data_path,
             test_table,
+            components_model_vocab,
             transform=transform,
+            missing_value_policy=missing_value_policy,
+            include_masks=include_masks,
         )
         logger.info(
             "Initialized OSIRIS splits: train=%d, validation=%d, test=%d",
