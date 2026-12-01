@@ -2,7 +2,7 @@
 
 from logging import Logger
 from math import cos, hypot, log1p, sin
-from typing import TypeAlias, cast
+from typing import Sequence, TypeAlias, cast
 
 import torch
 from torch_geometric.data.hetero_data import HeteroData
@@ -15,7 +15,7 @@ logger: Logger = get_logger(__name__)
 
 
 FeatureValue: TypeAlias = float | int | None
-FeatureInput: TypeAlias = list[FeatureValue] | list[list[FeatureValue]]
+FeatureInput: TypeAlias = Sequence[FeatureValue] | Sequence[Sequence[FeatureValue]]
 EdgeIndexInput: TypeAlias = list[list[float | int]]
 
 
@@ -134,7 +134,7 @@ class CircuitHeteroDataConverter:
         """
         @TODO list all the attributes used to build the component node features
         """
-        components_features_input: FeatureInput = [
+        components_features_input: list[list[FeatureValue]] = [
             [
                 c.width,
                 c.length,
@@ -203,7 +203,7 @@ class CircuitHeteroDataConverter:
             )
         )
 
-        components_to_nets_edge_attr = [
+        components_to_nets_edge_attr_input: list[list[float | None]] = [
             [
                 pin_connection.x,
                 pin_connection.y,
@@ -212,7 +212,10 @@ class CircuitHeteroDataConverter:
         ]
 
         components_to_nets_edge_attr, components_to_nets_edge_attr_mask = (
-            self._mask_missing_values(components_to_nets_edge_attr, circuit.stage)
+            self._mask_missing_values(
+                components_to_nets_edge_attr_input,
+                circuit.stage,
+            )
         )
 
         component_near_component_edge_index = list(
@@ -237,7 +240,7 @@ class CircuitHeteroDataConverter:
             component_near_component_edge_index, circuit.stage
         )
 
-        component_near_component_edge_attr = [
+        component_near_component_edge_attr_input: list[float | None] = [
             (
                 log1p(
                     hypot(
@@ -251,7 +254,10 @@ class CircuitHeteroDataConverter:
             for component in circuit.components
         ]
         component_near_component_edge_attr, component_near_component_edge_attr_mask = (
-            self._mask_missing_values(component_near_component_edge_attr, circuit.stage)
+            self._mask_missing_values(
+                component_near_component_edge_attr_input,
+                circuit.stage,
+            )
         )
 
         circuit_graph = HeteroData()

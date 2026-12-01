@@ -162,10 +162,15 @@ def test_osiris_dataset_initializes_three_split_datasets(
     captured: list[pd.DataFrame] = []
     parquet_paths: list[Path] = []
 
+    def fake_read_parquet(path: str | Path) -> pd.DataFrame:
+        """Return the sample table and record the requested path."""
+        parquet_paths.append(Path(path))
+        return table
+
     monkeypatch.setattr(
         datasets_module.pd,
         "read_parquet",
-        lambda path: parquet_paths.append(Path(path)) or table,
+        fake_read_parquet,
     )
 
     class FakeCircuitGraphDataset:
