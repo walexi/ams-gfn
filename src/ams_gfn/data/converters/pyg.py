@@ -88,6 +88,12 @@ class CircuitHeteroDataConverter:
             TypeError: If ``values`` is not a flat list or a list of lists.
         """
         rows = _normalize_feature_rows(values)
+        logger.debug(
+            "Masking %d feature row(s) for stage=%s with policy=%s",
+            len(rows),
+            circuit_stage.value,
+            self.missing_value_policy.value,
+        )
         if stage_indexes is not None:
             for row in rows:
                 for index in stage_indexes:
@@ -114,6 +120,11 @@ class CircuitHeteroDataConverter:
                 )
                 is_missing = value is None or is_stage_missing
                 if is_missing and self.missing_value_policy is MissingValuePolicy.ERROR:
+                    logger.error(
+                        "Missing feature at index %d for circuit stage %s",
+                        index,
+                        circuit_stage.value,
+                    )
                     raise ValueError(
                         f"Missing feature at index {index} for "
                         f"circuit stage {circuit_stage.value}"
@@ -127,7 +138,19 @@ class CircuitHeteroDataConverter:
 
     def convert(self, circuit: Circuit) -> HeteroData:
         """Convert one Circuit into a heterogeneous graph."""
-        ...
+        logger.info(
+            "Converting circuit %s to PyG HeteroData: stage=%s, components=%d, "
+            "nets=%d, pin_connections=%d",
+            circuit.name or "<unnamed>",
+            circuit.stage.value,
+            len(circuit.components),
+            len(circuit.nets),
+            len(circuit.pin_connections),
+        )
+        if not circuit.components and not circuit.nets:
+            logger.warning(
+                "Converting an empty circuit %s", circuit.name or "<unnamed>"
+            )
         component_name_to_id = {c.name: i for i, c in enumerate(circuit.components)}
         net_name_to_id = {n.name: i for i, n in enumerate(circuit.nets)}
 
@@ -202,6 +225,7 @@ class CircuitHeteroDataConverter:
                 ),
             )
         )
+        # @TODO list all the atttributes used to build the components_to_nets_edge feat
 
         components_to_nets_edge_attr_input: list[list[float | None]] = [
             [
@@ -324,4 +348,15 @@ class CircuitHeteroDataConverter:
                 component_near_component_edge_attr_mask, dtype=torch.bool
             )
 
+        logger.debug(
+            "Created PyG graph for %s: component_nodes=%d, net_nodes=%d, "
+            "connection_edges=%d, proximity_edges=%d",
+            circuit.name or "<unnamed>",
+            len(circuit.components),
+            len(circuit.nets),
+            len(circuit.pin_connections),
+            len(component_near_component_edge_index[0])
+            if component_near_component_edge_index
+            else 0,
+        )
         return circuit_graph

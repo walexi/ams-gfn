@@ -96,6 +96,7 @@ def _extract_net_geometry(
     l2n.extract_netlist()
     top_circuit = l2n.netlist().circuit_by_name(top_cell.name)
     if not top_circuit:
+        logger.warning("No extracted KLayout circuit found for cell %s", top_cell.name)
         return {}
     net_geom: dict[str, Any] = {}
     for net in top_circuit.each_net():
@@ -117,6 +118,7 @@ def _extract_net_geometry(
             "span_y": bbox.height() * dbu if not bbox.empty() else 0.0,
             "region": combined_region,
         }
+    logger.debug("Extracted routing geometry for %d nets", len(net_geom))
     return net_geom
 
 
@@ -136,10 +138,12 @@ def _extract_gds_devices(
         and source cell name.
     """
     devices: list[dict[str, Any]] = []
+    unrecognized_cells = 0
     for instance in top_cell.each_inst():
         cell_name = instance.cell.name
         type_id, sub_nf = _classify_osiris_gds_cell(cell_name)
         if type_id is None:
+            unrecognized_cells += 1
             continue
         box = instance.bbox()
         devices.append(
@@ -158,6 +162,9 @@ def _extract_gds_devices(
                 "bbox": box,
             }
         )
+    if unrecognized_cells:
+        logger.debug("Skipped %d unrecognized GDSII cells", unrecognized_cells)
+    logger.debug("Extracted %d recognized GDSII devices", len(devices))
     return devices
 
 
@@ -180,7 +187,7 @@ def parse_gdsii(gds_path: Path) -> tuple:
         msg = f"GDSII file does not exist: {gds_path}"
         logger.error(msg)
         raise FileNotFoundError(msg)
-    logger.debug("Reading GDSII file: %s", gds_path)
+    logger.info("Reading GDSII file: %s", gds_path)
     layout = db.Layout()
     try:
         layout.read(str(gds_path))
@@ -203,5 +210,11 @@ def parse_gdsii(gds_path: Path) -> tuple:
     l2n, reg_metals, reg_vias = _build_layout_netlist(layout, top_cell, layers)
     net_geom = _extract_net_geometry(l2n, top_cell, reg_metals, reg_vias, dbu)
     gds_devices = _extract_gds_devices(top_cell, dbu, chip_cx, chip_cy)
-    logger.debug("Read GDSII file %s with %d cells", gds_path, len(gds_devices))
+    logger.info(
+        "Parsed GDSII file %s: devices=%d, routed_nets=%d, dbu=%s",
+        gds_path,
+        len(gds_devices),
+        len(net_geom),
+        dbu,
+    )
     return gds_devices, net_geom, (chip_cx, chip_cy, dbu)

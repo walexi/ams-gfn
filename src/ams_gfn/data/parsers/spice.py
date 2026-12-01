@@ -49,7 +49,10 @@ def parse_eng_value(value: str) -> float:
     try:
         number = float(number_text)
     except ValueError:
+        logger.warning("Could not parse SPICE engineering value %r; using 0.0", value)
         return 0.0
+    if suffix and suffix not in UNIT_SCALE:
+        logger.debug("Treating unknown SPICE suffix %r as unitless", suffix)
     return number * UNIT_SCALE.get(suffix, 1.0)
 
 
@@ -266,8 +269,12 @@ def parse_netlist(spice_path: Path) -> Circuit:
     pin_connections: set[PinConnection] = set()
     subckt_name = ""
 
-    with path.open() as file:
-        raw_lines = file.readlines()
+    try:
+        with path.open() as file:
+            raw_lines = file.readlines()
+    except OSError:
+        logger.exception("Failed to read SPICE netlist file: %s", path)
+        raise
 
     lines: list[str] = []
     for raw_line in raw_lines:
@@ -292,14 +299,26 @@ def parse_netlist(spice_path: Path) -> Circuit:
         if head.startswith("."):
             continue
 
-        component, component_nets = _extract_component(tokens)
+        try:
+            component, component_nets = _extract_component(tokens)
+        except ValueError:
+            logger.exception("Failed to parse SPICE component line: %s", line)
+            raise
         components.append(component)
         nets.update(component_nets)
 
-    return Circuit(
+    circuit = Circuit(
         name=subckt_name,
         components=tuple(components),
         nets=tuple(nets),
         pin_connections=tuple(pin_connections),
         stage=CircuitStage.PLACEMENT,
     )
+    logger.info(
+        "Parsed SPICE circuit %s: components=%d, nets=%d, pin_connections=%d",
+        circuit.name or "<unnamed>",
+        len(circuit.components),
+        len(circuit.nets),
+        len(circuit.pin_connections),
+    )
+    return circuit

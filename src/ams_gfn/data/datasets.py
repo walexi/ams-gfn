@@ -2,6 +2,7 @@
 
 import os.path as osp
 from collections.abc import Callable
+from logging import Logger
 from pathlib import Path
 from typing import Any, Literal, TypeAlias
 
@@ -13,6 +14,9 @@ from torch_geometric.data.hetero_data import HeteroData
 
 from ams_gfn.data.builders.circuit import build_circuit
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
+from ams_gfn.utils.logging import get_logger
+
+logger: Logger = get_logger(__name__)
 
 CircuitFamily: TypeAlias = Literal[
     "ahuja_ota", "five_transistors_ota", "miller_ota", "ota_ff", "ota_lpf"
@@ -49,6 +53,11 @@ class CircuitGraphDataset(Dataset):
         """
         self.table = table.reset_index(drop=True).copy()
         self.proximity_radius_um: float = proximity_radius_um
+        logger.info(
+            "Initializing graph dataset with %d rows at root %s",
+            len(self.table),
+            root,
+        )
 
         super().__init__(
             str(root),
@@ -64,14 +73,32 @@ class CircuitGraphDataset(Dataset):
 
     def process(self):
         """Build and save graph samples in the processed dataset directory."""
+        logger.info(
+            "Processing %d circuit rows into %s",
+            len(self.table),
+            self.processed_dir,
+        )
         idx = 0
         for row in self.table.itertuples(index=False):
             spice_file: Path = Path(row.netlist_member)  # ty: ignore[missing-attribute]
             gsdii_file: Path = Path(row.layout_member)  # ty: ignore[missing-attribute]
-            circuit = build_circuit(spice_file, gsdii_file, self.proximity_radius_um)
-            circuit_graph = CircuitHeteroDataConverter().convert(circuit)
+            logger.debug(
+                "Processing row %d: SPICE=%s, GDSII=%s",
+                idx,
+                spice_file,
+                gsdii_file,
+            )
+            try:
+                circuit = build_circuit(
+                    spice_file, gsdii_file, self.proximity_radius_um
+                )
+                circuit_graph = CircuitHeteroDataConverter().convert(circuit)
+            except Exception:
+                logger.exception("Failed to process dataset row %d", idx)
+                raise
 
             if self.pre_filter is not None and not self.pre_filter(circuit_graph):
+                logger.debug("Filtered out dataset row %d", idx)
                 continue
 
             if self.pre_transform is not None:
@@ -79,6 +106,7 @@ class CircuitGraphDataset(Dataset):
 
             torch.save(circuit_graph, osp.join(self.processed_dir, f"data_{idx}.pt"))
             idx += 1
+        logger.info("Processed %d circuit graphs", idx)
 
     def len(self) -> int:
         """Return the number of graph samples."""
@@ -86,6 +114,7 @@ class CircuitGraphDataset(Dataset):
 
     def get(self, idx: int) -> HeteroData:
         """Return one graph sample by integer index."""
+        logger.debug("Loading processed graph at index %d", idx)
         data = torch.load(
             osp.join(self.processed_dir, f"data_{idx}.pt"),
             weights_only=False,
@@ -137,7 +166,9 @@ class OsirisCircuitDataset:
         """
         data_path = src.replace("$root", root)
         file_path = osp.join(data_path, summary_filename)
+        logger.info("Loading OSIRIS summary table from %s", file_path)
         table = pd.read_parquet(file_path)
+        logger.debug("Loaded OSIRIS summary with %d rows", len(table))
 
         train_table, validation_table, test_table = _split_osiris_table(
             table,
@@ -164,6 +195,12 @@ class OsirisCircuitDataset:
             test_table,
             transform=transform,
         )
+        logger.info(
+            "Initialized OSIRIS splits: train=%d, validation=%d, test=%d",
+            len(train_table),
+            len(validation_table),
+            len(test_table),
+        )
 
 
 def _split_osiris_table(
@@ -185,10 +222,12 @@ def _split_osiris_table(
         raise ValueError("At least three rows are required for three splits")
 
     if circuit_family is not None:
+        logger.info("Filtering OSIRIS table to circuit family %s", circuit_family)
         table = table[table["circuit_family"] == circuit_family]
         table = table.reset_index(drop=True)
 
     if limit is not None:
+        logger.info("Limiting OSIRIS table to a %.2f fraction before splitting", limit)
         table, _ = train_test_split(
             table, train_size=limit, stratify=table["circuit_family"], random_state=123
         )
@@ -211,5 +250,12 @@ def _split_osiris_table(
     train_table.reset_index(drop=True, inplace=True)
     validation_table.reset_index(drop=True, inplace=True)
     test_table.reset_index(drop=True, inplace=True)
+
+    logger.debug(
+        "OSIRIS split sizes: train=%d, validation=%d, test=%d",
+        len(train_table),
+        len(validation_table),
+        len(test_table),
+    )
 
     return train_table, validation_table, test_table
