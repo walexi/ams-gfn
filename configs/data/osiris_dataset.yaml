@@ -1,0 +1,3 @@
+root: /network/projects/amsgfn
+src: $root/osiris
+summary_filename: osiris.parquet
