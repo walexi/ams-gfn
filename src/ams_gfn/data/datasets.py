@@ -106,6 +106,7 @@ class OsirisCircuitDataset:
     def __init__(
         self,
         root: str,
+        src: str,
         summary_filename: str,
         *,
         test_fraction: float = 0.2,
@@ -121,6 +122,7 @@ class OsirisCircuitDataset:
         Args:
             graph_builder: Function converting one OSIRIS row to a graph.
             root: Optional local root retained for future artifact resolution.
+            src: Dataset source path, with ``$root`` expanded to ``root``.
             summary_filename: Parquet file containing the OSIRIS summary table.
             test_fraction: Fraction reserved for the deterministic test split.
             validation_fraction: Fraction of the training pool used for
@@ -135,7 +137,8 @@ class OsirisCircuitDataset:
             ValueError: If either split fraction is outside its valid range or
                 leaves no training samples.
         """
-        file_path = osp.join(root, summary_filename)
+        data_path = src.replace("$root", root)
+        file_path = osp.join(data_path, summary_filename)
         table = pd.read_parquet(file_path)
 
         train_table, validation_table, test_table = _split_osiris_table(
@@ -149,17 +152,17 @@ class OsirisCircuitDataset:
         )
 
         self.train = CircuitGraphDataset(
-            root,
+            data_path,
             train_table,
             transform=transform,
         )
         self.validation = CircuitGraphDataset(
-            root,
+            data_path,
             validation_table,
             transform=transform,
         )
         self.test = CircuitGraphDataset(
-            root,
+            data_path,
             test_table,
             transform=transform,
         )
