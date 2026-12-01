@@ -21,15 +21,22 @@ EdgeIndexInput: TypeAlias = list[list[float | int]]
 
 def _normalize_feature_rows(values: FeatureInput) -> list[list[FeatureValue]]:
     """Normalize flat or nested feature input into a list of rows."""
-    if not isinstance(values, list):
-        raise TypeError("values must be a list or a list of lists")
+    if not isinstance(values, Sequence) or isinstance(values, (str, bytes)):
+        raise TypeError("values must be a flat or nested sequence")
     if not values:
         return []
-    if all(not isinstance(value, list) for value in values):
-        return [cast(list[FeatureValue], values)]
-    if any(not isinstance(value, list) for value in values):
-        raise TypeError("values must be a flat list or a list of lists")
-    return cast(list[list[FeatureValue]], values)
+    row_flags = [
+        isinstance(value, Sequence) and not isinstance(value, (str, bytes))
+        for value in values
+    ]
+    if not any(row_flags):
+        return [cast(list[FeatureValue], list(values))]
+    if not all(row_flags):
+        raise TypeError("values must be a flat or nested sequence")
+    return [
+        cast(list[FeatureValue], list(cast(Sequence[FeatureValue], row)))
+        for row in values
+    ]
 
 
 def _edge_index_tensor(edge_index: EdgeIndexInput) -> torch.Tensor:
@@ -106,7 +113,7 @@ class CircuitHeteroDataConverter:
         left unchanged and only actual ``None`` values are masked.
 
         Args:
-            values: A flat feature list or a list of feature rows.
+            values: A flat feature sequence or a sequence of feature rows.
             missing_value_policy: Policy to apply to unavailable values.
             circuit_stage: Physical-information stage represented by the values.
             stage_indexes: Optional indexes of routing-only features in each row.
@@ -118,7 +125,7 @@ class CircuitHeteroDataConverter:
         Raises:
             IndexError: If ``stage_index`` is outside any feature row.
             ValueError: If the policy is ``ERROR`` and a value is unavailable.
-            TypeError: If ``values`` is not a flat list or a list of lists.
+            TypeError: If ``values`` is not a flat or nested sequence.
         """
         rows = _normalize_feature_rows(values)
         logger.debug(

@@ -22,6 +22,19 @@ def test_mask_missing_values_accepts_flat_features() -> None:
     assert mask == [[False, True, False]]
 
 
+def test_mask_missing_values_accepts_tuple_features() -> None:
+    """Normalize flat and nested tuple feature sequences."""
+    values, mask = CircuitHeteroDataConverter(
+        COMPONENTS_MODEL_VOCAB
+    )._mask_missing_values(
+        ((1.0, None), (3.0, 4.0)),
+        CircuitStage.ROUTING,
+    )
+
+    assert values == [[1.0, 0.0], [3.0, 4.0]]
+    assert mask == [[False, True], [False, False]]
+
+
 def test_mask_missing_values_masks_stage_feature_during_placement() -> None:
     """Mask a routing-only feature when converting placement data."""
     values, mask = CircuitHeteroDataConverter(
