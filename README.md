@@ -39,8 +39,34 @@ uv run python --version
 
 ## Running the project
 
-The repository currently contains the package scaffold and development
-tooling; no application entry point has been added yet.
+The data pipeline is available as a Python API. It reads an OSIRIS parquet
+summary, splits it into train/validation/test tables, builds circuits from the
+referenced SPICE and GDSII files, converts them to PyTorch Geometric
+heterogeneous graphs, and creates PyG dataloaders.
+
+```python
+from ams_gfn.data import OsirisCircuitDataset
+from ams_gfn.data.dataloaders import create_dataloaders
+
+datasets = OsirisCircuitDataset(
+    root="/network/projects/amsgfn",
+    src="$root/osiris",
+    summary_filename="osiris.parquet",
+    test_fraction=0.2,
+    validation_fraction=0.1,
+    split_seed=42,
+    validation_seed=43,
+)
+
+dataloaders = create_dataloaders(
+    datasets,
+    batch_size=32,
+    num_workers=2,
+)
+```
+
+The current branch provides the reusable data components; a model-training
+entry point will consume these dataloaders separately.
 
 Hydra configuration files are stored in `configs/`. Add experiment-specific
 values to `configs/config.yaml` and pass overrides to a Hydra entry point with
@@ -49,6 +75,22 @@ the usual `key=value` syntax. For example:
 ```bash
 uv run python path/to/your_script.py learning_rate=0.001
 ```
+
+### Data pipeline
+
+The implemented pipeline is organized as follows:
+
+1. `parsers/spice.py` parses the source netlist into typed circuit objects.
+2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
+3. `builders/circuit.py` combines the parsed data into an enriched `Circuit`.
+4. `converters/pyg.py` converts components and nets into a PyG `HeteroData`
+   graph, including missing-value masks for placement-only data.
+5. `datasets.py` processes graph samples and creates deterministic data splits.
+6. `dataloaders.py` creates shuffled training and sequential validation/test
+   loaders.
+
+The graph contains component and net nodes with the following edge types:
+`connects_to`, `connected_by`, and `near`.
 
 ## Testing
 
