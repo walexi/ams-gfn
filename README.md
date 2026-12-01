@@ -113,7 +113,9 @@ ams-gfn/
 │   └── workflows/
 │       └── ci.yml
 ├── configs/
-│   └── config.yaml                 # Hydra configuration
+│   ├── config.yaml                  # Hydra configuration
+│   └── data/
+│       └── osiris_dataset.yaml     # OSIRIS dataset configuration
 ├── docs/                           # Development and publication documentation
 │   ├── architecture.md
 │   ├── configuration.md
@@ -124,13 +126,47 @@ ams-gfn/
 │   └── README.md                   # Experiment and reproducibility guidance
 ├── src/ams_gfn/                    # Reusable project package
 │   ├── active_learning/
+│   │   └── __init__.py
 │   ├── data/
+│   │   ├── builders/
+│   │   │   ├── __init__.py
+│   │   │   └── circuit.py          # Build circuits from SPICE and GDSII data
+│   │   ├── converters/
+│   │   │   ├── json.py
+│   │   │   └── pyg.py              # Convert circuits to PyG HeteroData
+│   │   ├── dataloaders.py          # Create train/validation/test loaders
+│   │   ├── datasets.py             # Load and split OSIRIS data
+│   │   ├── enum.py
+│   │   ├── parsers/
+│   │   │   ├── __init__.py
+│   │   │   ├── gdsii.py            # Parse GDSII layout data
+│   │   │   └── spice.py            # Parse SPICE netlists
+│   │   └── types.py                # Typed circuit representations
 │   ├── gflownet/
+│   │   └── __init__.py
 │   ├── models/
+│   │   └── __init__.py
 │   ├── objectives/
+│   │   └── __init__.py
 │   └── utils/
+│       ├── __init__.py
 │       └── logging.py              # Centralized project logging configuration
 ├── tests/
+│   ├── data/
+│   │   ├── converters/
+│   │   │   ├── test_pyg.py
+│   │   │   └── test_pyg_masking.py
+│   │   ├── samples/
+│   │   │   ├── gdsii/miller_ota_3.gds
+│   │   │   └── spice/miller_ota_3.sp
+│   │   ├── README.md
+│   │   ├── conftest.py
+│   │   ├── test_circuit_builder.py
+│   │   ├── test_dataloaders.py
+│   │   ├── test_datasets.py
+│   │   ├── test_gdsii_parser.py
+│   │   ├── test_netlist_parser.py
+│   │   └── test_types.py
 │   ├── utils/
 │   │   └── test_logging.py         # Logging configuration tests
 │   └── test_smoke.py
