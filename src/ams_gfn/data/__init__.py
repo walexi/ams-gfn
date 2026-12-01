@@ -4,6 +4,7 @@ Data parsing, building, and representation APIs.
 """
 
 from ams_gfn.data.builders import build_circuit
+from ams_gfn.data.dataloaders import create_dataloaders
 from ams_gfn.data.datasets import CircuitGraphDataset, OsirisCircuitDataset
 from ams_gfn.data.enum import (
     CircuitStage,
@@ -37,4 +38,5 @@ __all__ = [
     "build_circuit",
     "parse_gdsii",
     "parse_netlist",
+    "create_dataloaders",
 ]
