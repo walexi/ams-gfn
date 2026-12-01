@@ -145,6 +145,44 @@ The Hydra training entry point is `scripts/train_model.py`. It composes data,
 model, training, and logger configurations, then builds the training pipeline
 and calls the configured trainer.
 
+Select local CSV logging for a debug run:
+
+```bash
+uv run python scripts/train_model.py logger=debug
+```
+
+For an online Weights & Biases run, select `logger=online` and configure the
+project and entity in `configs/logger/online.yaml`:
+
+```bash
+uv run python scripts/train_model.py logger=online
+```
+
+The trainer records its hyperparameters and metrics through the selected
+logger, which is finalized when the run completes. The online logger requires
+valid W&B credentials in the environment. The data and model groups selected by
+`configs/config.yaml` must also contain valid Hydra targets and dataset paths
+before starting a run.
+
+Hydra configuration files are stored in `configs/`; pass additional overrides
+using the standard `key=value` syntax, for example:
+
+```bash
+uv run python scripts/train_model.py logger=debug training.max_steps=20
+```
+
+The training factory instantiates the configured dataset and model, builds
+train/validation/test dataloaders, and creates the trainer. The trainer uses
+Lightning Fabric, Hydra-instantiated metrics/optimizer/scheduler configurations,
+and saves checkpoints to the configured `training.checkpoint_dir`.
+
+### Data pipeline
+
+The data pipeline is available as a Python API. It reads an OSIRIS parquet
+summary, splits it into train/validation/test tables, builds circuits from the
+referenced SPICE and GDSII files, converts them to PyTorch Geometric
+heterogeneous graphs, and creates PyG dataloaders.
+
 ```python
 from ams_gfn.data import OsirisCircuitDataset
 from ams_gfn.data.dataloaders import create_dataloaders
@@ -261,22 +299,6 @@ The training factory instantiates the configured dataset and model, builds
 train/validation/test dataloaders, and creates the trainer. The trainer uses
 Lightning Fabric, Hydra-instantiated metrics/optimizer/scheduler configurations,
 and saves checkpoints to the configured `training.checkpoint_dir`.
-
-### Data pipeline
-
-The implemented pipeline is organized as follows:
-
-1. `parsers/spice.py` parses the source netlist into typed circuit objects.
-2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
-3. `builders/circuit.py` combines the parsed data into an enriched `Circuit`.
-4. `converters/pyg.py` converts components and nets into a PyG `HeteroData`
-   graph, including missing-value masks for placement-only data.
-5. `datasets.py` processes graph samples and creates deterministic data splits.
-6. `dataloaders.py` creates shuffled training and sequential validation/test
-   loaders.
-
-The graph contains component and net nodes with the following edge types:
-`connects_to`, `connected_by`, and `near`.
 
 ## Testing
 
