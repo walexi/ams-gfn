@@ -10,6 +10,12 @@ from ams_gfn.data import Circuit, Component, Net, PinConnection, TerminalType
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
 from ams_gfn.data.enum import DeviceType
 
+COMPONENTS_MODEL_VOCAB = {
+    "resistor": 0,
+    "sky130_fd_pr__pfet_01v8": 1,
+    "sky130_fd_pr__nfet_01v8": 2,
+}
+
 
 @pytest.fixture
 def sample_circuit() -> Circuit:
@@ -19,7 +25,7 @@ def sample_circuit() -> Circuit:
     component_a = Component(
         name="M0",
         device_type=DeviceType.NFET,
-        model="nfet",
+        model="sky130_fd_pr__nfet_01v8",
         terminals={"D": "OUT", "G": "VDD"},
         width=1.0,
         length=0.15,
@@ -59,7 +65,7 @@ def sample_circuit() -> Circuit:
 
 def test_convert_returns_heterogeneous_data(sample_circuit: Circuit) -> None:
     """Convert a Circuit into a PyG HeteroData object."""
-    graph = CircuitHeteroDataConverter().convert(sample_circuit)
+    graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(sample_circuit)
 
     assert isinstance(graph, HeteroData)
     assert set(graph.node_types) == {"component", "net"}
@@ -74,7 +80,7 @@ def test_convert_creates_one_node_per_domain_object(
     sample_circuit: Circuit,
 ) -> None:
     """Create one component node and one net node for each domain object."""
-    graph = CircuitHeteroDataConverter().convert(sample_circuit)
+    graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(sample_circuit)
 
     assert graph["component"].num_nodes == len(sample_circuit.components)
     assert graph["net"].num_nodes == len(sample_circuit.nets)
@@ -82,11 +88,27 @@ def test_convert_creates_one_node_per_domain_object(
     assert graph["net"].x.shape[0] == len(sample_circuit.nets)
 
 
+def test_convert_encodes_component_model_and_device_type(
+    sample_circuit: Circuit,
+) -> None:
+    """Store component model and device type encodings on the component nodes."""
+    graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(sample_circuit)
+    component_store = graph["component"]
+
+    assert component_store.model.dtype == torch.long
+    assert component_store.device_type.dtype == torch.long
+    assert component_store.model.tolist() == [2, 0]
+    assert component_store.device_type.tolist() == [
+        int(DeviceType.NFET),
+        int(DeviceType.RESISTOR),
+    ]
+
+
 def test_convert_creates_forward_and_reverse_connection_edges(
     sample_circuit: Circuit,
 ) -> None:
     """Represent every component-net connection in both graph directions."""
-    graph = CircuitHeteroDataConverter().convert(sample_circuit)
+    graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(sample_circuit)
     forward = graph["component", "connects_to", "net"].edge_index
     reverse = graph["net", "connected_by", "component"].edge_index
 
@@ -97,7 +119,7 @@ def test_convert_creates_forward_and_reverse_connection_edges(
 
 def test_convert_encodes_connection_terminal_types(sample_circuit: Circuit) -> None:
     """Store terminal enums as integer edge attributes."""
-    graph = CircuitHeteroDataConverter().convert(sample_circuit)
+    graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(sample_circuit)
     terminal_ids = graph["component", "connects_to", "net"].terminal_id
 
     assert terminal_ids.dtype == torch.long
@@ -111,7 +133,7 @@ def test_convert_encodes_connection_terminal_types(sample_circuit: Circuit) -> N
 
 def test_convert_creates_proximity_edges(sample_circuit: Circuit) -> None:
     """Represent each declared component proximity relationship as an edge."""
-    graph = CircuitHeteroDataConverter().convert(sample_circuit)
+    graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(sample_circuit)
     near_edges = graph["component", "near", "component"].edge_index
 
     assert near_edges.shape == (2, 1)
@@ -120,7 +142,7 @@ def test_convert_creates_proximity_edges(sample_circuit: Circuit) -> None:
 
 def test_convert_uses_float_node_features(sample_circuit: Circuit) -> None:
     """Expose component and net encodings as model-ready floating-point tensors."""
-    graph = CircuitHeteroDataConverter().convert(sample_circuit)
+    graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(sample_circuit)
 
     assert graph["component"].x.dtype.is_floating_point
     assert graph["net"].x.dtype.is_floating_point
@@ -130,7 +152,7 @@ def test_convert_uses_float_node_features(sample_circuit: Circuit) -> None:
 
 def test_convert_includes_missing_value_masks(sample_circuit: Circuit) -> None:
     """Expose masks for node and edge features by default."""
-    graph = CircuitHeteroDataConverter().convert(sample_circuit)
+    graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(sample_circuit)
 
     assert len(graph["component"].x_mask) == len(sample_circuit.components)
     assert len(graph["net"].x_mask) == len(sample_circuit.nets)
@@ -141,7 +163,7 @@ def test_convert_includes_missing_value_masks(sample_circuit: Circuit) -> None:
 
 def test_convert_empty_circuit_has_valid_empty_stores() -> None:
     """Convert an empty circuit without creating invalid edge tensors."""
-    graph = CircuitHeteroDataConverter().convert(
+    graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(
         Circuit(name="empty", components=(), nets=())
     )
 
