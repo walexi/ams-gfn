@@ -1,7 +1,6 @@
 # Data test samples
 
-The parser and circuit-builder tests use representative files from
-`Osiris_Dataset`:
+The parser and circuit-builder tests use the tracked sample files:
 
 - `samples/spice/miller_ota_3.sp` — pre-layout SPICE netlist.
 - `samples/gdsii/miller_ota_3.gds` — GDSII layout sample.
