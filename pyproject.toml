@@ -68,6 +68,10 @@ testpaths = ["tests"]
 
 [tool.mypy]
 ignore_missing_imports = true
+# Map files to modules by path, so tests/data/conftest.py and
+# tests/gflownet/conftest.py are distinct modules instead of two "conftest".
+mypy_path = "src"
+explicit_package_bases = true
 
 [build-system]
 requires = ["hatchling"]
