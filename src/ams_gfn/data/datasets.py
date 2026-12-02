@@ -6,6 +6,7 @@ from logging import Logger
 from pathlib import Path
 from typing import Any, Literal, TypeAlias
 
+import numpy as np
 import pandas as pd
 import torch
 from sklearn.model_selection import train_test_split
@@ -23,6 +24,36 @@ logger: Logger = get_logger(__name__)
 CircuitFamily: TypeAlias = Literal[
     "ahuja_ota", "five_transistors_ota", "miller_ota", "ota_ff", "ota_lpf"
 ]
+
+
+# PEX values span roughly 1e-10 to 1, so targets are stored as log10. The floor
+# keeps a zero score finite; it sits below the smallest value in OSIRIS (3e-10).
+PEX_LOG10_FLOOR = 1e-12
+
+
+def _pex_target(pex_score: Any) -> torch.Tensor | None:
+    """Return the log10 per-band PEX values of one OSIRIS row as a graph target.
+
+    ``pex_score`` holds one ``[band_start, band_end, pex_value]`` row per
+    frequency band. Only the PEX values are kept; the band bounds are sample
+    indices that differ between circuit families. Recover a PEX value from a
+    target or model prediction with ``10 ** value``.
+
+    Args:
+        pex_score: Nested ``pex_score`` cell from the OSIRIS summary table, or a
+            missing value.
+
+    Returns:
+        A ``[1, number_of_bands]`` tensor of ``log10`` PEX values, or ``None``
+        when the row has no score.
+    """
+    if pex_score is None or (np.isscalar(pex_score) and pd.isna(pex_score)):
+        return None
+    bands = np.asarray([list(band) for band in pex_score], dtype=float)
+    if bands.ndim != 2 or bands.shape[1] != 3:
+        raise ValueError(f"Expected pex_score rows of 3 values, got {bands.shape}")
+    values = torch.tensor(bands[:, 2], dtype=torch.float).unsqueeze(0)
+    return torch.log10(values.clamp(min=PEX_LOG10_FLOOR))
 
 
 class CircuitGraphDataset(Dataset):
@@ -49,7 +80,9 @@ class CircuitGraphDataset(Dataset):
 
         Args:
             root: Root directory where processed graph samples are stored.
-            table: DataFrame containing one circuit sample per row.
+            table: DataFrame containing one circuit sample per row. When it has
+                a ``pex_score`` column, each graph stores the row's ``log10``
+                PEX values as its graph-level target ``y``.
             components_model_vocab: Mapping from component model names to
                 vocabulary indices.
             proximity_radius_um: Maximum layout proximity distance in micrometers
@@ -109,9 +142,12 @@ class CircuitGraphDataset(Dataset):
                     missing_value_policy=self.missing_value_policy,
                     include_masks=self.include_masks,
                 ).convert(circuit)
+                target = _pex_target(getattr(row, "pex_score", None))
             except Exception:
                 logger.exception("Failed to process dataset row %d", idx)
                 raise
+            if target is not None:
+                circuit_graph.y = target
 
             if self.pre_filter is not None and not self.pre_filter(circuit_graph):
                 logger.debug("Filtered out dataset row %d", idx)
@@ -192,6 +228,13 @@ class OsirisCircuitDataset:
         logger.info("Loading OSIRIS summary table from %s", file_path)
         table = pd.read_parquet(file_path)
         logger.debug("Loaded OSIRIS summary with %d rows", len(table))
+        if "pex_score" in table.columns:
+            unlabelled = table["pex_score"].isna()
+            if unlabelled.any():
+                logger.warning(
+                    "Dropping %d OSIRIS rows without a PEX score", unlabelled.sum()
+                )
+                table = table[~unlabelled].reset_index(drop=True)
         logger.info(
             "Loading component model vocabulary from %s",
             components_model_vocab_filename,
