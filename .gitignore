@@ -3,9 +3,6 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# macOS metadata
-.DS_Store
-
 # uv virtual environment
 .venv/
 
@@ -20,7 +17,6 @@ __pycache__/
 htmlcov/
 
 # Data, experiments, and generated results
-Osiris_Dataset/
 data/raw/
 data/processed/
 experiments/logs/

@@ -39,57 +39,8 @@ uv run python --version
 
 ## Running the project
 
-The data pipeline is available as a Python API. It reads an OSIRIS parquet
-summary, splits it into train/validation/test tables, builds circuits from the
-referenced SPICE and GDSII files, converts them to PyTorch Geometric
-heterogeneous graphs, and creates PyG dataloaders.
-
-```python
-from ams_gfn.data import OsirisCircuitDataset
-from ams_gfn.data.dataloaders import create_dataloaders
-
-datasets = OsirisCircuitDataset(
-    root="/network/projects/amsgfn",
-    src="$root/osiris",
-    summary_filename="osiris.parquet",
-    components_model_vocab_filename="components_model_vocab.yaml",
-    test_fraction=0.2,
-    validation_fraction=0.1,
-    split_seed=42,
-    validation_seed=43,
-)
-
-dataloaders = create_dataloaders(
-    datasets,
-    batch_size=32,
-    num_workers=2,
-)
-```
-
-The current branch provides the reusable data components; a model-training
-entry point will consume these dataloaders separately.
-
-`components_model_vocab_filename` is required. It identifies a YAML mapping
-from component model names to integer vocabulary indices, resolved relative to
-the configured `src` directory. The resulting component graph store includes
-`model` and `device_type` integer tensors in addition to the continuous `x`
-features. For example:
-
-```yaml
-sky130_fd_pr__nfet_01v8: 0
-sky130_fd_pr__pfet_01v8: 1
-```
-
-Configuration files can be loaded by application code with the safe utility:
-
-```python
-from ams_gfn.utils.yaml import load_yaml
-
-config = load_yaml("configs/data/osiris_dataset.yaml")
-```
-
-The loader accepts only standard YAML values and requires the document root to
-be a mapping. It does not construct arbitrary Python objects.
+The repository currently contains the package scaffold and development
+tooling; no application entry point has been added yet.
 
 Hydra configuration files are stored in `configs/`. Add experiment-specific
 values to `configs/config.yaml` and pass overrides to a Hydra entry point with
@@ -98,34 +49,6 @@ the usual `key=value` syntax. For example:
 ```bash
 uv run python path/to/your_script.py learning_rate=0.001
 ```
-
-### Data pipeline
-
-The implemented pipeline is organized as follows:
-
-1. `parsers/spice.py` parses the source netlist into typed circuit objects.
-2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
-3. `builders/circuit.py` combines the parsed data into an enriched `Circuit`.
-4. `converters/pyg.py` converts components and nets into a PyG `HeteroData`
-   graph, including missing-value masks for placement-only data.
-5. `datasets.py` processes graph samples and creates deterministic data splits.
-6. `dataloaders.py` creates shuffled training and sequential validation/test
-   loaders.
-
-The graph contains component and net nodes with the following edge types:
-`connects_to`, `connected_by`, and `near`.
-
-Component nodes also expose categorical `model` and `device_type` tensors,
-encoded as `torch.long`. Model values use the supplied vocabulary and device
-types use the stable `DeviceType` enum values.
-
-The converter keeps a stable feature order for downstream models. Component
-features are `width`, `length`, `nf`, `m`, `log1p(value)`, placement coordinates,
-reflection, bounding-box dimensions, split count, and sine/cosine orientation.
-Net features contain routed-layer areas, via count, routing spans, and log-scaled
-electrical values. Connection edges contain pin offsets and `terminal_id`, while
-proximity edges contain log-scaled centre distance. Missing-value masks use the
-same ordering as their corresponding features when enabled.
 
 ## Testing
 
@@ -190,9 +113,7 @@ ams-gfn/
 │   └── workflows/
 │       └── ci.yml
 ├── configs/
-│   ├── config.yaml                  # Hydra configuration
-│   └── data/
-│       └── osiris_dataset.yaml     # OSIRIS dataset configuration
+│   └── config.yaml                 # Hydra configuration
 ├── docs/                           # Development and publication documentation
 │   ├── architecture.md
 │   ├── configuration.md
@@ -203,48 +124,13 @@ ams-gfn/
 │   └── README.md                   # Experiment and reproducibility guidance
 ├── src/ams_gfn/                    # Reusable project package
 │   ├── active_learning/
-│   │   └── __init__.py
 │   ├── data/
-│   │   ├── builders/
-│   │   │   ├── __init__.py
-│   │   │   └── circuit.py          # Build circuits from SPICE and GDSII data
-│   │   ├── converters/
-│   │   │   ├── json.py
-│   │   │   └── pyg.py              # Convert circuits to PyG HeteroData
-│   │   ├── dataloaders.py          # Create train/validation/test loaders
-│   │   ├── datasets.py             # Load and split OSIRIS data
-│   │   ├── enum.py
-│   │   ├── parsers/
-│   │   │   ├── __init__.py
-│   │   │   ├── gdsii.py            # Parse GDSII layout data
-│   │   │   └── spice.py            # Parse SPICE netlists
-│   │   └── types.py                # Typed circuit representations
 │   ├── gflownet/
-│   │   └── __init__.py
 │   ├── models/
-│   │   └── __init__.py
 │   ├── objectives/
-│   │   └── __init__.py
 │   └── utils/
-│       ├── __init__.py
-│       ├── logging.py              # Centralized project logging configuration
-│       └── yaml.py                 # Safe YAML configuration loading
+│       └── logging.py              # Centralized project logging configuration
 ├── tests/
-│   ├── data/
-│   │   ├── converters/
-│   │   │   ├── test_pyg.py
-│   │   │   └── test_pyg_masking.py
-│   │   ├── samples/
-│   │   │   ├── gdsii/miller_ota_3.gds
-│   │   │   └── spice/miller_ota_3.sp
-│   │   ├── README.md
-│   │   ├── conftest.py
-│   │   ├── test_circuit_builder.py
-│   │   ├── test_dataloaders.py
-│   │   ├── test_datasets.py
-│   │   ├── test_gdsii_parser.py
-│   │   ├── test_netlist_parser.py
-│   │   └── test_types.py
 │   ├── utils/
 │   │   └── test_logging.py         # Logging configuration tests
 │   └── test_smoke.py
