@@ -1,0 +1,4 @@
+root: /network/projects/amsgfn
+src: $root/osiris
+summary_filename: osiris.parquet
+components_model_vocab_filename: components_model_vocab.yaml

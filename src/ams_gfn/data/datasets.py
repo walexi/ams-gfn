@@ -1,0 +1,304 @@
+"""Define PyTorch Geometric datasets and dataset preprocessing utilities."""
+
+import os.path as osp
+from collections.abc import Callable
+from logging import Logger
+from pathlib import Path
+from typing import Any, Literal, TypeAlias
+
+import pandas as pd
+import torch
+from sklearn.model_selection import train_test_split
+from torch_geometric.data import Dataset
+from torch_geometric.data.hetero_data import HeteroData
+
+from ams_gfn.data.builders.circuit import build_circuit
+from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
+from ams_gfn.data.enum import MissingValuePolicy
+from ams_gfn.utils import load_yaml
+from ams_gfn.utils.logging import get_logger
+
+logger: Logger = get_logger(__name__)
+
+CircuitFamily: TypeAlias = Literal[
+    "ahuja_ota", "five_transistors_ota", "miller_ota", "ota_ff", "ota_lpf"
+]
+
+
+class CircuitGraphDataset(Dataset):
+    """Represent a pandas table as an in-memory PyG graph dataset.
+
+    The graph-building callback keeps this base class independent of any
+    particular circuit file format or dataset source.
+    """
+
+    def __init__(
+        self,
+        root: str | Path,
+        table: pd.DataFrame,
+        components_model_vocab: dict[str, int],
+        *,
+        proximity_radius_um: float = 15,
+        missing_value_policy: MissingValuePolicy = MissingValuePolicy.MASK,
+        include_masks: bool = True,
+        transform: Callable[[HeteroData], Any] | None = None,
+        pre_transform: Callable[[HeteroData], HeteroData] | None = None,
+        pre_filter: Callable[[HeteroData], bool] | None = None,
+    ) -> None:
+        """Create graph samples from rows in ``table``.
+
+        Args:
+            root: Root directory where processed graph samples are stored.
+            table: DataFrame containing one circuit sample per row.
+            components_model_vocab: Mapping from component model names to
+                vocabulary indices.
+            proximity_radius_um: Maximum layout proximity distance in micrometers
+                used when building each circuit graph.
+            missing_value_policy: Policy for handling missing values in circuit data.
+            include_masks: Whether to include missing-value masks in graph features.
+            transform: Lazy transform applied when a graph is retrieved.
+            pre_transform: Transform applied once during initialization.
+            pre_filter: Predicate selecting graphs during initialization.
+        """
+        self.table = table.reset_index(drop=True).copy()
+        self.components_model_vocab: dict[str, int] = components_model_vocab
+        self.proximity_radius_um: float = proximity_radius_um
+        self.missing_value_policy: MissingValuePolicy = missing_value_policy
+        self.include_masks: bool = include_masks
+        logger.info(
+            "Initializing graph dataset with %d rows at root %s",
+            len(self.table),
+            root,
+        )
+
+        super().__init__(
+            str(root),
+            transform=transform,
+            pre_transform=pre_transform,
+            pre_filter=pre_filter,
+        )
+
+    @property
+    def processed_file_names(self) -> list[str]:
+        """Return the filenames used to store processed graph samples."""
+        return [f"data_{idx}.pt" for idx in range(len(self.table))]
+
+    def process(self):
+        """Build and save graph samples in the processed dataset directory."""
+        logger.info(
+            "Processing %d circuit rows into %s",
+            len(self.table),
+            self.processed_dir,
+        )
+        idx = 0
+        for row in self.table.itertuples(index=False):
+            spice_file: Path = Path(row.netlist_member)  # ty: ignore[missing-attribute]
+            gsdii_file: Path = Path(row.layout_member)  # ty: ignore[missing-attribute]
+            logger.debug(
+                "Processing row %d: SPICE=%s, GDSII=%s",
+                idx,
+                spice_file,
+                gsdii_file,
+            )
+            try:
+                circuit = build_circuit(
+                    spice_file, gsdii_file, self.proximity_radius_um
+                )
+                circuit_graph = CircuitHeteroDataConverter(
+                    self.components_model_vocab,
+                    missing_value_policy=self.missing_value_policy,
+                    include_masks=self.include_masks,
+                ).convert(circuit)
+            except Exception:
+                logger.exception("Failed to process dataset row %d", idx)
+                raise
+
+            if self.pre_filter is not None and not self.pre_filter(circuit_graph):
+                logger.debug("Filtered out dataset row %d", idx)
+                continue
+
+            if self.pre_transform is not None:
+                circuit_graph = self.pre_transform(circuit_graph)
+
+            torch.save(circuit_graph, osp.join(self.processed_dir, f"data_{idx}.pt"))
+            idx += 1
+        logger.info("Processed %d circuit graphs", idx)
+
+    def len(self) -> int:
+        """Return the number of graph samples."""
+        return len(list(Path(self.processed_dir).glob("data_*.pt")))
+
+    def get(self, idx: int) -> HeteroData:
+        """Return one graph sample by integer index."""
+        logger.debug("Loading processed graph at index %d", idx)
+        data = torch.load(
+            osp.join(self.processed_dir, f"data_{idx}.pt"),
+            weights_only=False,
+        )
+        return data
+
+
+class OsirisCircuitDataset:
+    """Load OSIRIS and create train, validation, and test graph datasets.
+
+    This wrapper owns the split tables and initializes one
+    :class:`CircuitGraphDataset` for each split. The Hugging Face table is
+    loaded with ``load_dataset(..., split="full")`` and converted to pandas
+    before splitting.
+    """
+
+    def __init__(
+        self,
+        root: str,
+        src: str,
+        summary_filename: str,
+        components_model_vocab_filename: str,
+        *,
+        test_fraction: float = 0.2,
+        validation_fraction: float = 0.1,
+        split_seed: int = 42,
+        validation_seed: int = 43,
+        limit: float | None = None,
+        circuit_family: CircuitFamily | None = None,
+        missing_value_policy: MissingValuePolicy = MissingValuePolicy.MASK,
+        include_masks: bool = True,
+        transform: Callable[[HeteroData], Any] | None = None,
+    ) -> None:
+        """Load OSIRIS and initialize graph datasets for each split.
+
+        Args:
+            root: Optional local root retained for future artifact resolution.
+            src: Dataset source path, with ``$root`` expanded to ``root``.
+            summary_filename: Parquet file containing the OSIRIS summary table.
+            components_model_vocab_filename: YAML file mapping component
+                model names to vocabulary indices.
+            test_fraction: Fraction reserved for the deterministic test split.
+            validation_fraction: Fraction of the training pool used for
+                validation.
+            split_seed: Seed for the reproducible train/test shuffle.
+            validation_seed: Seed for the reproducible train/validation shuffle.
+            limit: Optional fraction of the table to retain before splitting.
+            circuit_family: Optional circuit family to include in the dataset.
+            missing_value_policy: Policy for handling missing circuit values.
+            include_masks: Whether to include masks for missing values.
+            transform: Lazy PyG transform applied to retrieved graphs.
+
+        Raises:
+            ValueError: If either split fraction is outside its valid range or
+                leaves no training samples.
+        """
+        data_path = src.replace("$root", root)
+        file_path = osp.join(data_path, summary_filename)
+        logger.info("Loading OSIRIS summary table from %s", file_path)
+        table = pd.read_parquet(file_path)
+        logger.debug("Loaded OSIRIS summary with %d rows", len(table))
+        logger.info(
+            "Loading component model vocabulary from %s",
+            components_model_vocab_filename,
+        )
+        components_model_vocab = load_yaml(
+            osp.join(data_path, components_model_vocab_filename)
+        )
+        logger.debug(
+            "Loaded component model vocabulary with %d entries",
+            len(components_model_vocab),
+        )
+
+        train_table, validation_table, test_table = _split_osiris_table(
+            table,
+            test_fraction=test_fraction,
+            validation_fraction=validation_fraction,
+            split_seed=split_seed,
+            validation_seed=validation_seed,
+            limit=limit,
+            circuit_family=circuit_family,
+        )
+
+        self.train = CircuitGraphDataset(
+            data_path,
+            train_table,
+            components_model_vocab,
+            transform=transform,
+            missing_value_policy=missing_value_policy,
+            include_masks=include_masks,
+        )
+        self.validation = CircuitGraphDataset(
+            data_path,
+            validation_table,
+            components_model_vocab,
+            transform=transform,
+            missing_value_policy=missing_value_policy,
+            include_masks=include_masks,
+        )
+        self.test = CircuitGraphDataset(
+            data_path,
+            test_table,
+            components_model_vocab,
+            transform=transform,
+            missing_value_policy=missing_value_policy,
+            include_masks=include_masks,
+        )
+        logger.info(
+            "Initialized OSIRIS splits: train=%d, validation=%d, test=%d",
+            len(train_table),
+            len(validation_table),
+            len(test_table),
+        )
+
+
+def _split_osiris_table(
+    table: pd.DataFrame,
+    *,
+    test_fraction: float,
+    validation_fraction: float,
+    split_seed: int,
+    validation_seed: int,
+    limit: float | None = None,
+    circuit_family: CircuitFamily | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Split an OSIRIS table into train, validation, and test tables."""
+    if not 0 < test_fraction < 1:
+        raise ValueError("test_fraction must be between 0 and 1")
+    if not 0 < validation_fraction < 1:
+        raise ValueError("validation_fraction must be between 0 and 1")
+    if len(table) < 3:
+        raise ValueError("At least three rows are required for three splits")
+
+    if circuit_family is not None:
+        logger.info("Filtering OSIRIS table to circuit family %s", circuit_family)
+        table = table[table["circuit_family"] == circuit_family]
+        table = table.reset_index(drop=True)
+
+    if limit is not None:
+        logger.info("Limiting OSIRIS table to a %.2f fraction before splitting", limit)
+        table, _ = train_test_split(
+            table, train_size=limit, stratify=table["circuit_family"], random_state=123
+        )
+        table.reset_index(drop=True, inplace=True)
+
+    train_table, test_table = train_test_split(
+        table,
+        test_size=test_fraction,
+        stratify=table["circuit_family"],
+        random_state=split_seed,
+    )
+
+    train_table, validation_table = train_test_split(
+        train_table,
+        test_size=validation_fraction,
+        stratify=train_table["circuit_family"],
+        random_state=validation_seed,
+    )
+
+    train_table.reset_index(drop=True, inplace=True)
+    validation_table.reset_index(drop=True, inplace=True)
+    test_table.reset_index(drop=True, inplace=True)
+
+    logger.debug(
+        "OSIRIS split sizes: train=%d, validation=%d, test=%d",
+        len(train_table),
+        len(validation_table),
+        len(test_table),
+    )
+
+    return train_table, validation_table, test_table
