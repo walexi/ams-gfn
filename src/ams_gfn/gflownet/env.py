@@ -107,6 +107,7 @@ class PlacementEnv(GFlowNetEnv):
         order: str = "connectivity",
         **kwargs: Any,
     ) -> None:
+        """Build the env; the arguments are described in the class docstring."""
         self.circuit = CircuitSpec.build(circuit_name, devices, nets, net_names)
         self.height = int(height)
         self.width = int(width)
@@ -143,10 +144,12 @@ class PlacementEnv(GFlowNetEnv):
 
     @property
     def n_devices(self) -> int:
+        """Number of devices to place (N)."""
         return self.circuit.n_devices
 
     @property
     def n_orientations(self) -> int:
+        """Number of orientations per device (No)."""
         return len(self.orientation_swaps)
 
     def footprint(self, device: int, orientation: int) -> tuple[int, int]:
@@ -200,6 +203,7 @@ class PlacementEnv(GFlowNetEnv):
         return order
 
     def get_action_space(self) -> list[Action]:
+        """All actions: devices, then grid cells, then orientations, then EOS."""
         n, n_o = self.n_devices, self.n_orientations
         actions: list[Action] = [(0, d, 0) for d in range(n)]
         actions += [(1, x, y) for y in range(self.height) for x in range(self.width)]
@@ -315,6 +319,12 @@ class PlacementEnv(GFlowNetEnv):
         done: bool | None = None,
         action: Action | None = None,
     ) -> tuple[list[State], list[Action]]:
+        """Return the states one step before ``state``, and the actions from each.
+
+        Each parent undoes the last sub-step. A committed state has one parent
+        per device that could have been placed last (only one with a fixed
+        order).
+        """
         state = self._get_state(state)
         done = self._get_done(done)
         # A finished state's parent is the same state before EOS.
@@ -354,6 +364,7 @@ class PlacementEnv(GFlowNetEnv):
     def step(
         self, action: Action, skip_mask_check: bool = False
     ) -> tuple[State, Action, bool]:
+        """Apply ``action`` and return ``(new state, action, whether it was valid)``."""
         do_step, self.state, action = self._pre_step(
             action, skip_mask_check=skip_mask_check or self.skip_mask_check
         )
@@ -411,7 +422,9 @@ class PlacementEnv(GFlowNetEnv):
         return grid
 
     def states2policy(self, states: Sequence[State]) -> torch.Tensor:
-        """Flat features per state::
+        """Turn states into the flat feature rows that the policy reads.
+
+        Each row is::
 
             [O (H*W), partners (H*W), nodes (N*F), stage one-hot (3), x/W, y/H]
 
@@ -450,7 +463,7 @@ class PlacementEnv(GFlowNetEnv):
         return tfloat(out, device=self.device, float_type=self.float)
 
     def states2proxy(self, states: Sequence[State]) -> torch.Tensor:
-        """``(B, N, 3)`` tensor of ``(x, y, orientation)`` per device, -1 if unplaced."""
+        """``(B, N, 3)`` tensor of ``(x, y, orientation)`` per device (-1: unplaced)."""
         u = [s[_OFFSET:] for s in states]
         return tfloat(u, device=self.device, float_type=self.float).reshape(
             len(states), self.n_devices, 3
@@ -467,6 +480,7 @@ class PlacementEnv(GFlowNetEnv):
         return f"{head} | {body}"
 
     def readable2state(self, readable: str) -> State:
+        """Inverse of ``state2readable``."""
         head, body = readable.split("|")
         state = [int(v) for v in head.split()]
         for triple in body.split():

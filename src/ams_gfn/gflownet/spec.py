@@ -1,5 +1,7 @@
 """Description of the circuit to place.
-Turns a list of devices + nets" into a clean object"""
+
+Turns a list of devices and nets into a clean, checked object.
+"""
 
 import math
 from collections.abc import Mapping, Sequence
@@ -59,6 +61,7 @@ class CircuitSpec:
     net_names: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
+        """Check that net names and device indices are consistent."""
         if self.net_names and len(self.net_names) != len(self.nets):
             raise ValueError("net_names must have one entry per net.")
         for net in self.nets:
@@ -73,6 +76,7 @@ class CircuitSpec:
         nets: Sequence[Sequence[int]] = (),
         net_names: Sequence[str] = (),
     ) -> "CircuitSpec":
+        """Build a spec from devices (specs or dicts) and nets (device indices)."""
         return cls(
             name,
             tuple(DeviceSpec.coerce(d) for d in devices),
@@ -147,6 +151,7 @@ class CircuitSpec:
 
     @property
     def n_devices(self) -> int:
+        """Number of devices in the circuit."""
         return len(self.devices)
 
 

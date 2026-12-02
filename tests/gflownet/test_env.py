@@ -1,3 +1,5 @@
+"""Tests for PlacementEnv: masks, steps, parents, EOS and policy inputs."""
+
 import math
 
 import pytest
@@ -15,10 +17,12 @@ def place(env: PlacementEnv, device: int, x: int, y: int, o: int) -> None:
 
 
 def valid(env: PlacementEnv) -> set:
+    """Return the env's currently valid actions as a set."""
     return set(env.get_valid_actions())
 
 
 def test_source(make_env):
+    """The source state is empty: nothing placed, no parents."""
     env = make_env()
     assert env.state[0] == Stage.DEVICE
     assert not env.placed_mask().any()
@@ -27,6 +31,7 @@ def test_source(make_env):
 
 
 def test_fixed_order_allows_only_next_device(make_env):
+    """With a fixed order, only the next device in the order can be chosen."""
     env = make_env(fixed_order=True)
     assert valid(env) == {(0, 0, 0)}
     place(env, 0, 0, 0, 0)
@@ -34,12 +39,14 @@ def test_fixed_order_allows_only_next_device(make_env):
 
 
 def test_learned_order_allows_any_unplaced_device(make_env):
+    """With a learned order, any unplaced device can be chosen."""
     env = make_env(fixed_order=False)
     place(env, 3, 0, 0, 0)
     assert valid(env) == {(0, d, 0) for d in range(8) if d != 3}
 
 
 def test_position_mask_respects_boundary_and_rotation(make_env):
+    """Positions keep the device inside the grid, per orientation."""
     env = make_env(orientation_swaps=(False, True))
     env.step((0, 0, 0))  # device 0 is 3 wide x 2 tall
     positions = {(a[1], a[2]) for a in valid(env)}
@@ -52,6 +59,7 @@ def test_position_mask_respects_boundary_and_rotation(make_env):
 
 
 def test_spacing(make_env):
+    """With spacing=1, a device cannot touch an already placed one."""
     env = make_env(spacing=1)
     place(env, 0, 0, 0, 0)  # covers x 0..2, y 0..1
     env.step((0, 1, 0))
@@ -63,6 +71,7 @@ def test_spacing(make_env):
 
 
 def test_invalid_action_is_rejected(make_env):
+    """An invalid action is refused and leaves the state unchanged."""
     env = make_env()
     state = list(env.state)
     _, _, ok = env.step((0, 5, 0))  # fixed order: only device 0
@@ -73,6 +82,7 @@ def test_invalid_action_is_rejected(make_env):
 def test_full_trajectory_and_eos(make_env):
     # 20x20 is large enough that 8 devices of 3x2 (spacing 1) always fit,
     # whatever the random placement.
+    """A random trajectory places every device without overlap, then EOS."""
     env = make_env(height=20, width=20, spacing=1)
     state, actions = env.trajectory_random()
     assert env.done
@@ -85,6 +95,7 @@ def test_full_trajectory_and_eos(make_env):
 
 
 def test_dead_end_allows_only_eos(make_env):
+    """When no device fits anymore, EOS is the only valid action."""
     env = make_env(height=2, width=6)
     place(env, 0, 0, 0, 0)
     place(env, 1, 3, 0, 0)
@@ -94,6 +105,7 @@ def test_dead_end_allows_only_eos(make_env):
 
 
 def test_parents(make_env):
+    """Fixed order: one parent. Learned order: one parent per placed device."""
     fixed = make_env(fixed_order=True)
     place(fixed, 0, 0, 0, 0)
     place(fixed, 1, 5, 5, 1)
@@ -120,6 +132,7 @@ def test_learned_order_has_t_parents(make_env):
 
 
 def test_readable_round_trip(make_env):
+    """state2readable and readable2state are inverses."""
     env = make_env()
     place(env, 0, 2, 3, 1)
     env.step((0, 1, 0))
@@ -127,6 +140,7 @@ def test_readable_round_trip(make_env):
 
 
 def test_states2policy_layout(make_env):
+    """states2policy returns one row of the documented length per state."""
     env = make_env()
     H, W, N, F = env.policy_layout
     dim = env.n_grid_channels * H * W + N * F + 5
