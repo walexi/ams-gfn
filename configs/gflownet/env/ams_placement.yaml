@@ -1,0 +1,45 @@
+defaults:
+  - base
+
+_target_: ams_gfn.gflownet.env.PlacementEnv
+
+id: ams_placement
+circuit_name: miller_ota
+# Devices, sizes in grid cells. This list is the placement order only with
+# order: given (see below); the default order: connectivity reorders them.
+# TODO: generate from the parsed OSIRIS netlist (Component.bw/bh / cell_um).
+devices:
+  - {name: M1, width: 3, height: 2}
+  - {name: M2, width: 3, height: 2}
+  - {name: M3, width: 3, height: 2}
+  - {name: M4, width: 3, height: 2}
+  - {name: M5, width: 3, height: 2}
+  - {name: M6, width: 3, height: 2}
+  - {name: M7, width: 3, height: 2}
+  - {name: M8, width: 3, height: 2}
+# Signal nets as 0-based device indices (supplies omitted):
+# tail (M1, M2, M5), M1 drain / mirror gate (M1, M3, M4),
+# first-stage out (M2, M4, M6), output (M6, M7), bias (M5, M7, M8).
+nets:
+  - [0, 1, 4]
+  - [0, 2, 3]
+  - [1, 3, 5]
+  - [5, 6]
+  - [4, 6, 7]
+# Grid
+height: 100
+width: 100
+# TODO: agree on the cell size.
+cell_um: 0.1
+# Minimum spacing between devices, in cells.
+spacing: 0
+# One entry per orientation: true swaps width and height.
+# Orientations N, FN, FS, S (= R0, MY, MX, R180), ALIGN's convention, which the
+# OSIRIS router uses: no 90-degree rotations, so none swaps.
+# Checked on 60 OSIRIS layouts (all 5 families): only N, S, FS, FN are used.
+orientation_swaps: [false, false, false, false]
+# Fixed placement order (P_B = 1) or learned order (uniform P_B over placed devices).
+fixed_order: true
+# Fixed order: "connectivity" (most-connected first, then strongest links to the
+# devices already placed) or "given" (the device list order above).
+order: connectivity

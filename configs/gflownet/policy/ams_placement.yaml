@@ -1,0 +1,16 @@
+_target_: ams_gfn.gflownet.policy.PlacementPolicy
+
+shared: null
+
+forward:
+  type: placement
+  n_hid: 64
+  conv_channels: 16
+  n_graph_layers: 2
+  # learned: device head; uniform: random device among the valid ones.
+  device_model: learned
+  checkpoint: null
+  reload_ckpt: false
+
+# null = uniform backward policy over the valid parents (1 with a fixed order).
+backward: null

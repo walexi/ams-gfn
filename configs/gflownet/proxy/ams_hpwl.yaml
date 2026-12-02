@@ -1,0 +1,16 @@
+defaults:
+  - base
+
+# Placeholder proxy until the OSIRIS router + the surrogate are wired in.
+_target_: ams_gfn.gflownet.proxy.HPWLProxy
+
+# Energy added per unplaced device (dead-end trajectories).
+unplaced_penalty: 1.0
+# The proxy is an energy (lower is better), so beta is negative:
+# R = alpha * exp(beta * energy)
+reward_function: exponential
+reward_function_kwargs:
+  beta: -10.0
+  alpha: 1.0
+reward_min: 1e-8
+do_clip_rewards: true
