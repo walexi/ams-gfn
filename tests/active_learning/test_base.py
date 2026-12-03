@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 import torch
 
-from ams_gfn.active_learning.gp_surrogate import GPSurrogate
-from ams_gfn.active_learning.surrogate import (
+from ams_gfn.active_learning.base import (
     ProbabilisticSurrogate,
     moves_to_features,
 )
+from ams_gfn.active_learning.gp_surrogate import GPSurrogate
 
 
 def test_moves_to_features_flattens_and_converts_to_um() -> None:

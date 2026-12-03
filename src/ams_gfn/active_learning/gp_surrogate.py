@@ -10,7 +10,7 @@ Design:
   the placement changes, and the GFlowNet places one fixed circuit.
 
 - Input: the per-tile moves from the baseline layout, in µm
-  (``surrogate.moves_to_features``), ``D = 2 * n_tiles``.
+  (``base.moves_to_features``), ``D = 2 * n_tiles``.
 
 
 - Target: the ``log10`` PEX per band, (3 values), ``(N, 3)``, as in the dataset.
@@ -24,7 +24,7 @@ from typing import Any
 
 from torch import Tensor
 
-from ams_gfn.active_learning.surrogate import SurrogatePrediction
+from ams_gfn.active_learning.base import SurrogatePrediction
 
 
 class GPSurrogate:
@@ -34,7 +34,7 @@ class GPSurrogate:
     all taking the same input. ``predict`` returns the 3 bands, ``(N, 3)``; they
     are averaged into one energy later using ``OsirisSurrogateProxy``.
 
-    Follows ``surrogate.ProbabilisticSurrogate``. Fitting maximises the marginal
+    Follows ``base.ProbabilisticSurrogate``. Fitting maximises the marginal
     likelihood on all the training data.
 
     Args:
