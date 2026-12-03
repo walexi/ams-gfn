@@ -15,8 +15,8 @@ Design:
 
 - Target: the ``log10`` PEX per band, (3 values), ``(N, 3)``, as in the dataset.
 
-- for one instance, the gp training data has about 100 OSIRIS variants per instance plus the layouts added by active
-  learning, dataset is relatively small so using an exact GP is fine.
+- Training data, for one instance: its ~100 OSIRIS variants, plus the layouts
+  added by active learning. The dataset is small, so an exact GP is fine.
 """
 
 from collections.abc import Sequence
