@@ -164,8 +164,6 @@ class CircuitGraphDataset(Dataset):
             except Exception:
                 logger.exception("Failed to process dataset row %d", idx)
                 raise
-            if target is not None:
-                circuit_graph.y = target
 
             if target is not None:
                 circuit_graph.y = target

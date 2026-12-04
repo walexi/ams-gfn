@@ -1,7 +1,7 @@
 """Convert project circuit data into PyTorch Geometric representations."""
 
 from logging import Logger
-from math import cos, hypot, log1p, sin
+from math import cos, hypot, log1p, radians, sin
 from typing import Sequence, TypeAlias, cast
 
 import torch
@@ -49,10 +49,16 @@ class CircuitHeteroDataConverter:
 
     * ``component.x``: ``width``, ``length``, ``nf``, ``m``, ``log1p(value)``,
       ``x``, ``y``, ``x_reflection``, ``bw``, ``bh``, ``split_count``,
-      ``sin(angle)``, and ``cos(angle)``. The first five features are available
-      at placement; the remaining features are routing/layout features.
-    * ``net.x``: ``li1``, ``met1``, ``met2``, ``met3``, ``met4``, ``met5``,
-      ``via_count``, ``span_x``, ``span_y``, ``log1p(r)``, and ``log1p(c)``.
+      ``sin(angle)``, and ``cos(angle)``. At placement, the first seven
+      features are not stage-masked; missing values still follow the configured
+      policy. The remaining features are routing/layout features.
+      Orientation angles are in degrees and are converted to radians for the
+      trigonometric features.
+    * ``net.x``: ``is_port``, ``li1``, ``met1``, ``met2``, ``met3``, ``met4``,
+      ``met5``, ``via_count``, ``span_x``, ``span_y``, ``log1p(r)``, and
+      ``log1p(c)``. ``is_port`` is not stage-masked at placement; missing
+      values still follow the configured policy. The remaining features are
+      routing features.
     * ``("component", "connects_to", "net").edge_attr``:
       connection ``x`` and ``y`` offsets. The same attributes are mirrored on
       the reverse ``connected_by`` relation. ``terminal_id`` stores the
@@ -194,7 +200,7 @@ class CircuitHeteroDataConverter:
                 c.nf,
                 c.m,
                 log1p(c.value),
-                c.x,  # routing info starts here
+                c.x,
                 c.y,
                 (
                     float(c.orientation.x_reflection)
@@ -204,8 +210,12 @@ class CircuitHeteroDataConverter:
                 c.bw,
                 c.bh,
                 c.split_count,
-                sin(c.orientation.angle) if c.orientation is not None else None,
-                cos(c.orientation.angle) if c.orientation is not None else None,
+                sin(radians(c.orientation.angle))
+                if c.orientation is not None
+                else None,
+                cos(radians(c.orientation.angle))
+                if c.orientation is not None
+                else None,
             ]
             for c in circuit.components
         ]
@@ -213,16 +223,15 @@ class CircuitHeteroDataConverter:
         components_features, components_features_mask = self._mask_missing_values(
             components_features_input,
             circuit.stage,
-            list(range(5, len(components_features_input[0])))
-            if components_features_input
-            else [],
+            [],
         )
         components_device_type = [c.device_type.value for c in circuit.components]
         components_model = [
             self.components_model_vocab.get(c.model, 0) for c in circuit.components
         ]
-        net_features_input: FeatureInput = [
+        net_features_input: list[list[FeatureValue]] = [
             [
+                net.is_port,
                 net.li1,
                 net.met1,
                 net.met2,
@@ -239,7 +248,9 @@ class CircuitHeteroDataConverter:
         ]
 
         net_features, net_features_mask = self._mask_missing_values(
-            net_features_input, circuit.stage
+            net_features_input,
+            circuit.stage,
+            list(range(1, len(net_features_input[0]))) if net_features_input else [],
         )
         components_to_nets_edge_index = list(
             map(

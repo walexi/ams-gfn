@@ -266,7 +266,7 @@ def parse_netlist(spice_path: Path) -> Circuit:
     logger.debug("Reading pre-layout SPICE netlist file: %s", path)
     components: list[Component] = []
     nets: set[Net] = set()
-    pin_connections: set[PinConnection] = set()
+    pin_connections: list[PinConnection] = []
     subckt_name = ""
 
     try:
@@ -293,7 +293,7 @@ def parse_netlist(spice_path: Path) -> Circuit:
         if head == ".subckt" and len(tokens) >= 2:
             subckt_name = tokens[1]
             port_nets = {Net(token) for token in tokens[2:]}
-            pin_connections.update(PinConnection(net) for net in port_nets)
+            pin_connections.extend([PinConnection(net) for net in port_nets])
             nets.update(port_nets)
             continue
         if head.startswith("."):
