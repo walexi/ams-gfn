@@ -49,7 +49,8 @@ class CircuitGraphDataset(Dataset):
 
         Args:
             root: Root directory where processed graph samples are stored.
-            table: DataFrame containing one circuit sample per row.
+            table: DataFrame containing ``netlist_member``, ``layout_member``,
+                and ``pex_score`` columns, with one circuit sample per row.
             components_model_vocab: Mapping from component model names to
                 vocabulary indices.
             proximity_radius_um: Maximum layout proximity distance in micrometers
@@ -61,10 +62,19 @@ class CircuitGraphDataset(Dataset):
             pre_filter: Predicate selecting graphs during initialization.
         """
         self.table = table.reset_index(drop=True).copy()
+        required_columns = {"netlist_member", "layout_member", "pex_score"}
+        missing_columns = required_columns.difference(self.table.columns)
+        if missing_columns:
+            raise ValueError(
+                "Dataset table is missing required columns: "
+                f"{', '.join(sorted(missing_columns))}"
+            )
+
         self.components_model_vocab: dict[str, int] = components_model_vocab
         self.proximity_radius_um: float = proximity_radius_um
         self.missing_value_policy: MissingValuePolicy = missing_value_policy
         self.include_masks: bool = include_masks
+
         logger.info(
             "Initializing graph dataset with %d rows at root %s",
             len(self.table),
@@ -112,6 +122,12 @@ class CircuitGraphDataset(Dataset):
             except Exception:
                 logger.exception("Failed to process dataset row %d", idx)
                 raise
+            # target is a tensor[y_low, y_mid, y_high], the rmse_volts across the three
+            #  frequency bands
+            circuit_graph.y = torch.tensor(
+                [row.pex_score[:, 2]],
+                dtype=torch.float,  # ty: ignore[missing-attribute]
+            )
 
             if self.pre_filter is not None and not self.pre_filter(circuit_graph):
                 logger.debug("Filtered out dataset row %d", idx)
