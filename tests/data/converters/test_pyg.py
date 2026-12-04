@@ -6,7 +6,15 @@ import pytest
 import torch
 from torch_geometric.data import HeteroData
 
-from ams_gfn.data import Circuit, Component, Net, PinConnection, TerminalType
+from ams_gfn.data import (
+    Circuit,
+    CircuitStage,
+    Component,
+    Net,
+    Orientation,
+    PinConnection,
+    TerminalType,
+)
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
 from ams_gfn.data.enum import DeviceType
 
@@ -158,6 +166,83 @@ def test_convert_includes_missing_value_masks(sample_circuit: Circuit) -> None:
     assert len(graph["net"].x_mask) == len(sample_circuit.nets)
     assert len(graph["component", "connects_to", "net"].edge_attr_mask) == len(
         sample_circuit.pin_connections
+    )
+
+
+def test_convert_preserves_placement_features_during_placement(
+    sample_circuit: Circuit,
+) -> None:
+    """Keep the first seven component features available at placement stage."""
+    placement_circuit = replace(sample_circuit, stage=CircuitStage.PLACEMENT)
+    component_store = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(
+        placement_circuit
+    )["component"]
+
+    assert not component_store.x_mask[:, :7].any()
+    assert component_store.x_mask[:, 7:].all()
+    assert torch.equal(
+        component_store.x[:, 5:7],
+        torch.tensor([[1.0, 2.0], [1.5, 2.0]]),
+    )
+
+
+def test_convert_preserves_net_port_feature_during_placement(
+    sample_circuit: Circuit,
+) -> None:
+    """Keep the net port indicator while masking routing features."""
+    placement_circuit = replace(sample_circuit, stage=CircuitStage.PLACEMENT)
+    net_store = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(
+        placement_circuit
+    )["net"]
+
+    assert net_store.x[:, 0].tolist() == [1.0, 0.0]
+    assert net_store.x_mask[:, 0].tolist() == [False, True]
+    assert net_store.x_mask[:, 1:].all()
+
+
+def test_convert_masks_net_routing_features_without_components() -> None:
+    """Mask net routing features at placement even when the circuit has no devices."""
+    circuit = Circuit(
+        name="net-only",
+        components=(),
+        nets=(Net("VDD", is_port=1.0, li1=5.0),),
+        stage=CircuitStage.PLACEMENT,
+    )
+    net_store = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(circuit)[
+        "net"
+    ]
+
+    assert net_store.x[0, 0].item() == 1.0
+    assert not net_store.x_mask[0, 0]
+    assert net_store.x_mask[0, 1:].all()
+
+
+@pytest.mark.parametrize(
+    ("angle", "expected"),
+    [(90.0, [1.0, 0.0]), (180.0, [0.0, -1.0])],
+)
+def test_convert_calculates_orientation_features_from_degrees(
+    sample_circuit: Circuit,
+    angle: float,
+    expected: list[float],
+) -> None:
+    """Calculate sine and cosine after converting layout angles to radians."""
+    component = replace(sample_circuit.components[0], orientation=Orientation(angle))
+    circuit = replace(
+        sample_circuit,
+        components=(component, *sample_circuit.components[1:]),
+    )
+    component_features = (
+        CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB)
+        .convert(circuit)["component"]
+        .x[0, 11:13]
+    )
+
+    torch.testing.assert_close(
+        component_features,
+        torch.tensor(expected),
+        atol=1e-6,
+        rtol=0.0,
     )
 
 

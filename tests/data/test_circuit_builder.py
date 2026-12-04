@@ -14,6 +14,26 @@ def test_build_circuit_from_samples(spice_sample: Path, gdsii_sample: Path) -> N
     assert circuit.stage is CircuitStage.ROUTING
     assert circuit.components
     assert circuit.nets
+    assert all(component.x is not None for component in circuit.components)
+    expected_connection_count = sum(
+        len(component.terminals) for component in circuit.components
+    )
+    assert len(circuit.pin_connections) == expected_connection_count
+    assert all(
+        connection.component is not None and connection.terminal is not None
+        for connection in circuit.pin_connections
+    )
+    expected_connections = {
+        (component.name, TerminalType[terminal])
+        for component in circuit.components
+        for terminal in component.terminals
+    }
+    actual_connections = {
+        (connection.component.name, connection.terminal)
+        for connection in circuit.pin_connections
+        if connection.component is not None and connection.terminal is not None
+    }
+    assert actual_connections == expected_connections
     assert all(
         component.bw is None or component.bw >= 0 for component in circuit.components
     )

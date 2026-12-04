@@ -184,6 +184,32 @@ from ams_gfn.utils.yaml import load_yaml
 
 config = load_yaml("configs/data/osiris_dataset.yaml")
 ```
+The circuit builder resolves each component terminal against the complete net
+collection and creates one pin connection for each terminal whose net exists.
+GDSII device matching uses device type, terminal-net geometry overlap, and
+whether MOS cell style markers (`DCL` and `4T`) match diode-connected and
+four-terminal topology. OSIRIS MOS subcells named with `_Xn_Ym_` dimensions
+contribute `2 * n * m` fingers; subcell finger counts are accumulated until the
+SPICE component's finger count is met.
+
+The converter keeps a stable feature order for downstream models:
+
+- Component features: `width`, `length`, `nf`, `m`, `log1p(value)`, `x`, `y`,
+  `x_reflection`, `bw`, `bh`, `split_count`, `sin(angle)`, and `cos(angle)`.
+  At placement, the first seven are not stage-masked; actually missing values
+  still follow the missing-value policy. Later layout features are stage-masked.
+  Orientation angles are degrees and are converted to radians before
+  calculating sine and cosine.
+- Net features: `is_port`, `li1`, `met1`, `met2`, `met3`, `met4`, `met5`,
+  `via_count`, `span_x`, `span_y`, `log1p(r)`, and `log1p(c)`. `is_port` is
+  not stage-masked at placement; missing values still follow the missing-value
+  policy. The remaining features are routing data.
+- Connection edges: pin offsets and `terminal_id`, mirrored on the reverse
+  `connected_by` relation.
+- Proximity edges: log-scaled centre distance.
+
+Missing-value masks follow the same ordering as their corresponding features
+and edge attributes.
 
 ## Testing
 
