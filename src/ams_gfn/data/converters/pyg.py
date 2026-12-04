@@ -223,9 +223,7 @@ class CircuitHeteroDataConverter:
         components_features, components_features_mask = self._mask_missing_values(
             components_features_input,
             circuit.stage,
-            list(range(7, len(components_features_input[0])))
-            if components_features_input
-            else [],
+            [],
         )
         components_device_type = [c.device_type.value for c in circuit.components]
         components_model = [
