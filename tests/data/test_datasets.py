@@ -136,7 +136,10 @@ def test_circuit_graph_dataset_builds_loads_graphs_and_includes_target(
 
     assert len(dataset) == 2
     assert dataset[0]["sample"].x.item() == 1
-    torch.testing.assert_close(dataset[0].y, torch.tensor([[0.1, 0.2, 0.3]]))
+    torch.testing.assert_close(
+        dataset[0].y,
+        torch.log10(torch.tensor([[0.1, 0.2, 0.3]])),
+    )
     assert built_paths == [
         (Path("netlist_0.sp"), Path("layout_0.gds"), 12.5),
         (Path("netlist_1.sp"), Path("layout_1.gds"), 12.5),
@@ -271,6 +274,22 @@ def test_pex_target_keeps_only_the_pex_value_of_each_band() -> None:
     assert target is not None
     assert target.shape == (1, 3)
     assert torch.allclose(target, torch.tensor([[-9.0, -2.0, 0.0]]))
+
+
+@pytest.mark.parametrize(
+    "pex_score",
+    [
+        [0.0, 100.0, 1e-9],
+        [[0.0, 100.0, 1e-9, 0.0], [100.0, 200.0, 0.01, 0.0]],
+        [[0.0, 100.0], [100.0, 200.0]],
+    ],
+)
+def test_pex_target_rejects_rows_that_are_not_three_values_wide(
+    pex_score: object,
+) -> None:
+    """Reject score data that cannot form rows with three columns."""
+    with pytest.raises(ValueError, match="Expected pex_score rows of 3 values"):
+        datasets_module._pex_target(pex_score)
 
 
 def test_pex_target_stays_finite_for_a_zero_score() -> None:
