@@ -42,7 +42,6 @@ class Component:
     nf: float
     m: float
     value: float
-
     # placement/routing information
     x: float | None = None
     y: float | None = None

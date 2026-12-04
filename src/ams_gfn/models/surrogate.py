@@ -23,7 +23,7 @@ logger: Logger = get_logger(__name__)
 
 # Feature widths of the converter's schema (see CircuitHeteroDataConverter).
 COMPONENT_FEATURES = 13
-NET_FEATURES = 11
+NET_FEATURES = 12
 PIN_EDGE_FEATURES = 2
 NEAR_EDGE_FEATURES = 1
 

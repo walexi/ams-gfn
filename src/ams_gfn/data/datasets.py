@@ -107,7 +107,6 @@ class CircuitGraphDataset(Dataset):
         self.proximity_radius_um: float = proximity_radius_um
         self.missing_value_policy: MissingValuePolicy = missing_value_policy
         self.include_masks: bool = include_masks
-
         required_columns = {"netlist_member", "layout_member", "pex_score"}
         missing_columns = required_columns.difference(self.table.columns)
         if missing_columns:

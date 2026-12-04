@@ -1,6 +1,9 @@
 defaults:
   - data: osiris_dataset
   - logger: debug
+  - training: proxy_config
+  - override hydra/job_logging: colorlog
+  - override hydra/hydra_logging: colorlog
   - _self_
 
 

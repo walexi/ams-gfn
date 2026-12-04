@@ -37,12 +37,58 @@ Run commands through uv so they use the project environment:
 uv run python --version
 ```
 
-## Running the project
+## Running a training job
 
-The data pipeline is available as a Python API. It reads an OSIRIS parquet
-summary, splits it into train/validation/test tables, builds circuits from the
-referenced SPICE and GDSII files, converts them to PyTorch Geometric
-heterogeneous graphs, and creates PyG dataloaders.
+The Hydra training entry point is `scripts/train_model.py`. It composes data,
+model, training, and logger configurations, then builds the training pipeline
+and calls the configured trainer.
+
+Select local CSV logging for a debug run:
+
+```bash
+uv run python scripts/train_model.py logger=debug
+```
+
+For an online Weights & Biases run, select `logger=online` and configure the
+project and entity in `configs/logger/online.yaml`:
+
+```bash
+uv run python scripts/train_model.py logger=online
+```
+
+The trainer records its hyperparameters and metrics through the selected
+logger, which is finalized when the run completes. The online logger requires
+valid W&B credentials in the environment. The data and model groups selected by
+`configs/config.yaml` must also contain valid Hydra targets and dataset paths
+before starting a run.
+
+Hydra configuration files are stored in `configs/`; pass additional overrides
+using the standard `key=value` syntax, for example:
+
+```bash
+uv run python scripts/train_model.py logger=debug training.max_steps=20
+```
+
+The training factory instantiates the configured dataset and model, builds
+train/validation/test dataloaders, and creates the trainer. The trainer uses
+Lightning Fabric, Hydra-instantiated metrics/optimizer/scheduler configurations,
+and saves checkpoints to the configured `training.checkpoint_dir`.
+
+### Data pipeline
+
+The data pipeline can be used independently through its Python API. It reads an
+OSIRIS parquet summary, creates deterministic train/validation/test splits,
+builds circuits from SPICE and GDSII files, converts them to PyG heterogeneous
+graphs, and creates dataloaders. `components_model_vocab_filename` is required;
+it identifies a YAML mapping from component model names to integer vocabulary
+indices, resolved relative to the configured OSIRIS `src` directory.
+
+For example, the vocabulary YAML can contain:
+
+```yaml
+sky130_fd_pr__nfet_01v8: 0
+sky130_fd_pr__pfet_01v8: 1
+```
 
 ```python
 from ams_gfn.data import OsirisCircuitDataset
@@ -59,73 +105,35 @@ datasets = OsirisCircuitDataset(
     validation_seed=43,
 )
 
-dataloaders = create_dataloaders(
-    datasets,
-    batch_size=32,
-    num_workers=2,
-)
+dataloaders = create_dataloaders(datasets, batch_size=32, num_workers=2)
 ```
 
-The current branch provides the reusable data components; a model-training
-entry point will consume these dataloaders separately.
+The pipeline parses SPICE and GDSII inputs, builds typed circuits, converts
+them to PyG `HeteroData`, processes graph samples, and creates data splits:
 
-`components_model_vocab_filename` is required. It identifies a YAML mapping
-from component model names to integer vocabulary indices, resolved relative to
-the configured `src` directory. The resulting component graph store includes
-`model` and `device_type` integer tensors in addition to the continuous `x`
-features. For example:
+1. `parsers/spice.py` parses the source netlist into typed circuit objects.
+2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
+3. `builders/circuit.py` combines the parsed data into an enriched `Circuit`.
+4. `converters/pyg.py` converts components and nets into PyG `HeteroData`,
+   including missing-value masks for placement-only data.
+5. `datasets.py` processes graph samples and creates deterministic data splits.
+6. `dataloaders.py` creates shuffled training and sequential validation/test
+   loaders.
 
-```yaml
-sky130_fd_pr__nfet_01v8: 0
-sky130_fd_pr__pfet_01v8: 1
-```
+The OSIRIS summary uses `circuit_family` for stratified splitting and must
+include `netlist_member`, `layout_member`, and `pex_score`. The third column of
+each `pex_score` row is the RMSE target for one frequency band; targets are
+stored as `log10` values in graph-level `y`.
 
-The OSIRIS summary parquet uses `circuit_family` for stratified splitting.
-Each graph row must also include `netlist_member`, `layout_member`, and
-`pex_score`. The file-member columns locate the SPICE netlist and GDSII layout.
-`pex_score` is a matrix whose third column (index 2) supplies the graph-level
-`y` target: RMSE in volts for the low, mid, and high frequency bands. The graph
-dataset raises a `ValueError` if any of its three required columns are absent.
-
-Configuration files can be loaded by application code with the safe utility:
+Application code can load YAML configuration files with
+`ams_gfn.utils.yaml.load_yaml`. It uses `yaml.safe_load`, requires the document
+root to be a mapping, and does not construct arbitrary Python objects:
 
 ```python
 from ams_gfn.utils.yaml import load_yaml
 
 config = load_yaml("configs/data/osiris_dataset.yaml")
 ```
-
-The loader accepts only standard YAML values and requires the document root to
-be a mapping. It does not construct arbitrary Python objects.
-
-Hydra configuration files are stored in `configs/`. Add experiment-specific
-values to `configs/config.yaml` and pass overrides to a Hydra entry point with
-the usual `key=value` syntax. For example:
-
-```bash
-uv run python path/to/your_script.py learning_rate=0.001
-```
-
-### Data pipeline
-
-The implemented pipeline is organized as follows:
-
-1. `parsers/spice.py` parses the source netlist into typed circuit objects.
-2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
-3. `builders/circuit.py` combines the parsed data into an enriched `Circuit`.
-4. `converters/pyg.py` converts components and nets into a PyG `HeteroData`
-   graph, including missing-value masks for placement-only data.
-5. `datasets.py` processes graph samples and creates deterministic data splits.
-6. `dataloaders.py` creates shuffled training and sequential validation/test
-   loaders.
-
-The graph contains component and net nodes with the following edge types:
-`connects_to`, `connected_by`, and `near`.
-
-Component nodes also expose categorical `model` and `device_type` tensors,
-encoded as `torch.long`. Model values use the supplied vocabulary and device
-types use the stable `DeviceType` enum values.
-
 The circuit builder resolves each component terminal against the complete net
 collection and creates one pin connection for each terminal whose net exists.
 GDSII device matching uses device type, terminal-net geometry overlap, and
@@ -216,9 +224,17 @@ ams-gfn/
 │   └── workflows/
 │       └── ci.yml
 ├── configs/
-│   ├── config.yaml                  # Hydra configuration
-│   └── data/
-│       └── osiris_dataset.yaml     # OSIRIS dataset configuration
+│   ├── config.yaml                 # Hydra defaults and run directory
+│   ├── data/
+│   │   ├── components_model_vocab.yaml
+│   │   └── osiris_dataset.yaml     # OSIRIS dataset configuration
+│   ├── logger/
+│   │   ├── debug.yaml              # Local CSV logging
+│   │   └── online.yaml             # Weights & Biases logging
+│   ├── model/
+│   │   └── proxy_gnn.yaml
+│   └── training/
+│       └── proxy_config.yaml        # Trainer, metrics, optimizer, scheduler
 ├── docs/                           # Development and publication documentation
 │   ├── architecture.md
 │   ├── configuration.md
@@ -231,6 +247,7 @@ ams-gfn/
 │   ├── active_learning/
 │   │   └── __init__.py
 │   ├── data/
+│   │   ├── __init__.py
 │   │   ├── builders/
 │   │   │   ├── __init__.py
 │   │   │   └── circuit.py          # Build circuits from SPICE and GDSII data
@@ -252,10 +269,17 @@ ams-gfn/
 │   │   └── surrogate.py            # PEX surrogate GNN and its training loop
 │   ├── objectives/
 │   │   └── __init__.py
+│   ├── training/
+│   │   ├── __init__.py
+│   │   ├── factory.py              # Construct configured training components
+│   │   └── trainer.py              # Lightning Fabric training and evaluation
 │   └── utils/
 │       ├── __init__.py
 │       ├── logging.py              # Centralized project logging configuration
+│       ├── wandb.py                # Experiment logger creation and metric forwarding
 │       └── yaml.py                 # Safe YAML configuration loading
+├── scripts/
+│   └── train_model.py              # Hydra training entry point
 ├── tests/
 │   ├── data/
 │   │   ├── converters/
@@ -272,8 +296,12 @@ ams-gfn/
 │   │   ├── test_gdsii_parser.py
 │   │   ├── test_netlist_parser.py
 │   │   └── test_types.py
+│   ├── training/                   # Training factory and trainer tests
+│   │   ├── test_factory.py
+│   │   └── test_trainer.py
 │   ├── utils/
-│   │   └── test_logging.py         # Logging configuration tests
+│   │   ├── test_logging.py         # Logging configuration tests
+│   │   └── test_wandb.py           # Experiment logger tests
 │   └── test_smoke.py
 ├── .gitignore
 ├── .pre-commit-config.yaml
@@ -313,5 +341,3 @@ Additional project policies are documented in:
 - [`AUTHORS.md`](AUTHORS.md)
 
 ---
-
-_This README was autogenerated by Codex._

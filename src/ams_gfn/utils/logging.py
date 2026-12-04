@@ -6,6 +6,8 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from lightning.pytorch.utilities import rank_zero_only
+
 DEFAULT_LOG_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 DEFAULT_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 _HANDLER_MARKER = "_ams_gfn_handler"
@@ -79,3 +81,15 @@ def _has_project_handler(
         isinstance(handler, handler_type) and getattr(handler, _HANDLER_MARKER, False)
         for handler in logger.handlers
     )
+
+
+@rank_zero_only
+def rank_zero_info(logger, *args, **kwargs):
+    """Log an informational message on rank zero."""
+    logger.info(*args, **kwargs)
+
+
+@rank_zero_only
+def rank_zero_debug(logger, *args, **kwargs):
+    """Log a debug message on rank zero."""
+    logger.debug(*args, **kwargs)
