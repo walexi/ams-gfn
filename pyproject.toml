@@ -16,12 +16,16 @@ dependencies = [
     "huggingface-hub>=2.5.0",
     "hydra-colorlog>=1.2.0",
     "hydra-core>=1.3.8",
+<<<<<<< HEAD
     "klayout>=0.30.14",
     "pandas>=2.2.0",
     "pyyaml>=6.0",
     "scikit-learn>=1.9.1",
     "torch>=2.15.0",
     "torch-geometric>=2.8.1",
+=======
+    "lightning>=2.6.6",
+>>>>>>> 5410ac5 (add dependency for lightning)
     "torchmetrics>=1.9.0",
     "wandb>=0.31.3",
 ]
