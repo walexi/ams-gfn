@@ -80,6 +80,13 @@ sky130_fd_pr__nfet_01v8: 0
 sky130_fd_pr__pfet_01v8: 1
 ```
 
+The summary parquet must include `circuit_family`, `netlist_member`,
+`layout_member`, and `pex_score`. The file-member columns identify the SPICE
+and GDSII inputs. `pex_score` contains a score matrix; its third column
+(index 2) supplies the graph-level `y` target with RMSE(in volts) values for
+the low, mid, and high frequency bands. The graph dataset validates that its
+file-member and score columns are present.
+
 Configuration files can be loaded by application code with the safe utility:
 
 ```python
@@ -120,9 +127,12 @@ encoded as `torch.long`. Model values use the supplied vocabulary and device
 types use the stable `DeviceType` enum values.
 
 The circuit builder resolves each component terminal against the complete net
-collection and creates one pin connection per terminal. GDSII device matching
-uses device type, terminal-net geometry overlap, MOS topology (diode-connected
-and four-terminal styles), and the decoded subcell finger count.
+collection and creates one pin connection for each terminal whose net exists.
+GDSII device matching uses device type, terminal-net geometry overlap, and
+whether MOS cell style markers (`DCL` and `4T`) match diode-connected and
+four-terminal topology. OSIRIS MOS subcells named with `_Xn_Ym_` dimensions
+contribute `2 * n * m` fingers; subcell finger counts are accumulated until the
+SPICE component's finger count is met.
 
 The converter keeps a stable feature order for downstream models:
 

@@ -37,13 +37,19 @@ random seeds and can be filtered by circuit family. The resulting datasets are
 passed to `data.dataloaders.create_dataloaders`, which shuffles only the training
 loader. Dataset initialization requires a component-model vocabulary YAML file;
 its path is resolved relative to the configured OSIRIS source directory.
+The summary includes `circuit_family` for stratification and
+`netlist_member`, `layout_member`, and `pex_score` for graph processing.
+`CircuitGraphDataset` checks that the latter three columns exist. It takes the
+third column (index 2) of each `pex_score` matrix as the graph-level `y` target,
+representing RMSE in volts for the low, mid, and high frequency bands.
 
 The circuit builder resolves each component terminal against the full net
-collection and creates one pin connection per terminal. GDSII matching ranks
-eligible devices by terminal-net geometry overlap and how well MOS cell style
-markers (`DCL` and `4T`) match the parsed component topology. The decoded
-subcell finger counts are accumulated until the SPICE component's finger count
-is satisfied.
+collection and creates one pin connection for each terminal whose net exists.
+GDSII matching ranks eligible devices by terminal-net geometry overlap and how
+well MOS cell style markers (`DCL` and `4T`) match the parsed component
+topology. For OSIRIS MOS cells named with `_Xn_Ym_` dimensions, each subcell
+contributes `2 * n * m` fingers. Subcell finger counts are accumulated until
+the SPICE component's finger count is satisfied.
 
 ### PyG feature contract
 

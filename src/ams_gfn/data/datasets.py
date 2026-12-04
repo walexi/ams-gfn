@@ -26,10 +26,11 @@ CircuitFamily: TypeAlias = Literal[
 
 
 class CircuitGraphDataset(Dataset):
-    """Represent a pandas table as an in-memory PyG graph dataset.
+    """Represent circuit rows as an in-memory PyG graph dataset.
 
-    The graph-building callback keeps this base class independent of any
-    particular circuit file format or dataset source.
+    Each row must provide ``netlist_member``, ``layout_member``, and
+    ``pex_score``. The graph-level ``y`` target contains the PEX RMSE values
+    for the low, mid, and high frequency bands.
     """
 
     def __init__(
@@ -51,6 +52,8 @@ class CircuitGraphDataset(Dataset):
             root: Root directory where processed graph samples are stored.
             table: DataFrame containing ``netlist_member``, ``layout_member``,
                 and ``pex_score`` columns, with one circuit sample per row.
+                ``pex_score`` is a matrix whose third column contains
+                RMSE (in volts) values for the low, mid, and high frequency bands.
             components_model_vocab: Mapping from component model names to
                 vocabulary indices.
             proximity_radius_um: Maximum layout proximity distance in micrometers
@@ -94,7 +97,7 @@ class CircuitGraphDataset(Dataset):
         return [f"data_{idx}.pt" for idx in range(len(self.table))]
 
     def process(self):
-        """Build and save graph samples in the processed dataset directory."""
+        """Build and save graphs with their three-band PEX targets."""
         logger.info(
             "Processing %d circuit rows into %s",
             len(self.table),
@@ -122,11 +125,10 @@ class CircuitGraphDataset(Dataset):
             except Exception:
                 logger.exception("Failed to process dataset row %d", idx)
                 raise
-            # target is a tensor[y_low, y_mid, y_high], the rmse_volts across the three
-            #  frequency bands
+            # Select RMSE-in-volts targets for the low, mid, and high bands.
             circuit_graph.y = torch.tensor(
-                [row.pex_score[:, 2]],
-                dtype=torch.float,  # ty: ignore[missing-attribute]
+                [row.pex_score[:, 2]],  # ty: ignore[missing-attribute]
+                dtype=torch.float,
             )
 
             if self.pre_filter is not None and not self.pre_filter(circuit_graph):
@@ -157,10 +159,11 @@ class CircuitGraphDataset(Dataset):
 class OsirisCircuitDataset:
     """Load OSIRIS and create train, validation, and test graph datasets.
 
-    This wrapper owns the split tables and initializes one
-    :class:`CircuitGraphDataset` for each split. The Hugging Face table is
-    loaded with ``load_dataset(..., split="full")`` and converted to pandas
-    before splitting.
+    This wrapper reads the OSIRIS parquet summary, creates one
+    :class:`CircuitGraphDataset` for each split, and retains the split tables.
+    The summary must include ``circuit_family`` for stratification and the
+    graph dataset's ``netlist_member``, ``layout_member``, and ``pex_score``
+    columns.
     """
 
     def __init__(
@@ -185,7 +188,8 @@ class OsirisCircuitDataset:
         Args:
             root: Optional local root retained for future artifact resolution.
             src: Dataset source path, with ``$root`` expanded to ``root``.
-            summary_filename: Parquet file containing the OSIRIS summary table.
+            summary_filename: Parquet file containing the OSIRIS summary table,
+                including circuit-family, file-member, and PEX-score columns.
             components_model_vocab_filename: YAML file mapping component
                 model names to vocabulary indices.
             test_fraction: Fraction reserved for the deterministic test split.
