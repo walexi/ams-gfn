@@ -11,6 +11,7 @@ from ams_gfn.data import (
     CircuitStage,
     Component,
     Net,
+    Orientation,
     PinConnection,
     TerminalType,
 )
@@ -178,6 +179,7 @@ def test_convert_preserves_placement_features_during_placement(
     )["component"]
 
     assert not component_store.x_mask[:, :7].any()
+    assert component_store.x_mask[:, 7:].all()
     assert torch.equal(
         component_store.x[:, 5:7],
         torch.tensor([[1.0, 2.0], [1.5, 2.0]]),
@@ -196,6 +198,52 @@ def test_convert_preserves_net_port_feature_during_placement(
     assert net_store.x[:, 0].tolist() == [1.0, 0.0]
     assert net_store.x_mask[:, 0].tolist() == [False, True]
     assert net_store.x_mask[:, 1:].all()
+
+
+def test_convert_masks_net_routing_features_without_components() -> None:
+    """Mask net routing features at placement even when the circuit has no devices."""
+    circuit = Circuit(
+        name="net-only",
+        components=(),
+        nets=(Net("VDD", is_port=1.0, li1=5.0),),
+        stage=CircuitStage.PLACEMENT,
+    )
+    net_store = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(circuit)[
+        "net"
+    ]
+
+    assert net_store.x[0, 0].item() == 1.0
+    assert not net_store.x_mask[0, 0]
+    assert net_store.x_mask[0, 1:].all()
+
+
+@pytest.mark.parametrize(
+    ("angle", "expected"),
+    [(90.0, [1.0, 0.0]), (180.0, [0.0, -1.0])],
+)
+def test_convert_calculates_orientation_features_from_degrees(
+    sample_circuit: Circuit,
+    angle: float,
+    expected: list[float],
+) -> None:
+    """Calculate sine and cosine after converting layout angles to radians."""
+    component = replace(sample_circuit.components[0], orientation=Orientation(angle))
+    circuit = replace(
+        sample_circuit,
+        components=(component, *sample_circuit.components[1:]),
+    )
+    component_features = (
+        CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB)
+        .convert(circuit)["component"]
+        .x[0, 11:13]
+    )
+
+    torch.testing.assert_close(
+        component_features,
+        torch.tensor(expected),
+        atol=1e-6,
+        rtol=0.0,
+    )
 
 
 def test_convert_empty_circuit_has_valid_empty_stores() -> None:
