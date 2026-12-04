@@ -58,6 +58,7 @@ The OSIRIS dataset configuration is stored in
 root: /network/projects/amsgfn
 src: $root/osiris
 summary_filename: osiris.parquet
+components_model_vocab_filename: components_model_vocab.yaml
 ```
 
 `summary_filename` identifies the parquet summary table. Each row must provide
@@ -76,5 +77,22 @@ datasets = OsirisCircuitDataset(
     root="/network/projects/amsgfn",
     src="$root/osiris",
     summary_filename="osiris.parquet",
+    components_model_vocab_filename="components_model_vocab.yaml",
 )
+```
+
+The vocabulary is used by
+`CircuitHeteroDataConverter` to populate
+`graph["component"].model`. The same component store contains
+`graph["component"].device_type`, encoded with the stable `DeviceType` enum.
+
+For application code that needs to read a YAML file directly, use
+`ams_gfn.utils.yaml.load_yaml`. It uses `yaml.safe_load`, requires a mapping at
+the document root, and raises clear errors for missing, malformed, or
+non-mapping files:
+
+```python
+from ams_gfn.utils.yaml import load_yaml
+
+config = load_yaml("configs/data/osiris_dataset.yaml")
 ```

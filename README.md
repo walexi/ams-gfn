@@ -76,10 +76,19 @@ and saves checkpoints to the configured `training.checkpoint_dir`.
 
 ### Data pipeline
 
-The data pipeline is available as a Python API. It reads an OSIRIS parquet
-summary, splits it into train/validation/test tables, builds circuits from the
-referenced SPICE and GDSII files, converts them to PyTorch Geometric
-heterogeneous graphs, and creates PyG dataloaders.
+The data pipeline can be used independently through its Python API. It reads an
+OSIRIS parquet summary, creates deterministic train/validation/test splits,
+builds circuits from SPICE and GDSII files, converts them to PyG heterogeneous
+graphs, and creates dataloaders.
+
+The dataset requires `components_model_vocab_filename`, a YAML mapping of
+component model names to integer indices. Its path is resolved relative to the
+configured OSIRIS `src` directory. For example:
+
+```yaml
+sky130_fd_pr__nfet_01v8: 0
+sky130_fd_pr__pfet_01v8: 1
+```
 
 ```python
 from ams_gfn.data import OsirisCircuitDataset
@@ -89,32 +98,38 @@ datasets = OsirisCircuitDataset(
     root="/network/projects/amsgfn",
     src="$root/osiris",
     summary_filename="osiris.parquet",
+    components_model_vocab_filename="components_model_vocab.yaml",
     test_fraction=0.2,
     validation_fraction=0.1,
     split_seed=42,
     validation_seed=43,
 )
 
-dataloaders = create_dataloaders(
-    datasets,
-    batch_size=32,
-    num_workers=2,
-)
+dataloaders = create_dataloaders(datasets, batch_size=32, num_workers=2)
 ```
 
-The data pipeline is organized as follows:
+The pipeline parses SPICE and GDSII inputs, builds typed circuits, converts
+them to PyG `HeteroData`, processes graph samples, and creates data splits:
 
 1. `parsers/spice.py` parses the source netlist into typed circuit objects.
 2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
 3. `builders/circuit.py` combines the parsed data into an enriched `Circuit`.
-4. `converters/pyg.py` converts components and nets into a PyG `HeteroData`
-   graph, including missing-value masks for placement-only data.
+4. `converters/pyg.py` converts components and nets into PyG `HeteroData`.
 5. `datasets.py` processes graph samples and creates deterministic data splits.
 6. `dataloaders.py` creates shuffled training and sequential validation/test
    loaders.
 
-The graph contains component and net nodes with the following edge types:
-`connects_to`, `connected_by`, and `near`.
+Graphs contain component and net nodes, with `connects_to`, `connected_by`, and
+`near` edge types. Component nodes include categorical `model` and
+`device_type` tensors; model indices use the supplied vocabulary, while device
+types use the stable `DeviceType` enum. Feature ordering is stable for model
+compatibility, and missing-value masks follow the same order as their
+corresponding features. Connection edges include pin offsets and
+`terminal_id`; proximity edges include log-scaled centre distance.
+
+Application code can load YAML configuration files with
+`ams_gfn.utils.yaml.load_yaml`. It uses `yaml.safe_load` and requires the
+document root to be a mapping.
 
 ## Testing
 
@@ -230,7 +245,8 @@ ams-gfn/
 │   └── utils/
 │       ├── __init__.py
 │       ├── logging.py              # Centralized project logging configuration
-│       └── wandb.py                # Experiment logger creation and metric forwarding
+│       ├── wandb.py                # Experiment logger creation and metric forwarding
+│       └── yaml.py                 # Safe YAML configuration loading
 ├── scripts/
 │   └── train_model.py              # Hydra training entry point
 ├── tests/
