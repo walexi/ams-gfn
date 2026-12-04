@@ -19,6 +19,9 @@ dependencies = [
     "pyyaml>=6.0",
     "scikit-learn>=1.9.1",
     "torch>=2.15.0",
+    "torch-geometric>=2.8.1",
+    "torchmetrics>=1.9.0",
+    "wandb>=0.31.3",
 ]
 
 [dependency-groups]

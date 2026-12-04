@@ -110,140 +110,20 @@ dataloaders = create_dataloaders(datasets, batch_size=32, num_workers=2)
 
 The pipeline parses SPICE and GDSII inputs, builds typed circuits, converts
 them to PyG `HeteroData`, processes graph samples, and creates data splits:
-The current branch provides the reusable data components; a model-training
-entry point will consume these dataloaders separately.
-
-`components_model_vocab_filename` is required. It identifies a YAML mapping
-from component model names to integer vocabulary indices, resolved relative to
-the configured `src` directory. The resulting component graph store includes
-`model` and `device_type` integer tensors in addition to the continuous `x`
-features. For example:
-
-```yaml
-sky130_fd_pr__nfet_01v8: 0
-sky130_fd_pr__pfet_01v8: 1
-```
-
-The OSIRIS summary parquet uses `circuit_family` for stratified splitting.
-Each graph row must also include `netlist_member`, `layout_member`, and
-`pex_score`. The file-member columns locate the SPICE netlist and GDSII layout.
-`pex_score` is a matrix whose third column (index 2) supplies the graph-level
-`y` target: RMSE in volts for the low, mid, and high frequency bands. The graph
-dataset raises a `ValueError` if any of its three required columns are absent.
-
-Configuration files can be loaded by application code with the safe utility:
-
-```python
-from ams_gfn.utils.yaml import load_yaml
-
-config = load_yaml("configs/data/osiris_dataset.yaml")
-```
-
-The loader accepts only standard YAML values and requires the document root to
-be a mapping. It does not construct arbitrary Python objects.
-The Hydra training entry point is `scripts/train_model.py`. It composes data,
-model, training, and logger configurations, then builds the training pipeline
-and calls the configured trainer.
-
-Select local CSV logging for a debug run:
-
-```bash
-uv run python scripts/train_model.py logger=debug
-```
-
-For an online Weights & Biases run, select `logger=online` and configure the
-project and entity in `configs/logger/online.yaml`:
-
-```bash
-uv run python scripts/train_model.py logger=online
-```
-
-The trainer records its hyperparameters and metrics through the selected
-logger, which is finalized when the run completes. The online logger requires
-valid W&B credentials in the environment. The data and model groups selected by
-`configs/config.yaml` must also contain valid Hydra targets and dataset paths
-before starting a run.
-
-Hydra configuration files are stored in `configs/`; pass additional overrides
-using the standard `key=value` syntax, for example:
-
-```bash
-uv run python scripts/train_model.py logger=debug training.max_steps=20
-```
-
-The training factory instantiates the configured dataset and model, builds
-train/validation/test dataloaders, and creates the trainer. The trainer uses
-Lightning Fabric, Hydra-instantiated metrics/optimizer/scheduler configurations,
-and saves checkpoints to the configured `training.checkpoint_dir`.
-
-### Data pipeline
-
-The data pipeline can be used independently through its Python API. It reads an
-OSIRIS parquet summary, creates deterministic train/validation/test splits,
-builds circuits from SPICE and GDSII files, converts them to PyG heterogeneous
-graphs, and creates dataloaders.
-
-The dataset requires `components_model_vocab_filename`, a YAML mapping of
-component model names to integer indices. Its path is resolved relative to the
-configured OSIRIS `src` directory. For example:
-
-```yaml
-sky130_fd_pr__nfet_01v8: 0
-sky130_fd_pr__pfet_01v8: 1
-```
-
-```python
-from ams_gfn.data import OsirisCircuitDataset
-from ams_gfn.data.dataloaders import create_dataloaders
-
-datasets = OsirisCircuitDataset(
-    root="/network/projects/amsgfn",
-    src="$root/osiris",
-    summary_filename="osiris.parquet",
-    components_model_vocab_filename="components_model_vocab.yaml",
-    test_fraction=0.2,
-    validation_fraction=0.1,
-    split_seed=42,
-    validation_seed=43,
-)
-
-dataloaders = create_dataloaders(datasets, batch_size=32, num_workers=2)
-```
-
-The data pipeline can also be used independently of the training entry point.
-It reads an OSIRIS parquet summary, creates deterministic train/validation/test
-splits, builds circuits from referenced SPICE and GDSII files, converts them
-to PyTorch Geometric heterogeneous graphs, and creates PyG dataloaders.
-
-Select local CSV logging for a debug run:
-
-```bash
-uv run python scripts/train_model.py logger=debug
-```
-
-### Data pipeline
-
-The implemented pipeline is organized as follows:
 
 1. `parsers/spice.py` parses the source netlist into typed circuit objects.
 2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
 3. `builders/circuit.py` combines the parsed data into an enriched `Circuit`.
-4. `converters/pyg.py` converts components and nets into PyG `HeteroData`.
+4. `converters/pyg.py` converts components and nets into PyG `HeteroData`,
+   including missing-value masks for placement-only data.
 5. `datasets.py` processes graph samples and creates deterministic data splits.
 6. `dataloaders.py` creates shuffled training and sequential validation/test
    loaders.
 
-The graph contains component and net nodes with `connects_to`, `connected_by`,
-and `near` edge types. Component nodes include categorical `model` and
-`device_type` tensors (`torch.long`); model indices use the supplied vocabulary
-and device types use the stable `DeviceType` enum. Component features in `x`
-are `width`, `length`, `nf`, `m`, `log1p(value)`, `x`, `y`, `x_reflection`,
-`bw`, `bh`, `split_count`, `sin(angle)`, and `cos(angle)`. Net features include
-routed-layer areas, via count, routing spans, and log-scaled electrical values.
-Connection edges contain pin offsets and `terminal_id`; proximity edges
-contain log-scaled centre distance. Feature ordering is stable for model
-compatibility, and missing-value masks follow the same order as their
-corresponding features.
+The OSIRIS summary uses `circuit_family` for stratified splitting and must
+include `netlist_member`, `layout_member`, and `pex_score`. The third column of
+each `pex_score` row is the RMSE target for one frequency band; targets are
+stored as `log10` values in graph-level `y`.
 
 Application code can load YAML configuration files with
 `ams_gfn.utils.yaml.load_yaml`. It uses `yaml.safe_load`, requires the document
@@ -280,30 +160,6 @@ The converter keeps a stable feature order for downstream models:
 
 Missing-value masks follow the same ordering as their corresponding features
 and edge attributes.
-For an online Weights & Biases run, select `logger=online` and configure the
-project and entity in `configs/logger/online.yaml`:
-
-```bash
-uv run python scripts/train_model.py logger=online
-```
-
-The trainer records its hyperparameters and metrics through the selected
-logger, which is finalized when the run completes. The online logger requires
-valid W&B credentials in the environment.
-The data and model groups selected by `configs/config.yaml` must also contain
-valid Hydra targets and dataset paths before starting a run.
-
-Hydra configuration files are stored in `configs/`; pass additional overrides
-using the standard `key=value` syntax, for example:
-
-```bash
-uv run python scripts/train_model.py logger=debug training.max_steps=20
-```
-
-The training factory instantiates the configured dataset and model, builds
-train/validation/test dataloaders, and creates the trainer. The trainer uses
-Lightning Fabric, Hydra-instantiated metrics/optimizer/scheduler configurations,
-and saves checkpoints to the configured `training.checkpoint_dir`.
 
 ## Testing
 
