@@ -49,14 +49,16 @@ class CircuitHeteroDataConverter:
 
     * ``component.x``: ``width``, ``length``, ``nf``, ``m``, ``log1p(value)``,
       ``x``, ``y``, ``x_reflection``, ``bw``, ``bh``, ``split_count``,
-      ``sin(angle)``, and ``cos(angle)``. The first seven features are available
-      at placement; the remaining features are routing/layout features.
+      ``sin(angle)``, and ``cos(angle)``. At placement, the first seven
+      features are not stage-masked; missing values still follow the configured
+      policy. The remaining features are routing/layout features.
       Orientation angles are in degrees and are converted to radians for the
       trigonometric features.
     * ``net.x``: ``is_port``, ``li1``, ``met1``, ``met2``, ``met3``, ``met4``,
       ``met5``, ``via_count``, ``span_x``, ``span_y``, ``log1p(r)``, and
-      ``log1p(c)``. ``is_port`` is available at placement; the remaining
-      features are routing features.
+      ``log1p(c)``. ``is_port`` is not stage-masked at placement; missing
+      values still follow the configured policy. The remaining features are
+      routing features.
     * ``("component", "connects_to", "net").edge_attr``:
       connection ``x`` and ``y`` offsets. The same attributes are mirrored on
       the reverse ``connected_by`` relation. ``terminal_id`` stores the
@@ -198,7 +200,7 @@ class CircuitHeteroDataConverter:
                 c.nf,
                 c.m,
                 log1p(c.value),
-                c.x,  # routing info starts here
+                c.x,
                 c.y,
                 (
                     float(c.orientation.x_reflection)

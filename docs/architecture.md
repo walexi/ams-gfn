@@ -38,6 +38,13 @@ passed to `data.dataloaders.create_dataloaders`, which shuffles only the trainin
 loader. Dataset initialization requires a component-model vocabulary YAML file;
 its path is resolved relative to the configured OSIRIS source directory.
 
+The circuit builder resolves each component terminal against the full net
+collection and creates one pin connection per terminal. GDSII matching ranks
+eligible devices by terminal-net geometry overlap and how well MOS cell style
+markers (`DCL` and `4T`) match the parsed component topology. The decoded
+subcell finger counts are accumulated until the SPICE component's finger count
+is satisfied.
+
 ### PyG feature contract
 
 `CircuitHeteroDataConverter` uses a stable feature order for downstream model
@@ -47,9 +54,15 @@ compatibility:
   `x_reflection`, `bw`, `bh`, `split_count`, `sin(angle)`, and `cos(angle)`.
   The component store also contains `model` and `device_type` categorical
   tensors. `model` uses the configured vocabulary and `device_type` uses
-  `DeviceType` enum values; both are `torch.long`.
-- Net nodes: `li1`, `met1`, `met2`, `met3`, `met4`, `met5`, `via_count`,
-  `span_x`, `span_y`, `log1p(r)`, and `log1p(c)`.
+  `DeviceType` enum values; both are `torch.long`. At placement, the first
+  seven features are not stage-masked; actually missing values still follow the
+  missing-value policy. Later layout features are stage-masked. Orientation
+  angles are degrees and are converted to radians before evaluating the sine
+  and cosine features.
+- Net nodes: `is_port`, `li1`, `met1`, `met2`, `met3`, `met4`, `met5`,
+  `via_count`, `span_x`, `span_y`, `log1p(r)`, and `log1p(c)`. `is_port` is
+  not stage-masked at placement; missing values still follow the
+  missing-value policy. Routing features are masked at that stage.
 - Component-to-net edges: pin `x` and `y` offsets, plus a categorical
   `terminal_id`. The reverse `connected_by` relation mirrors these values.
 - Component proximity edges: `log1p` Euclidean distance between component

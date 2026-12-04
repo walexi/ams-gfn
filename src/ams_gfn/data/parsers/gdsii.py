@@ -21,8 +21,9 @@ def _classify_osiris_gds_cell(cell_name: str) -> tuple[DeviceType | None, int]:
         cell_name: OSIRIS subcell name, including its device type and dimensions.
 
     Returns:
-        A tuple containing the numeric device type and the number of fingers in the
-        subcell. The device type is ``None`` for unrecognized cells.
+        A tuple containing the numeric device type and the subcell finger count.
+        MOS cell names with ``_Xn_Ym_`` dimensions encode ``2 * n * m`` fingers.
+        The device type is ``None`` for unrecognized cells.
     """
     upper = cell_name.upper()
     nf_match = re.search(r"_X(\d+)_Y(\d+)_", upper)

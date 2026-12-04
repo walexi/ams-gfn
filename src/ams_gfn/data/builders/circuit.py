@@ -27,9 +27,10 @@ def build_circuit(
     """Build an immutable circuit enriched with GDSII layout information.
 
     The SPICE netlist provides the circuit topology and component parameters.
-    Matching GDSII devices add placement, dimensions, routing geometry, and
-    pin coordinates. Components that cannot be matched retain default layout
-    values.
+    Each component terminal with a known net becomes a pin connection to its
+    finalized net. Matching GDSII devices add placement, dimensions, routing
+    geometry, and pin coordinates. Components that cannot be matched retain
+    default layout values.
 
     Args:
         spice_path: Path to the source SPICE netlist.
@@ -157,9 +158,10 @@ def _choose_gds_devices(
 ) -> list[tuple[int, dict[str, Any]]]:
     """Choose the best unused GDSII instances for one component.
 
-    Candidates are ranked by terminal-net overlap and a small diode-specific
-    bonus for four-terminal or DCL cells. Selected instance indices are added
-    to ``used_gds`` so that they cannot be reused by another component.
+    Candidates are ranked by terminal-net overlap and by whether MOS cell style
+    markers match the component's diode-connected and four-terminal topology.
+    Selected instances contribute their decoded finger counts and cannot be
+    reused by another component.
 
     Args:
         component: SPICE component to match.
