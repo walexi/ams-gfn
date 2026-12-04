@@ -217,7 +217,7 @@ class CircuitHeteroDataConverter:
         components_features, components_features_mask = self._mask_missing_values(
             components_features_input,
             circuit.stage,
-            list(range(5, len(components_features_input[0])))
+            list(range(7, len(components_features_input[0])))
             if components_features_input
             else [],
         )
@@ -227,6 +227,7 @@ class CircuitHeteroDataConverter:
         ]
         net_features_input: FeatureInput = [
             [
+                net.is_port,
                 net.li1,
                 net.met1,
                 net.met2,
@@ -243,7 +244,11 @@ class CircuitHeteroDataConverter:
         ]
 
         net_features, net_features_mask = self._mask_missing_values(
-            net_features_input, circuit.stage
+            net_features_input,
+            circuit.stage,
+            list(range(1, len(net_features_input[0])))
+            if components_features_input
+            else [],
         )
         components_to_nets_edge_index = list(
             map(
