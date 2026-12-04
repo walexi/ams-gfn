@@ -42,6 +42,57 @@ uv run python --version
 The Hydra training entry point is `scripts/train_model.py`. It composes data,
 model, training, and logger configurations, then builds the training pipeline
 and calls the configured trainer.
+The data pipeline is available as a Python API. It reads an OSIRIS parquet
+summary, splits it into train/validation/test tables, builds circuits from the
+referenced SPICE and GDSII files, converts them to PyTorch Geometric
+heterogeneous graphs, and creates PyG dataloaders.
+
+```python
+from ams_gfn.data import OsirisCircuitDataset
+from ams_gfn.data.dataloaders import create_dataloaders
+
+datasets = OsirisCircuitDataset(
+    root="/network/projects/amsgfn",
+    src="$root/osiris",
+    summary_filename="osiris.parquet",
+    components_model_vocab_filename="components_model_vocab.yaml",
+    test_fraction=0.2,
+    validation_fraction=0.1,
+    split_seed=42,
+    validation_seed=43,
+)
+
+dataloaders = create_dataloaders(
+    datasets,
+    batch_size=32,
+    num_workers=2,
+)
+```
+
+The current branch provides the reusable data components; a model-training
+entry point will consume these dataloaders separately.
+
+`components_model_vocab_filename` is required. It identifies a YAML mapping
+from component model names to integer vocabulary indices, resolved relative to
+the configured `src` directory. The resulting component graph store includes
+`model` and `device_type` integer tensors in addition to the continuous `x`
+features. For example:
+
+```yaml
+sky130_fd_pr__nfet_01v8: 0
+sky130_fd_pr__pfet_01v8: 1
+```
+
+Configuration files can be loaded by application code with the safe utility:
+
+```python
+from ams_gfn.utils.yaml import load_yaml
+
+config = load_yaml("configs/data/osiris_dataset.yaml")
+```
+
+The loader accepts only standard YAML values and requires the document root to
+be a mapping. It does not construct arbitrary Python objects.
 
 Select local CSV logging for a debug run:
 
@@ -110,11 +161,15 @@ dataloaders = create_dataloaders(datasets, batch_size=32, num_workers=2)
 
 The pipeline parses SPICE and GDSII inputs, builds typed circuits, converts
 them to PyG `HeteroData`, processes graph samples, and creates data splits:
+### Data pipeline
+
+The implemented pipeline is organized as follows:
 
 1. `parsers/spice.py` parses the source netlist into typed circuit objects.
 2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
 3. `builders/circuit.py` combines the parsed data into an enriched `Circuit`.
-4. `converters/pyg.py` converts components and nets into PyG `HeteroData`.
+4. `converters/pyg.py` converts components and nets into a PyG `HeteroData`
+   graph, including missing-value masks for placement-only data.
 5. `datasets.py` processes graph samples and creates deterministic data splits.
 6. `dataloaders.py` creates shuffled training and sequential validation/test
    loaders.
@@ -130,6 +185,20 @@ corresponding features. Connection edges include pin offsets and
 Application code can load YAML configuration files with
 `ams_gfn.utils.yaml.load_yaml`. It uses `yaml.safe_load` and requires the
 document root to be a mapping.
+The graph contains component and net nodes with the following edge types:
+`connects_to`, `connected_by`, and `near`.
+
+Component nodes also expose categorical `model` and `device_type` tensors,
+encoded as `torch.long`. Model values use the supplied vocabulary and device
+types use the stable `DeviceType` enum values.
+
+The converter keeps a stable feature order for downstream models. Component
+features are `width`, `length`, `nf`, `m`, `log1p(value)`, placement coordinates,
+reflection, bounding-box dimensions, split count, and sine/cosine orientation.
+Net features contain routed-layer areas, via count, routing spans, and log-scaled
+electrical values. Connection edges contain pin offsets and `terminal_id`, while
+proximity edges contain log-scaled centre distance. Missing-value masks use the
+same ordering as their corresponding features when enabled.
 
 ## Testing
 
