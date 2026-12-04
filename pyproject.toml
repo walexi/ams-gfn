@@ -20,6 +20,7 @@ dev = [
     "pytest>=8.0",
     "pytest-cov>=6.0",
     "ruff>=0.8",
+    "types-tqdm>=4.70.0.20261204",
 ]
 
 
