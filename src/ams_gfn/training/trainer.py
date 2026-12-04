@@ -1,0 +1,476 @@
+"""Train, validate, and test models using Lightning Fabric and PyG loaders."""
+
+import os
+from collections.abc import Iterable, Mapping
+from functools import partial
+from typing import Any
+
+import lightning as L
+import torch
+from hydra.utils import instantiate
+from lightning.fabric.loggers.csv_logs import CSVLogger
+from lightning.pytorch.loggers import WandbLogger
+from lightning_utilities import apply_to_collection
+from torch import nn
+from torchmetrics import MetricCollection
+from tqdm import tqdm
+
+from ams_gfn.utils.logging import get_logger, rank_zero_info
+from ams_gfn.utils.wandb import log_wandb_metrics
+
+logger = get_logger(__name__)
+
+
+class Trainer:
+    """Run configured model training, validation, testing, and checkpointing.
+
+    Hyperparameters configure Lightning Fabric, metric construction, optimizer
+    and scheduler instantiation, loop limits, and checkpoint storage. Training,
+    validation, and test metrics are held in separate ``MetricCollection``
+    instances. When a logger is provided, the hyperparameters and metrics are
+    sent to that experiment logger.
+    """
+
+    def __init__(
+        self,
+        hparams: dict,
+        wandb_run: WandbLogger | CSVLogger | None,
+    ) -> None:
+        """Initialize Fabric, metrics, and experiment hyperparameters.
+
+        Args:
+            hparams: Training configuration containing Fabric settings and
+                Hydra configurations for metrics, optimizer, and scheduler.
+            wandb_run: Optional logger used by Fabric and for recording the
+                hyperparameters. Despite the parameter name, this may be a
+                local logger such as ``CSVLogger``.
+        """
+        self.fabric = L.Fabric(
+            accelerator=hparams["accelerator"],
+            strategy=hparams["strategy"],
+            devices=hparams.get("devices", 1),
+            loggers=wandb_run,
+        )
+        self.hparams = hparams
+        if wandb_run is not None:
+            wandb_run.log_hyperparams(hparams)
+        self.global_step = 0
+        self.current_epoch = 0
+        self.should_stop = False
+
+        self._current_train_return: torch.Tensor | Mapping[str, Any] = {}
+        self._current_val_return: torch.Tensor | Mapping[str, Any] | None = {}
+
+        metric_collection = instantiate(hparams["metrics"])
+        # assert metric collecion is instance of torch metrics
+        assert isinstance(metric_collection, MetricCollection), (
+            "metric_collection must be an instance of MetricCollection"
+        )
+
+        self.train_metric = metric_collection.clone(prefix="train_")
+        self.valid_metric = metric_collection.clone(prefix="valid_")
+        self.test_metric = metric_collection.clone(prefix="test_")
+
+        self.loss_fn = nn.MSELoss()
+
+    def _configure_optimizers(self, model_parameters):
+        """Instantiate the optimizer and scheduler from the training config.
+
+        Args:
+            model_parameters: Parameters supplied to the configured optimizer.
+
+        Returns:
+            A mapping with ``optim`` and ``scheduler`` entries.
+        """
+        optimizer = instantiate(self.hparams["optimizer"], params=model_parameters)
+
+        scheduler = instantiate(self.hparams["scheduler"], optimizer)
+
+        return {"optim": optimizer, "scheduler": scheduler}
+
+    def train_step(self, model, batch, batch_idx):
+        """Run one gradient-updating batch and log its loss.
+
+        Args:
+            model: Model that produces predictions from ``batch``.
+            batch: Training batch containing the target ``y``.
+            batch_idx: Batch index within the current epoch.
+
+        Returns:
+            The differentiable loss tensor for this batch.
+        """
+        output = model(batch)
+        loss = self.loss_fn(output, batch.y)
+        self.fabric.backward(loss)
+        self.train_metric.update(output, batch.y)
+        self._current_train_return = apply_to_collection(
+            loss, dtype=torch.Tensor, function=lambda x: x.detach()
+        )
+        # log train loss per step to wandb
+        log_wandb_metrics(
+            self.fabric, {"train/loss": self._current_train_return}, self.global_step
+        )
+
+        return loss
+
+    def val_step(self, model, batch, batch_idx):
+        """Evaluate one batch without updating model parameters.
+
+        Args:
+            model: Model that produces predictions from ``batch``.
+            batch: Validation batch containing the target ``y``.
+            batch_idx: Batch index within the validation epoch.
+
+        Returns:
+            The scalar validation loss.
+        """
+        with torch.no_grad():
+            output = model(batch)
+            loss = self.loss_fn(output, batch.y)
+            self.valid_metric.update(output, batch.y)
+        return loss.item()
+
+    def test_step(self, model, batch, batch_idx):
+        """Run inference for one test batch and update test metrics.
+
+        Args:
+            model: Model that produces predictions from ``batch``.
+            batch: Test batch containing the target ``y``.
+            batch_idx: Batch index within the test loader.
+
+        Returns:
+            The model output for the batch.
+        """
+        with torch.no_grad():
+            output = model(batch)
+            self.test_metric.update(output, batch.y)
+        return output
+
+    def _scheduler_step(self, scheduler):
+        """Advance a scheduler, supplying validation loss when required.
+
+        Args:
+            scheduler: The scheduler instantiated for this training run.
+        """
+        if isinstance(scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
+            scheduler.step(self._current_val_return)
+        else:
+            scheduler.step()
+
+    def train_loop(self, model, optim, train_loader):
+        """Train over the configured portion of one epoch.
+
+        Args:
+            model: Model being optimized.
+            optim: Optimizer and scheduler pair.
+            train_loader: Training batches.
+        """
+
+        limit_train_batches = self.hparams.get("limit_train_batches", len(train_loader))
+        max_steps = self.hparams.get("max_steps", None)
+
+        optimizer, scheduler = optim
+
+        iterable = self.progbar_wrapper(
+            train_loader,
+            total=min(len(train_loader), limit_train_batches),
+            desc=f"Epoch {self.current_epoch}",
+        )
+
+        for batch_idx, batch in enumerate(iterable):
+            # end epoch if stopping training completely or max batches for this epoch reached
+            if self.should_stop or batch_idx >= limit_train_batches:
+                break
+
+            # check if optimizer should step in gradient accumulation
+            should_optim_step = self.global_step % self.hparams["grad_accum_steps"] == 0
+            if should_optim_step:
+                # optimizer step runs train step internally through closure
+                optimizer.step(
+                    partial(
+                        self.train_step, model=model, batch=batch, batch_idx=batch_idx
+                    )
+                )
+
+                optimizer.zero_grad()
+
+            else:
+                # gradient accumulation -> no optimizer step
+                self.train_step(model=model, batch=batch, batch_idx=batch_idx)
+
+            # this guard ensures, we only step the scheduler once per global step
+            if should_optim_step:
+                self._scheduler_step(scheduler)
+
+            # add output values to progress bar
+            self._format_iterable(iterable, self._current_train_return, "train")
+
+            # only increase global step if optimizer stepped
+            self.global_step += int(should_optim_step)
+
+            # stopping criterion on step level
+            if max_steps is not None and self.global_step >= max_steps:
+                self.should_stop = True
+                break
+
+    def val_loop(self, model, val_loader):
+        """The validation loop running a single validation epoch.
+
+        Args:
+            model: the LightningModule to evaluate
+            val_loader: The dataloader yielding the validation batches.
+
+        """
+        model.eval()
+
+        torch.set_grad_enabled(False)
+        limit_val_batches = self.hparams.get("limit_val_batches", len(val_loader))
+
+        iterable = self.progbar_wrapper(
+            val_loader, total=min(len(val_loader), limit_val_batches), desc="Validation"
+        )
+
+        for batch_idx, batch in enumerate(iterable):
+            # end epoch if stopping training completely or max batches for this epoch reached
+            if self.should_stop or batch_idx >= limit_val_batches:
+                break
+
+            out = self.val_step(model, batch, batch_idx)
+            # avoid gradients in stored/accumulated values -> prevents potential OOM
+            out = apply_to_collection(out, torch.Tensor, lambda x: x.detach())
+
+            self._current_val_return = out
+
+            self._format_iterable(iterable, self._current_val_return, "val")
+
+            # log val loss per step to wandb
+            log_wandb_metrics(self.fabric, {"val/loss": self._current_val_return})
+
+        val_metric_epoch = self.valid_metric.compute()
+        self.valid_metric.reset()
+        updated_val_metric = self._format_wandb(val_metric_epoch, "val")
+        log_wandb_metrics(self.fabric, updated_val_metric, self.current_epoch)
+
+        model.train()
+        torch.set_grad_enabled(True)
+
+    def predict(self, model, test_loader, ckpt_path: str | None = None):
+        """Run the test loader and return the concatenated predictions.
+
+        Args:
+            model: Trained model to evaluate.
+            test_loader: Test batches.
+            ckpt_path: Optional checkpoint directory to restore before testing.
+
+        Returns:
+            Predictions stacked across all test batches.
+        """
+        model.eval()
+        state = {"model": model}
+        if ckpt_path is not None and os.path.isdir(ckpt_path):
+            latest_checkpoint_path = self.get_latest_checkpoint(
+                self.hparams["checkpoint_dir"]
+            )
+            if latest_checkpoint_path is not None:
+                self.load(state, latest_checkpoint_path)
+
+        iterable = self.progbar_wrapper(
+            test_loader, total=len(test_loader), desc="Testing"
+        )
+        outputs = []
+
+        for batch_idx, batch in enumerate(iterable):
+            out = self.test_step(model, batch, batch_idx)
+            out = apply_to_collection(out, torch.Tensor, lambda x: x.detach())
+            outputs.append(out)
+
+        predictions = torch.stack(outputs)
+        test_metric = self.test_metric.compute()
+        self.test_metric.reset()
+        log_wandb_metrics(self.fabric, self._format_wandb(test_metric, "test"))
+
+        return predictions
+
+    def fit(self, model: nn.Module, dataloaders: dict, ckpt_path: str | None = None):
+        """Launch Fabric and run the configured training lifecycle.
+
+        Args:
+            model: Model to optimize and evaluate.
+            dataloaders: Mapping with ``train`` and ``validation`` loaders and,
+                when configured, a ``test`` loader.
+            ckpt_path: Optional checkpoint directory from which to resume.
+
+        Returns:
+            Test predictions when the configured test loop runs, otherwise
+            ``None``.
+        """
+
+        self.fabric.launch()
+
+        if self.hparams["test"] and "test" not in dataloaders:
+            logger.warning("Test data is missing, ignoring config: test: True")
+
+        run_test_loop = "test" in dataloaders and self.hparams["test"]
+        max_epochs = self.hparams.get("max_epochs", None)
+
+        optimizer, scheduler = self._configure_optimizers(model.parameters)
+        train_loader, val_loader = self.fabric.setup_dataloaders(
+            dataloaders["train"],
+            dataloaders["validation"],
+            use_distributed_sampler=self.hparams["use_distributed_sampler"],
+        )
+        if run_test_loop:
+            test_loader = self.fabric.setup_dataloaders(dataloaders["test"])
+        model, optimizer = self.fabric.setup(model, optimizer)
+
+        state = {"model": model, "optim": optimizer, "scheduler": scheduler}
+
+        if ckpt_path is not None and os.path.isdir(ckpt_path):
+            latest_checkpoint_path = self.get_latest_checkpoint(
+                self.hparams["checkpoint_dir"]
+            )
+            if latest_checkpoint_path is not None:
+                self.load(state, latest_checkpoint_path)
+                # check if we even need to train here
+                if max_epochs is not None and self.current_epoch >= max_epochs:
+                    self.should_stop = True
+
+        while not self.should_stop:
+            self.train_loop(model, (optimizer, scheduler), train_loader)
+            train_metric_epoch = self.train_metric.compute()
+            self.train_metric.reset()
+            updated_metrics = self._format_wandb(train_metric_epoch, prefix="train")
+            log_wandb_metrics(self.fabric, updated_metrics, self.current_epoch)
+
+            if self.current_epoch % self.hparams["validation_frequency"]:
+                self.val_loop(model, val_loader)
+
+            self._scheduler_step(scheduler)
+
+            self.current_epoch += 1
+
+        # stopping condition on epoch level
+        if max_epochs is not None and self.current_epoch >= max_epochs:
+            self.should_stop = True
+
+        self.save(state)
+        rank_zero_info(logger, "Training/Validation completed")
+
+        if run_test_loop:
+            return self.predict(model, test_loader)
+
+    def _format_wandb(self, metric_dict, prefix):
+        """Prefix metric keys with their training phase for experiment logging.
+
+        Args:
+            metric_dict: Metric names and computed values.
+            prefix: Phase label such as ``train``, ``val``, or ``test``.
+
+        Returns:
+            A new mapping with phase-prefixed metric names.
+        """
+        updated_metric = {
+            f"{prefix}/{metric}": val for metric, val in metric_dict.items()
+        }
+        return updated_metric
+
+    def progbar_wrapper(self, iterable: Iterable, total: int, **kwargs: Any):
+        """Wrap an iterable with tqdm on global rank zero.
+
+        Args:
+            iterable: Iterable to wrap.
+            total: Display length, accounting for any configured batch limit.
+
+        Returns:
+            A progress bar on global rank zero, or the original iterable.
+        """
+        if self.fabric.is_global_zero:
+            return tqdm(iterable, total=total, **kwargs)
+        return iterable
+
+    @staticmethod
+    def _format_iterable(
+        prog_bar,
+        candidates: torch.Tensor | Mapping[str, torch.Tensor | float | int] | None,
+        prefix: str,
+    ):
+        """Adds values as postfix string to progressbar.
+
+        Args:
+            prog_bar: a progressbar (on global rank zero) or an iterable (every other rank).
+            candidates: the values to add as postfix strings to the progressbar.
+            prefix: the prefix to add to each of these values.
+
+        """
+        if isinstance(prog_bar, tqdm) and candidates is not None:
+            postfix_str = ""
+            float_candidates = apply_to_collection(
+                candidates, torch.Tensor, lambda x: x.item()
+            )
+            if isinstance(candidates, torch.Tensor):
+                postfix_str += f" {prefix}_loss: {float_candidates:.3f}"
+            elif isinstance(candidates, Mapping):
+                for k, v in float_candidates.items():
+                    postfix_str += f" {prefix}_{k}: {v:.3f}"
+
+            if postfix_str:
+                prog_bar.set_postfix_str(postfix_str)
+
+    def load(self, state: dict[str, Any] | None, path: str) -> None:
+        """Restore checkpoint contents and the trainer's progress counters.
+
+        Args:
+            state: Mutable mapping of model and optimizer objects to restore.
+            path: Checkpoint file path.
+
+        """
+        if state is None:
+            state = {}
+
+        remainder = self.fabric.load(path, state)
+        self.global_step = remainder.pop("global_step")
+        self.current_epoch = remainder.pop("current_epoch")
+
+        if remainder:
+            raise RuntimeError(f"Unused Checkpoint Values: {remainder}")
+
+    def save(self, state: dict[str, Any] | None) -> None:
+        """Save model state and progress counters under the checkpoint directory.
+
+        Args:
+            state: Mutable mapping of model and optimizer objects to save.
+
+        """
+        if state is None:
+            state = {}
+
+        state.update(global_step=self.global_step, current_epoch=self.current_epoch)
+
+        self.fabric.save(
+            os.path.join(
+                self.hparams["checkpoint_dir"],
+                f"epoch-{self.current_epoch:04d}.ckpt",
+            ),
+            state,
+        )
+
+    @staticmethod
+    def get_latest_checkpoint(checkpoint_dir: str) -> str | None:
+        """Return the lexicographically latest file in a checkpoint directory.
+
+        Args:
+            checkpoint_dir: Directory to search for checkpoint files.
+
+        Returns:
+            The latest checkpoint path, or ``None`` when the directory is absent
+            or empty.
+        """
+        if not os.path.isdir(checkpoint_dir):
+            return None
+
+        items = sorted(os.listdir(checkpoint_dir))
+
+        if not items:
+            return None
+
+        return os.path.join(checkpoint_dir, items[-1])
