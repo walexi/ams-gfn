@@ -67,9 +67,10 @@ as node types and uses `connects_to`, `connected_by`, and `near` relationships.
 `data.datasets.OsirisCircuitDataset` reads an OSIRIS parquet summary and creates
 train, validation, and test `CircuitGraphDataset` instances. Splits use separate
 random seeds and can be filtered by circuit family. The resulting datasets are
-passed to `data.dataloaders.create_dataloaders`, which shuffles only the training 
-loader. Dataset initialization requires a component-model vocabulary YAML file;
-its path is resolved relative to the configured OSIRIS source directory.
+passed to `data.dataloaders.create_dataloaders`, which shuffles only the
+training loader. Dataset initialization requires a component-model vocabulary
+YAML file; its path is resolved relative to the configured OSIRIS source
+directory.
 
 ### PyG feature contract
 
