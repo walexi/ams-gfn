@@ -1,7 +1,7 @@
 """Convert project circuit data into PyTorch Geometric representations."""
 
 from logging import Logger
-from math import cos, hypot, log1p, sin
+from math import cos, hypot, log1p, radians, sin
 from typing import Sequence, TypeAlias, cast
 
 import torch
@@ -204,8 +204,12 @@ class CircuitHeteroDataConverter:
                 c.bw,
                 c.bh,
                 c.split_count,
-                sin(c.orientation.angle) if c.orientation is not None else None,
-                cos(c.orientation.angle) if c.orientation is not None else None,
+                sin(radians(c.orientation.angle))
+                if c.orientation is not None
+                else None,
+                cos(radians(c.orientation.angle))
+                if c.orientation is not None
+                else None,
             ]
             for c in circuit.components
         ]
