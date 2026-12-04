@@ -110,6 +110,49 @@ dataloaders = create_dataloaders(datasets, batch_size=32, num_workers=2)
 
 The pipeline parses SPICE and GDSII inputs, builds typed circuits, converts
 them to PyG `HeteroData`, processes graph samples, and creates data splits:
+The current branch provides the reusable data components; a model-training
+entry point will consume these dataloaders separately.
+
+`components_model_vocab_filename` is required. It identifies a YAML mapping
+from component model names to integer vocabulary indices, resolved relative to
+the configured `src` directory. The resulting component graph store includes
+`model` and `device_type` integer tensors in addition to the continuous `x`
+features. For example:
+
+```yaml
+sky130_fd_pr__nfet_01v8: 0
+sky130_fd_pr__pfet_01v8: 1
+```
+
+The OSIRIS summary parquet uses `circuit_family` for stratified splitting.
+Each graph row must also include `netlist_member`, `layout_member`, and
+`pex_score`. The file-member columns locate the SPICE netlist and GDSII layout.
+`pex_score` is a matrix whose third column (index 2) supplies the graph-level
+`y` target: RMSE in volts for the low, mid, and high frequency bands. The graph
+dataset raises a `ValueError` if any of its three required columns are absent.
+
+Configuration files can be loaded by application code with the safe utility:
+
+```python
+from ams_gfn.utils.yaml import load_yaml
+
+config = load_yaml("configs/data/osiris_dataset.yaml")
+```
+
+The loader accepts only standard YAML values and requires the document root to
+be a mapping. It does not construct arbitrary Python objects.
+
+Hydra configuration files are stored in `configs/`. Add experiment-specific
+values to `configs/config.yaml` and pass overrides to a Hydra entry point with
+the usual `key=value` syntax. For example:
+
+```bash
+uv run python path/to/your_script.py learning_rate=0.001
+```
+
+### Data pipeline
+
+The implemented pipeline is organized as follows:
 
 1. `parsers/spice.py` parses the source netlist into typed circuit objects.
 2. `parsers/gdsii.py` extracts placement, routing, and layout geometry.
