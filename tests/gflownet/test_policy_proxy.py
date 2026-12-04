@@ -49,7 +49,7 @@ def test_backward_policy_falls_back_to_uniform(make_env):
 
 
 def test_hpwl_proxy(make_env):
-    """HPWL energy is in [0, 1) when complete; each unplaced device adds 1."""
+    """HPWL energy is in [0, 1) when complete; each unplaced component adds 1."""
     env = make_env(height=12, width=12)
     proxy = HPWLProxy(
         device="cpu",
@@ -63,6 +63,6 @@ def test_hpwl_proxy(make_env):
     empty = env.source
     energy = proxy(env.states2proxy([complete, empty]))
     assert 0 <= energy[0] < 1  # normalised HPWL
-    assert energy[1] == pytest.approx(8.0)  # 8 unplaced devices x penalty 1.0
+    assert energy[1] == pytest.approx(8.0)  # 8 unplaced components x penalty 1.0
     rewards = proxy.rewards(env.states2proxy([complete, empty]))
     assert rewards[0] > rewards[1]

@@ -6,19 +6,19 @@ back to the library's ``Policy``, so the backward policy can stay uniform.
 
 Structure (issue #5): a shared ``StateEncoder`` and three policy models,
 
-- ``DeviceModel``:      P(d | s); learned, or uniform (a random sampler)
+- ``ComponentModel``:      P(d | s); learned, or uniform (a random sampler)
 - ``SpatialModel``:     P(x, y | d, s), an H x W logit map over the grid
 - ``OrientationModel``: P(o | x, y, d, s)
 
 plus an EOS logit. One forward pass returns logits over the library's flat
-action space ``[devices | positions | (device, orientation) | EOS]``; the library
+action space ``[components | positions | (component, orientation) | EOS]``; the library
 masks out everything but the current sub-step's actions.
 
-The encoder sees the updated circuit graph (device nodes with placed / position /
+The encoder sees the updated circuit graph (component nodes with placed / position /
 orientation features, message passing along nets) and, through a ConvNet, the
-occupancy grid and the map of the chosen device's placed net partners.
+occupancy grid and the map of the chosen component's placed net partners.
 
-TODO: replace ``DeviceGraphEncoder`` with the GraphState encoder of issue #4.
+TODO: replace ``ComponentGraphEncoder`` with the GraphState encoder of issue #4.
 """
 
 from typing import Any
@@ -34,14 +34,14 @@ def _mlp(i: int, h: int, o: int) -> nn.Sequential:
     return nn.Sequential(nn.Linear(i, h), nn.ReLU(), nn.Linear(h, o))
 
 
-def device_adjacency(env: PlacementEnv) -> Tensor:
-    """Row-normalised device-device connectivity (clique model over nets)."""
+def component_adjacency(env: PlacementEnv) -> Tensor:
+    """Row-normalised component-component connectivity (clique model over nets)."""
     adj = torch.as_tensor(env.connectivity, dtype=torch.float32)
     return adj / adj.sum(-1, keepdim=True).clamp(min=1e-12)
 
 
-class DeviceGraphEncoder(nn.Module):
-    """Residual message passing over the device-device connectivity."""
+class ComponentGraphEncoder(nn.Module):
+    """Residual message passing over the component-component connectivity."""
 
     def __init__(self, in_dim: int, hidden: int, n_layers: int, adjacency: Tensor):
         """``adjacency``: (N, N) connectivity matrix used to pass messages."""
@@ -53,7 +53,7 @@ class DeviceGraphEncoder(nn.Module):
         )
 
     def forward(self, nodes: Tensor) -> Tensor:
-        """Return one embedding per device, shape (B, N, hidden)."""
+        """Return one embedding per component, shape (B, N, hidden)."""
         h = self.inp(nodes)
         for layer in self.layers:
             h = h + layer(torch.cat([h, self.adj @ h], dim=-1))
@@ -71,8 +71,8 @@ class StateEncoder(nn.Module):
         self.H, self.W, self.N, self.F = env.policy_layout
         self.n_grid = env.n_grid_channels
         c = conv_channels
-        self.graph = DeviceGraphEncoder(
-            self.F, hidden, n_graph_layers, device_adjacency(env)
+        self.graph = ComponentGraphEncoder(
+            self.F, hidden, n_graph_layers, component_adjacency(env)
         )
         self.conv = nn.Sequential(
             nn.Conv2d(self.n_grid, c, 3, padding=1),
@@ -87,7 +87,7 @@ class StateEncoder(nn.Module):
 
         Returns ``h`` (B, N, hidden) node embeddings, ``fmap`` (B, C, H, W) grid
         features, ``z`` (B, hidden) state embedding, ``h_selected`` (B, hidden)
-        embedding of the chosen device (zeros if none) and ``pos`` (B, 2), the
+        embedding of the chosen component (zeros if none) and ``pos`` (B, 2), the
         chosen position normalised to [0, 1].
         """
         B, H, W, N, F = x.shape[0], self.H, self.W, self.N, self.F
@@ -108,19 +108,19 @@ class StateEncoder(nn.Module):
         }
 
 
-class DeviceModel(nn.Module):
-    """P(d | s): one logit per device; ``uniform`` makes it a random sampler."""
+class ComponentModel(nn.Module):
+    """P(d | s): one logit per component; ``uniform`` makes it a random sampler."""
 
     def __init__(self, hidden: int, mode: str = "learned") -> None:
         """``mode``: ``learned`` (MLP head) or ``uniform`` (all logits 0)."""
         super().__init__()
         if mode not in ("learned", "uniform"):
-            raise ValueError(f"Unknown device_model {mode!r}.")
+            raise ValueError(f"Unknown component_model {mode!r}.")
         self.mode = mode
         self.head = _mlp(2 * hidden, hidden, 1) if mode == "learned" else None
 
     def forward(self, h: Tensor, z: Tensor) -> Tensor:
-        """Return one logit per device, shape (B, N)."""
+        """Return one logit per component, shape (B, N)."""
         if self.head is None:
             return torch.zeros(h.shape[:2], dtype=h.dtype, device=h.device)
         z_nodes = z[:, None].expand(-1, h.shape[1], -1)
@@ -128,7 +128,7 @@ class DeviceModel(nn.Module):
 
 
 class SpatialModel(nn.Module):
-    """P(x, y | d, s): an H x W logit map, conditioned on the chosen device."""
+    """P(x, y | d, s): an H x W logit map, conditioned on the chosen component."""
 
     def __init__(self, hidden: int, conv_channels: int) -> None:
         """Build the conv head that scores every grid cell."""
@@ -146,7 +146,7 @@ class SpatialModel(nn.Module):
 
 
 class OrientationModel(nn.Module):
-    """P(o | x, y, d, s): orientation logits given the device and its position."""
+    """P(o | x, y, d, s): orientation logits given the component and its position."""
 
     def __init__(self, hidden: int, n_orientations: int) -> None:
         """Build the MLP head that scores each orientation."""
@@ -154,7 +154,7 @@ class OrientationModel(nn.Module):
         self.head = _mlp(2 * hidden + 2, hidden, n_orientations)
 
     def forward(self, h: Tensor, z: Tensor, pos: Tensor) -> Tensor:
-        """Returns logits of shape (B, N, No): one row per candidate device."""
+        """Returns logits of shape (B, N, No): one row per candidate component."""
         n = h.shape[1]
         z_nodes = z[:, None].expand(-1, n, -1)
         return self.head(torch.cat([z_nodes, h, pos[:, None].expand(-1, n, -1)], -1))
@@ -169,27 +169,27 @@ class PlacementNet(nn.Module):
         hidden: int = 64,
         conv_channels: int = 16,
         n_graph_layers: int = 2,
-        device_model: str = "learned",
+        component_model: str = "learned",
     ) -> None:
         """Build the encoder and the three models."""
         super().__init__()
         self.encoder = StateEncoder(env, hidden, conv_channels, n_graph_layers)
-        self.device_model = DeviceModel(hidden, device_model)
+        self.component_model = ComponentModel(hidden, component_model)
         self.spatial_model = SpatialModel(hidden, conv_channels)
         self.orientation_model = OrientationModel(hidden, env.n_orientations)
         self.eos_head = nn.Linear(hidden, 1)
 
     def forward(self, x: Tensor) -> Tensor:
-        """Return logits in action-space order: devices, cells, orientations, EOS."""
+        """Return logits in action-space order: components, cells, orientations, EOS."""
         e = self.encoder(x)
-        device_logits = self.device_model(e["h"], e["z"])
+        component_logits = self.component_model(e["h"], e["z"])
         position_logits = self.spatial_model(e["fmap"], e["z"], e["h_selected"])
         orientation_logits = self.orientation_model(e["h"], e["z"], e["pos"])
         return torch.cat(
             [
-                device_logits,
+                component_logits,
                 position_logits.flatten(1),  # row-major (y, x), as in the env
-                orientation_logits.flatten(1),  # (device, orientation)
+                orientation_logits.flatten(1),  # (component, orientation)
                 self.eos_head(e["z"]),
             ],
             dim=1,
@@ -217,7 +217,7 @@ class PlacementPolicy(Policy):
         config = config or {}
         self.conv_channels = int(config.get("conv_channels", 16))
         self.n_graph_layers = int(config.get("n_graph_layers", 2))
-        self.device_model = str(config.get("device_model", "learned"))
+        self.component_model = str(config.get("component_model", "learned"))
 
     def instantiate(self) -> None:
         """Build ``PlacementNet`` for ``type: placement``, else defer to the library."""
@@ -229,6 +229,6 @@ class PlacementPolicy(Policy):
             hidden=self.n_hid or 64,
             conv_channels=self.conv_channels,
             n_graph_layers=self.n_graph_layers,
-            device_model=self.device_model,
+            component_model=self.component_model,
         ).to(device=self.device, dtype=self.float)
         self.is_model = True

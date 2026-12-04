@@ -1,32 +1,32 @@
-"""Sequential AMS device placement as a ``gflownet`` environment.
+"""Sequential AMS component placement as a ``gflownet`` environment.
 
 Like the library's Tetris env (also a sequential placement of pieces on a grid),
 this subclasses ``GFlowNetEnv`` directly.
 
 State (a flat list of ints):
 
-    [stage, device, x, y, x_0, y_0, o_0, ..., x_{N-1}, y_{N-1}, o_{N-1}]
+    [stage, component, x, y, x_0, y_0, o_0, ..., x_{N-1}, y_{N-1}, o_{N-1}]
 
 - ``stage``: which sub-action comes next (see ``Stage``).
-- ``device`` / ``x, y``: the device and position chosen in the current
+- ``component`` / ``x, y``: the component and position chosen in the current
   macro-step, ``-1`` when not chosen yet.
-- ``x_i, y_i, o_i``: ``U``, the committed placement of device ``i``, ``-1`` if
-  unplaced.
+- ``x_i, y_i, o_i``: ``U``, the committed placement of component ``i``, ``-1``
+  if unplaced. ``o_i`` is an index into ``env.orientations``.
 
 ``S_t = [O, D, G]`` are features derived from ``U`` in ``states2policy``: the
-occupancy grid ``O``, the placed-device mask ``D``, and per-device node features
-that the policy's graph encoder turns into ``G``.
+occupancy grid ``O``, the placed-component mask ``D``, and per-component node
+features that the policy's graph encoder turns into ``G``.
 
 Actions (tuples of 3 ints, one flat action space, TSDD Table 1):
 
-- ``(0, d, 0)``: choose device ``d``.                    DEVICE -> POSITION
-- ``(1, x, y)``: put the chosen device's corner at ``(x, y)``. POSITION -> ORIENTATION
-- ``(2, d, o)``: commit device ``d`` with orientation ``o``. ORIENTATION -> DEVICE
-- ``(-1, -1, -1)``: EOS, valid once every device is placed or at a dead end.
+- ``(0, c, 0)``: choose component ``c``.               COMPONENT -> POSITION
+- ``(1, x, y)``: put its top-left corner at ``(x, y)``. POSITION -> ORIENTATION
+- ``(2, c, o)``: commit ``c`` with orientation ``o``.  ORIENTATION -> COMPONENT
+- ``(-1, -1, -1)``: EOS, valid once every component is placed or at a dead end.
 
-The device is repeated in orientation actions so that, with a learned order, the
-parents of a committed state (one per placed device) are reached by distinct
-backward actions, as the library requires.
+The component is repeated in orientation actions so that, with a learned order,
+the parents of a committed state (one per placed component) are reached by
+distinct backward actions, as the library requires.
 """
 
 from collections.abc import Sequence
@@ -38,137 +38,160 @@ import torch
 from gflownet.envs.base import GFlowNetEnv
 from gflownet.utils.common import tfloat
 
+from ams_gfn.data.enum import OrientationType
 from ams_gfn.gflownet.geometry import fit_mask, occupancy_grid
 from ams_gfn.gflownet.spec import CircuitSpec, Placement
 
 State = list[int]
 Action = tuple[int, int, int]
 
-# Positions in the state list: state[_STAGE] is the stage, state[_DEVICE] the
-# chosen device, state[_X] / state[_Y] the chosen cell. The placements start at
-# _OFFSET: device d is at state[_OFFSET + 3*d : _OFFSET + 3*d + 3] = [x, y, o].
-_STAGE, _DEVICE, _X, _Y, _OFFSET = 0, 1, 2, 3, 4
+# Positions in the state list: state[_STAGE] is the stage, state[_COMPONENT] the
+# chosen component, state[_X] / state[_Y] the chosen cell. The placements start
+# at _OFFSET: component c is at state[_OFFSET + 3*c : _OFFSET + 3*c + 3].
+_STAGE, _COMPONENT, _X, _Y, _OFFSET = 0, 1, 2, 3, 4
+
+# ALIGN's N, FN, FS, S: the only orientations the OSIRIS router uses (checked on
+# 60 OSIRIS layouts, all 5 families). None is a 90-degree rotation, so the
+# footprint never changes.
+DEFAULT_ORIENTATIONS = (
+    OrientationType.R0,
+    OrientationType.MY,
+    OrientationType.MX,
+    OrientationType.R180,
+)
+
+
+def as_orientation(value: OrientationType | str | int) -> OrientationType:
+    """Read an orientation given as ``OrientationType``, name (``"MY"``) or int."""
+    if isinstance(value, OrientationType):
+        return value
+    if isinstance(value, str):
+        return OrientationType[value.upper()]
+    return OrientationType(int(value))
 
 
 class Stage(IntEnum):
     """Which sub-action the state is waiting for."""
 
-    DEVICE = 0
+    COMPONENT = 0
     POSITION = 1
     ORIENTATION = 2
 
 
 class PlacementEnv(GFlowNetEnv):
-    """Place each device of a circuit on an ``H x W`` grid.
+    """Place each component of a circuit on an ``H x W`` grid.
 
     Args:
-        devices: Devices to place, as ``DeviceSpec`` or mappings with ``name``,
-            ``width`` and ``height`` in grid cells.
-        nets: Each net as the device indices it connects.
-        net_names: Optional name per net (same order as ``nets``).
+        components: Components to place, as ``ComponentSpec`` or mappings with
+            ``name``, ``width`` and ``height`` in grid cells.
+        nets: Nets, as ``NetSpec``, mappings ``{name, components}`` or plain
+            lists of component indices (then named ``net0``, ``net1``, ...).
         circuit_name: Name of the circuit.
         height: Number of grid rows (H).
         width: Number of grid columns (W).
         cell_um: Physical size of one cell in micrometres.
             TODO: agree on a value.
-        spacing: Minimum spacing between devices in cells (delta_DRC).
-        orientation_swaps: One entry per orientation; ``True`` swaps the
-            footprint's width and height. The default reads orientations 0..3 as
-            N, FN, FS, S, the convention of ALIGN, which the OSIRIS router uses
-            (no 90-degree rotations, so the footprint never changes). Use
-            (False, True, False, True) for R0, R90, R180, R270.
-            Checked on 60 OSIRIS layouts (all 5 families): tiles only use
-            N, S, FS, FN.
-        fixed_order: Place devices in a fixed order (one parent per state,
+        spacing: Minimum spacing between components in cells (delta_DRC).
+        orientations: The orientations the policy can choose from, as
+            ``OrientationType`` (from ``ams_gfn.data.enum``), names or ints.
+            Orientation action ``o`` means ``orientations[o]``. 90 and 270
+            degree rotations swap the footprint's width and height. Default:
+            R0, MY, MX, R180 (ALIGN's N, FN, FS, S), the ones OSIRIS uses.
+        fixed_order: Place components in a fixed order (one parent per state,
             P_B = 1). If false the policy chooses the order, and the backward
-            policy spreads over the t placed devices.
+            policy spreads over the t placed components.
         order: The fixed order. ``"connectivity"`` (default) starts from the
-            most-connected device, then repeatedly takes the unplaced device
-            most strongly connected to those already placed, so each device is
-            placed after its net partners. This heuristic lets the policy put
-            a device next to the devices it connects to, instead of placing
-            them all and connecting them afterwards. ``"given"`` uses the
-            device order.
+            most-connected component, then repeatedly takes the unplaced
+            component most strongly connected to those already placed, so each
+            component is placed after its net partners. This heuristic lets the
+            policy put a component next to the components it connects to,
+            instead of placing them all and connecting them afterwards.
+            ``"given"`` uses the component order.
         **kwargs: Passed to ``GFlowNetEnv`` (device, float_precision, ...).
     """
 
     def __init__(
         self,
-        devices: Sequence[Any],
-        nets: Sequence[Sequence[int]] = (),
-        net_names: Sequence[str] = (),
+        components: Sequence[Any],
+        nets: Sequence[Any] = (),
         circuit_name: str = "circuit",
         height: int = 100,
         width: int = 100,
         cell_um: float = 0.1,
         spacing: int = 0,
-        orientation_swaps: Sequence[bool] = (False, False, False, False),
+        orientations: Sequence[OrientationType | str | int] = DEFAULT_ORIENTATIONS,
         fixed_order: bool = True,
         order: str = "connectivity",
         **kwargs: Any,
     ) -> None:
         """Build the env; the arguments are described in the class docstring."""
-        self.circuit = CircuitSpec.build(circuit_name, devices, nets, net_names)
+        self.circuit = CircuitSpec.build(circuit_name, components, nets)
         self.height = int(height)
         self.width = int(width)
         self.cell_um = float(cell_um)
         self.spacing = int(spacing)
-        self.orientation_swaps = tuple(bool(s) for s in orientation_swaps)
+        self.orientations = tuple(as_orientation(o) for o in orientations)
+        if not self.orientations:
+            raise ValueError("Need at least one orientation.")
         self.fixed_order = bool(fixed_order)
         if order not in ("connectivity", "given"):
             raise ValueError(f"Unknown order {order!r}.")
         self.order_mode = order
-        # Clique-model connectivity: a net of k devices adds 1/(k-1) to each pair.
-        # Used for the placement order and for the policy's partner map.
+        # Clique-model connectivity: a net of k components adds 1/(k-1) to each
+        # pair. Used for the placement order and for the policy's partner map.
         self.connectivity = self._connectivity_matrix()
         self.order = self._placement_order()
-        # Device -> its position in the order (used to find the last placed one).
-        self._rank = {d: r for r, d in enumerate(self.order)}
+        # Component -> its position in the order (to find the last placed one).
+        self._rank = {c: r for r, c in enumerate(self.order)}
 
-        n, n_o = self.n_devices, self.n_orientations
-        # Empty board: waiting for a device, nothing chosen, nothing placed.
-        self.source: State = [int(Stage.DEVICE), -1, -1, -1] + [-1] * (3 * n)
+        n, n_o = self.n_components, self.n_orientations
+        # Empty board: waiting for a component, nothing chosen, nothing placed.
+        self.source: State = [int(Stage.COMPONENT), -1, -1, -1] + [-1] * (3 * n)
         self.eos: Action = (-1, -1, -1)
         # Offsets of each action group in the flat action space, which is laid
-        # out as [N device actions | H*W position actions | N*No orientation
+        # out as [N component actions | H*W position actions | N*No orientation
         # actions | EOS] (see get_action_space).
         self._pos_offset = n
         self._ori_offset = n + self.height * self.width
         self._eos_index = self._ori_offset + n * n_o
-        # Node features per device: w, h, placed, x, y, orientation one-hot, selected.
+        # Node features per component: w, h, placed, x, y, orientation one-hot,
+        # selected.
         self.n_node_features = 6 + n_o
         # Grid channels for the policy: occupancy, and net partners of the chosen
-        # device (see states2policy).
+        # component (see states2policy).
         self.n_grid_channels = 2
         super().__init__(**kwargs)
 
     @property
-    def n_devices(self) -> int:
-        """Number of devices to place (N)."""
-        return self.circuit.n_devices
+    def n_components(self) -> int:
+        """Number of components to place (N)."""
+        return self.circuit.n_components
 
     @property
     def n_orientations(self) -> int:
-        """Number of orientations per device (No)."""
-        return len(self.orientation_swaps)
+        """Number of orientations per component (No)."""
+        return len(self.orientations)
 
-    def footprint(self, device: int, orientation: int) -> tuple[int, int]:
-        """``(width, height)`` of a device in cells, after orientation."""
-        spec = self.circuit.devices[device]
-        if self.orientation_swaps[orientation]:
+    def footprint(self, component: int, orientation: int) -> tuple[int, int]:
+        """``(width, height)`` of a component in cells, after orientation.
+
+        ``orientation`` is an index into ``self.orientations``.
+        """
+        spec = self.circuit.components[component]
+        if self.orientations[orientation].angle in (90, 270):
             return spec.height, spec.width
         return spec.width, spec.height
 
     def _connectivity_matrix(self) -> np.ndarray:
-        n = self.n_devices
-        # w[i, j] = how strongly devices i and j are connected (0 = no shared net).
+        n = self.n_components
+        # w[i, j] = how strongly components i and j are connected (0 = no net).
         w = np.zeros((n, n), dtype=np.float64)
         for net in self.circuit.nets:
-            members = sorted(set(net))
-            # A net with one device connects nothing.
+            members = sorted(set(net.components))
+            # A net with one component connects nothing.
             if len(members) < 2:
                 continue
-            # Big nets (e.g. a bias line to many devices) count less per pair.
+            # Big nets (e.g. a bias line to many components) count less per pair.
             weight = 1.0 / (len(members) - 1)
             for i in members:
                 for j in members:
@@ -177,23 +200,24 @@ class PlacementEnv(GFlowNetEnv):
         return w
 
     def _placement_order(self) -> list[int]:
-        n = self.n_devices
+        n = self.n_components
         if self.order_mode == "given" or n == 0:
             return list(range(n))
-        # Total connection strength of each device to all the others.
+        # Total connection strength of each component to all the others.
         degree = self.connectivity.sum(1)
-        area = [d.width * d.height for d in self.circuit.devices]
+        area = [d.width * d.height for d in self.circuit.components]
 
         def key(d: int, links: float) -> tuple[float, float, int, int]:
-            # Ties: more total connectivity, then larger device, then lower index.
+            # Ties: more total connectivity, then larger component, then lower
+            # index.
             return (links, float(degree[d]), area[d], -d)
 
         order: list[int] = []
         remaining = set(range(n))
         while remaining:
-            # Next device: the one most connected to the devices already in the
+            # Next component: the one most connected to the components already in the
             # order. For the first pick nothing is placed, so links are 0 for
-            # all and the most-connected device overall wins.
+            # all and the most-connected component overall wins.
             best = max(
                 remaining,
                 key=lambda d: key(d, float(self.connectivity[d, order].sum())),
@@ -203,8 +227,8 @@ class PlacementEnv(GFlowNetEnv):
         return order
 
     def get_action_space(self) -> list[Action]:
-        """All actions: devices, then grid cells, then orientations, then EOS."""
-        n, n_o = self.n_devices, self.n_orientations
+        """All actions: components, then grid cells, then orientations, then EOS."""
+        n, n_o = self.n_components, self.n_orientations
         actions: list[Action] = [(0, d, 0) for d in range(n)]
         actions += [(1, x, y) for y in range(self.height) for x in range(self.width)]
         actions += [(2, d, o) for d in range(n) for o in range(n_o)]
@@ -212,8 +236,8 @@ class PlacementEnv(GFlowNetEnv):
         return actions
 
     def _get_max_trajectory_length(self) -> int:
-        # 3 sub-steps per device, plus EOS.
-        return 3 * self.n_devices + 1
+        # 3 sub-steps per component, plus EOS.
+        return 3 * self.n_components + 1
 
     def copy_state(self, state: State) -> State:
         """Cheap copy of a flat int-list state (overrides the generic deepcopy).
@@ -224,7 +248,7 @@ class PlacementEnv(GFlowNetEnv):
         return list(state)
 
     def placements(self, state: State | None = None) -> list[Placement | None]:
-        """``U``: the committed placement of every device, ``None`` if unplaced."""
+        """``U``: the committed placement of every component, ``None`` if unplaced."""
         return self.decode_placements(self._get_state(state)[_OFFSET:])
 
     def decode_placements(self, u: Sequence[float]) -> list[Placement | None]:
@@ -233,19 +257,19 @@ class PlacementEnv(GFlowNetEnv):
         Accepts the tail of a state or a flattened ``states2proxy`` row.
         """
         out: list[Placement | None] = []
-        for d in range(self.n_devices):
+        for d in range(self.n_components):
             x, y, o = (int(v) for v in u[3 * d : 3 * d + 3])
             out.append(None if x < 0 else Placement(x, y, o))
         return out
 
     def placed_mask(self, state: State | None = None) -> np.ndarray:
-        """``D``: boolean vector, True for placed devices."""
+        """``D``: boolean vector, True for placed components."""
         return np.array([p is not None for p in self.placements(state)], dtype=bool)
 
     def is_complete(self, state: State | None = None) -> bool:
-        """All devices placed and no macro-step in progress."""
+        """All components placed and no macro-step in progress."""
         state = self._get_state(state)
-        return state[_STAGE] == Stage.DEVICE and bool(self.placed_mask(state).all())
+        return state[_STAGE] == Stage.COMPONENT and bool(self.placed_mask(state).all())
 
     def occupancy(self, state: State | None = None) -> np.ndarray:
         """``O``: boolean (H, W) occupancy grid of the committed placements."""
@@ -256,19 +280,19 @@ class PlacementEnv(GFlowNetEnv):
         ]
         return occupancy_grid(self.height, self.width, rects)
 
-    def _fit_masks(self, occupancy: np.ndarray, device: int) -> np.ndarray:
+    def _fit_masks(self, occupancy: np.ndarray, component: int) -> np.ndarray:
         """Boolean (No, H, W): legal top-left cells per orientation."""
         return np.stack(
             [
-                fit_mask(occupancy, *self.footprint(device, o), self.spacing)
+                fit_mask(occupancy, *self.footprint(component, o), self.spacing)
                 for o in range(self.n_orientations)
             ]
         )
 
-    def _selectable_devices(self, state: State) -> list[int]:
+    def _selectable_components(self, state: State) -> list[int]:
         placements = self.placements(state)
         if self.fixed_order:
-            # Only the first unplaced device in the order can be chosen.
+            # Only the first unplaced component in the order can be chosen.
             nxt = next((d for d in self.order if placements[d] is None), None)
             return [] if nxt is None else [nxt]
         return [d for d, p in enumerate(placements) if p is None]
@@ -286,28 +310,28 @@ class PlacementEnv(GFlowNetEnv):
 
         occ = self.occupancy(state)
         stage = state[_STAGE]
-        if stage == Stage.DEVICE:
+        if stage == Stage.COMPONENT:
             # Everything placed: the only valid action is EOS.
             if self.is_complete(state):
                 mask[self._eos_index] = False
                 return mask.tolist()
-            # A device can be chosen only if it fits somewhere, in any orientation.
-            for d in self._selectable_devices(state):
+            # A component can be chosen only if it fits somewhere, in any orientation.
+            for d in self._selectable_components(state):
                 mask[d] = not self._fit_masks(occ, d).any()
-            if mask[: self.n_devices].all():
-                # Dead end: no remaining device fits. Allow EOS so the trajectory
+            if mask[: self.n_components].all():
+                # Dead end: no remaining component fits. Allow EOS so the trajectory
                 # terminates; the proxy scores incomplete placements poorly.
                 mask[self._eos_index] = False
         elif stage == Stage.POSITION:
-            # A cell is valid if the chosen device fits there in at least one
+            # A cell is valid if the chosen component fits there in at least one
             # orientation. reshape(-1) flattens (H, W) row by row, the same order
             # as the position actions.
-            fits = self._fit_masks(occ, state[_DEVICE]).any(axis=0)
+            fits = self._fit_masks(occ, state[_COMPONENT]).any(axis=0)
             mask[self._pos_offset : self._ori_offset] = ~fits.reshape(-1)
         else:
             # Orientation stage: only the orientations that fit at the chosen
-            # cell, and only in the chosen device's block of actions.
-            d, x, y = state[_DEVICE], state[_X], state[_Y]
+            # cell, and only in the chosen component's block of actions.
+            d, x, y = state[_COMPONENT], state[_X], state[_Y]
             ok = self._fit_masks(occ, d)[:, y, x]
             start = self._ori_offset + d * self.n_orientations
             mask[start : start + self.n_orientations] = ~ok
@@ -322,7 +346,7 @@ class PlacementEnv(GFlowNetEnv):
         """Return the states one step before ``state``, and the actions from each.
 
         Each parent undoes the last sub-step. A committed state has one parent
-        per device that could have been placed last (only one with a fixed
+        per component that could have been placed last (only one with a fixed
         order).
         """
         state = self._get_state(state)
@@ -332,19 +356,19 @@ class PlacementEnv(GFlowNetEnv):
             return [state], [self.eos]
 
         stage = state[_STAGE]
-        # Waiting for a position: undo "choose device" (forget the device).
+        # Waiting for a position: undo "choose component" (forget the component).
         if stage == Stage.POSITION:
             parent = list(state)
-            parent[_STAGE], parent[_DEVICE] = int(Stage.DEVICE), -1
-            return [parent], [(0, state[_DEVICE], 0)]
+            parent[_STAGE], parent[_COMPONENT] = int(Stage.COMPONENT), -1
+            return [parent], [(0, state[_COMPONENT], 0)]
         # Waiting for an orientation: undo "choose position" (forget x, y).
         if stage == Stage.ORIENTATION:
             parent = list(state)
             parent[_STAGE], parent[_X], parent[_Y] = int(Stage.POSITION), -1, -1
             return [parent], [(1, state[_X], state[_Y])]
 
-        # Committed state: un-place one device. With a fixed order only the last
-        # placed device can be removed; otherwise any placed device can.
+        # Committed state: un-place one component. With a fixed order only the last
+        # placed component can be removed; otherwise any placed component can.
         placed = [d for d, p in enumerate(self.placements(state)) if p is not None]
         if self.fixed_order and placed:
             placed = [max(placed, key=self._rank.__getitem__)]
@@ -355,7 +379,7 @@ class PlacementEnv(GFlowNetEnv):
             x, y, o = state[_OFFSET + 3 * d : _OFFSET + 3 * d + 3]
             parent = list(state)
             parent[_OFFSET + 3 * d : _OFFSET + 3 * d + 3] = [-1, -1, -1]
-            parent[_STAGE], parent[_DEVICE] = int(Stage.ORIENTATION), d
+            parent[_STAGE], parent[_COMPONENT] = int(Stage.ORIENTATION), d
             parent[_X], parent[_Y] = x, y
             parents.append(parent)
             actions.append((2, d, o))
@@ -378,16 +402,16 @@ class PlacementEnv(GFlowNetEnv):
         kind, a, b = action
         state = list(self.state)
         if kind == 0:
-            # Choose device a; next we wait for a position.
-            state[_STAGE], state[_DEVICE] = int(Stage.POSITION), a
+            # Choose component a; next we wait for a position.
+            state[_STAGE], state[_COMPONENT] = int(Stage.POSITION), a
         elif kind == 1:
             # Choose cell (a, b) = (x, y); next we wait for an orientation.
             state[_STAGE], state[_X], state[_Y] = int(Stage.ORIENTATION), a, b
         else:
-            # Commit device a at the chosen (x, y) with orientation b, then clear
-            # the macro-step so the next device can be chosen.
+            # Commit component a at the chosen (x, y) with orientation b, then clear
+            # the macro-step so the next component can be chosen.
             state[_OFFSET + 3 * a : _OFFSET + 3 * a + 3] = [state[_X], state[_Y], b]
-            state[_STAGE:_OFFSET] = [int(Stage.DEVICE), -1, -1, -1]
+            state[_STAGE:_OFFSET] = [int(Stage.COMPONENT), -1, -1, -1]
         self.state = state
         self.n_actions += 1
         return self.state, action, True
@@ -395,18 +419,18 @@ class PlacementEnv(GFlowNetEnv):
     @property
     def policy_layout(self) -> tuple[int, int, int, int]:
         """``(H, W, N, F)`` used to unflatten ``states2policy`` in the policy."""
-        return self.height, self.width, self.n_devices, self.n_node_features
+        return self.height, self.width, self.n_components, self.n_node_features
 
     def partner_map(self, state: State | None = None) -> np.ndarray:
-        """Float (H, W): where the chosen device's placed net partners sit.
+        """Float (H, W): where the chosen component's placed net partners sit.
 
-        Each placed device sharing a net with the chosen device is drawn with its
+        Each placed component sharing a net with the chosen component is drawn with its
         connection strength, normalised so the strongest partner is 1. All zeros
-        when no device is chosen yet or none of its partners is placed.
+        when no component is chosen yet or none of its partners is placed.
         """
         state = self._get_state(state)
         grid = np.zeros((self.height, self.width), dtype=np.float32)
-        d = state[_DEVICE]
+        d = state[_COMPONENT]
         if d < 0:
             return grid
         weights = self.connectivity[d]
@@ -434,9 +458,9 @@ class PlacementEnv(GFlowNetEnv):
         H, W, n, f = self.policy_layout
         # Length of the two grid channels together.
         g = self.n_grid_channels * H * W
-        # Device sizes, divided by the grid size so they are in [0, 1].
+        # Component sizes, divided by the grid size so they are in [0, 1].
         sizes = np.array(
-            [[s.width / W, s.height / H] for s in self.circuit.devices],
+            [[s.width / W, s.height / H] for s in self.circuit.components],
             dtype=np.float32,
         )
         # One row per state: grids + node features + stage one-hot (3) + x, y (2).
@@ -449,9 +473,9 @@ class PlacementEnv(GFlowNetEnv):
                     # placed flag, position, and orientation one-hot.
                     nodes[d, 2:5] = (1.0, p.x / W, p.y / H)
                     nodes[d, 5 + p.orientation] = 1.0
-            # Last feature marks the device chosen in the current macro-step.
-            if state[_DEVICE] >= 0:
-                nodes[state[_DEVICE], f - 1] = 1.0
+            # Last feature marks the component chosen in the current macro-step.
+            if state[_COMPONENT] >= 0:
+                nodes[state[_COMPONENT], f - 1] = 1.0
             # Fill the row block by block, in the order of the docstring.
             out[b, : H * W] = self.occupancy(state).reshape(-1)
             out[b, H * W : g] = self.partner_map(state).reshape(-1)
@@ -463,19 +487,19 @@ class PlacementEnv(GFlowNetEnv):
         return tfloat(out, device=self.device, float_type=self.float)
 
     def states2proxy(self, states: Sequence[State]) -> torch.Tensor:
-        """``(B, N, 3)`` tensor of ``(x, y, orientation)`` per device (-1: unplaced)."""
+        """``(B, N, 3)`` tensor of ``(x, y, orientation)`` per component (-1: none)."""
         u = [s[_OFFSET:] for s in states]
         return tfloat(u, device=self.device, float_type=self.float).reshape(
-            len(states), self.n_devices, 3
+            len(states), self.n_components, 3
         )
 
     def state2readable(self, state: State | None = None) -> str:
-        """``"stage device x y | x,y,o x,y,o ..."``."""
+        """``"stage component x y | x,y,o x,y,o ..."``."""
         state = self._get_state(state)
         head = " ".join(str(v) for v in state[:_OFFSET])
         body = " ".join(
             ",".join(str(v) for v in state[_OFFSET + 3 * d : _OFFSET + 3 * d + 3])
-            for d in range(self.n_devices)
+            for d in range(self.n_components)
         )
         return f"{head} | {body}"
 
@@ -487,12 +511,19 @@ class PlacementEnv(GFlowNetEnv):
             state += [int(v) for v in triple.split(",")]
         return state
 
-    def placement_by_device(
+    def placement_by_component(
         self, state: State | None = None
-    ) -> dict[str, tuple[int, int, int]]:
-        """Device name -> ``(x, y, orientation)`` in grid cells, placed devices only."""
+    ) -> dict[str, tuple[int, int, OrientationType]]:
+        """Component name -> ``(x, y, orientation)`` for the placed components.
+
+        ``x, y`` are in grid cells; the orientation is an ``OrientationType``.
+        """
         return {
-            self.circuit.devices[d].name: (p.x, p.y, p.orientation)
+            self.circuit.components[d].name: (
+                p.x,
+                p.y,
+                self.orientations[p.orientation],
+            )
             for d, p in enumerate(self.placements(state))
             if p is not None
         }
@@ -513,25 +544,25 @@ class PlacementEnv(GFlowNetEnv):
         """
         if placements is None:
             placements = self.placements(state)
-        devices = []
+        components = []
         for d, p in enumerate(placements):
             if p is None:
                 continue
             w, h = self.footprint(d, p.orientation)
-            devices.append(
+            components.append(
                 {
-                    "name": self.circuit.devices[d].name,
+                    "name": self.circuit.components[d].name,
                     "x_um": p.x * self.cell_um,
                     "y_um": p.y * self.cell_um,
                     "width_um": w * self.cell_um,
                     "height_um": h * self.cell_um,
-                    "orientation": p.orientation,
+                    "orientation": self.orientations[p.orientation].name,
                 }
             )
         return {
             "circuit": self.circuit.name,
             "cell_um": self.cell_um,
-            "devices": devices,
+            "components": components,
         }
 
     def to_circuit_graph(
@@ -541,16 +572,17 @@ class PlacementEnv(GFlowNetEnv):
     ) -> dict[str, Any]:
         """The circuit graph updated with the current placement, as JSON-able dict.
 
-        Device nodes carry their size and (if placed) position and orientation;
-        nets list the device names they connect. This is the "circuit graph to
-        JSON" output of issue #5.
+        Component nodes carry their size and (if placed) position and
+        orientation (an ``OrientationType`` name such as ``"MY"``); nets list
+        the component names they connect. This is the "circuit graph to JSON"
+        output of issue #5.
         """
         if placements is None:
             placements = self.placements(state)
         cell = self.cell_um
         nodes = []
         for d, (spec, p) in enumerate(
-            zip(self.circuit.devices, placements, strict=True)
+            zip(self.circuit.components, placements, strict=True)
         ):
             node: dict[str, Any] = {
                 "name": spec.name,
@@ -565,19 +597,19 @@ class PlacementEnv(GFlowNetEnv):
                     y_um=p.y * cell,
                     placed_width_um=w * cell,
                     placed_height_um=h * cell,
-                    orientation=p.orientation,
+                    orientation=self.orientations[p.orientation].name,
                 )
             nodes.append(node)
-        names = self.circuit.net_names or tuple(
-            f"net{i}" for i in range(len(self.circuit.nets))
-        )
         nets = [
-            {"name": name, "devices": [self.circuit.devices[d].name for d in net]}
-            for name, net in zip(names, self.circuit.nets, strict=True)
+            {
+                "name": net.name,
+                "components": [self.circuit.components[c].name for c in net.components],
+            }
+            for net in self.circuit.nets
         ]
         return {
             "circuit": self.circuit.name,
             "cell_um": cell,
-            "devices": nodes,
+            "components": nodes,
             "nets": nets,
         }

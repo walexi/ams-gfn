@@ -19,8 +19,8 @@ pytest.importorskip("gflownet")
 
 from ams_gfn.gflownet.env import PlacementEnv
 
-# Toy Miller OTA: M1..M8 as 3x2-cell devices, signal nets as device indices.
-DEVICES = [{"name": f"M{i}", "width": 3, "height": 2} for i in range(1, 9)]
+# Toy Miller OTA: M1..M8 as 3x2-cell components, signal nets as component indices.
+COMPONENTS = [{"name": f"M{i}", "width": 3, "height": 2} for i in range(1, 9)]
 # Same nets as configs/gflownet/env/ams_placement.yaml: tail (M1, M2, M5),
 # mirror (M1, M3, M4), first-stage out (M2, M4, M6), output (M6, M7),
 # bias (M5, M7, M8).
@@ -33,7 +33,7 @@ def make_env():
 
     def _make(**kwargs) -> PlacementEnv:
         params: dict[str, Any] = {
-            "devices": DEVICES,
+            "components": COMPONENTS,
             "nets": NETS,
             "height": 10,
             "width": 10,

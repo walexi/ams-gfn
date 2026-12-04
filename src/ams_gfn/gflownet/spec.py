@@ -1,6 +1,8 @@
 """Description of the circuit to place.
 
-Turns a list of devices and nets into a clean, checked object.
+Turns a list of components and nets into a clean, checked object. The names
+follow the data pipeline (``ams_gfn.data.types``): a circuit has components,
+and nets connect them.
 """
 
 import math
@@ -8,16 +10,16 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
-# Supply / bulk nets connect most devices and carry no placement signal.
+# Supply / bulk nets connect most components and carry no placement signal.
 DEFAULT_SUPPLY_NETS = ("vdd", "vss", "gnd", "vcc", "vpwr", "vgnd", "vpb", "vnb")
 
 
 @dataclass(frozen=True, slots=True)
-class DeviceSpec:
-    """A device (or hierarchical block) to place.
+class ComponentSpec:
+    """A component (transistor, or hierarchical block) to place.
 
     Attributes:
-        name: Device identifier, as in the netlist.
+        name: Component identifier, as in the netlist.
         width: Unrotated footprint width in grid cells.
         height: Unrotated footprint height in grid cells.
     """
@@ -27,21 +29,55 @@ class DeviceSpec:
     height: int
 
     @classmethod
-    def from_um(cls, name: str, bw: float, bh: float, cell_um: float) -> "DeviceSpec":
+    def from_um(
+        cls, name: str, bw: float, bh: float, cell_um: float
+    ) -> "ComponentSpec":
         """Build a spec from a bounding box in micrometres (e.g. ``Component.bw/bh``).
 
-        The footprint is rounded *up* so a device never overlaps its neighbours.
+        The footprint is rounded *up* so a component never overlaps its neighbours.
         """
         return cls(
             name, max(1, math.ceil(bw / cell_um)), max(1, math.ceil(bh / cell_um))
         )
 
     @classmethod
-    def coerce(cls, value: "DeviceSpec | Mapping[str, Any]") -> "DeviceSpec":
-        """Accept a ``DeviceSpec`` or a mapping such as a Hydra config entry."""
-        if isinstance(value, DeviceSpec):
+    def coerce(cls, value: "ComponentSpec | Mapping[str, Any]") -> "ComponentSpec":
+        """Accept a ``ComponentSpec`` or a mapping such as a Hydra config entry."""
+        if isinstance(value, ComponentSpec):
             return value
         return cls(str(value["name"]), int(value["width"]), int(value["height"]))
+
+
+@dataclass(frozen=True, slots=True)
+class NetSpec:
+    """A net: a name and the components it connects.
+
+    Attributes:
+        name: Net name, as in the netlist.
+        components: Indices of the connected components in
+            ``CircuitSpec.components``.
+    """
+
+    name: str
+    components: tuple[int, ...]
+
+    @classmethod
+    def coerce(
+        cls, value: "NetSpec | Mapping[str, Any] | Sequence[int]", index: int
+    ) -> "NetSpec":
+        """Accept a ``NetSpec``, a mapping or a plain list of component indices.
+
+        A mapping needs ``components`` and may have a ``name``. A plain list
+        (or a mapping without a name) gets the name ``net{index}``.
+        """
+        if isinstance(value, NetSpec):
+            return value
+        if isinstance(value, Mapping):
+            name = str(value.get("name", f"net{index}"))
+            members = value["components"]
+        else:
+            name, members = f"net{index}", value
+        return cls(name, tuple(int(c) for c in members))
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,38 +86,40 @@ class CircuitSpec:
 
     Attributes:
         name: Circuit name.
-        devices: Devices to place, in the placement order used with a fixed order.
-        nets: Each net as the tuple of device indices it connects.
-        net_names: Optional name per net, same order as ``nets``.
+        components: Components to place (the placement order with ``order:
+            given``).
+        nets: Nets between the components.
     """
 
     name: str
-    devices: tuple[DeviceSpec, ...]
-    nets: tuple[tuple[int, ...], ...] = ()
-    net_names: tuple[str, ...] = ()
+    components: tuple[ComponentSpec, ...]
+    nets: tuple[NetSpec, ...] = ()
 
     def __post_init__(self) -> None:
-        """Check that net names and device indices are consistent."""
-        if self.net_names and len(self.net_names) != len(self.nets):
-            raise ValueError("net_names must have one entry per net.")
+        """Check that every net only uses known component indices."""
         for net in self.nets:
-            if any(not 0 <= d < len(self.devices) for d in net):
-                raise ValueError(f"Net {net} references an unknown device index.")
+            if any(not 0 <= c < len(self.components) for c in net.components):
+                raise ValueError(
+                    f"Net {net.name} {net.components} references an unknown "
+                    "component index."
+                )
 
     @classmethod
     def build(
         cls,
         name: str,
-        devices: Sequence[DeviceSpec | Mapping[str, Any]],
-        nets: Sequence[Sequence[int]] = (),
-        net_names: Sequence[str] = (),
+        components: Sequence[ComponentSpec | Mapping[str, Any]],
+        nets: Sequence[NetSpec | Mapping[str, Any] | Sequence[int]] = (),
     ) -> "CircuitSpec":
-        """Build a spec from devices (specs or dicts) and nets (device indices)."""
+        """Build a spec from components (specs or dicts) and nets.
+
+        Each net can be a ``NetSpec``, a mapping ``{name, components}`` or a
+        plain list of component indices (then named ``net0``, ``net1``, ...).
+        """
         return cls(
             name,
-            tuple(DeviceSpec.coerce(d) for d in devices),
-            tuple(tuple(int(i) for i in net) for net in nets),
-            tuple(str(n) for n in net_names),
+            tuple(ComponentSpec.coerce(c) for c in components),
+            tuple(NetSpec.coerce(net, i) for i, net in enumerate(nets)),
         )
 
     @classmethod
@@ -95,10 +133,11 @@ class CircuitSpec:
         """Build a spec from a parsed circuit (``ams_gfn.data.types.Circuit``).
 
         Uses each component's ``name``, ``bw``/``bh`` (micrometres) and
-        ``terminals`` (terminal -> net name). Devices keep the circuit's order;
-        nets are ordered by first appearance, so the result is reproducible.
-        Nets in ``ignore_nets`` (case-insensitive, e.g. supplies) and nets with
-        fewer than two devices are dropped: they carry no placement signal.
+        ``terminals`` (terminal -> net name). Components keep the circuit's
+        order; nets are ordered by first appearance, so the result is
+        reproducible. Nets in ``ignore_nets`` (case-insensitive, e.g. supplies)
+        and nets with fewer than two components are dropped: they carry no
+        placement signal.
 
         Args:
             circuit: Object with a ``name`` and ``components``.
@@ -113,9 +152,9 @@ class CircuitSpec:
                 (``build_circuit``) or from the primitive generator.
         """
         ignored = {n.lower() for n in ignore_nets}
-        devices = []
+        components = []
         members: dict[str, list[int]] = {}
-        for d, comp in enumerate(circuit.components):
+        for c, comp in enumerate(circuit.components):
             bw, bh = float(comp.bw), float(comp.bh)
             if bw <= 0 or bh <= 0:
                 if default_size_um is None:
@@ -125,38 +164,43 @@ class CircuitSpec:
                         "built with GDSII data."
                     )
                 bw, bh = default_size_um
-            devices.append(DeviceSpec.from_um(str(comp.name), bw, bh, cell_um))
+            components.append(ComponentSpec.from_um(str(comp.name), bw, bh, cell_um))
             for net_name in comp.terminals.values():
                 if str(net_name).lower() in ignored:
                     continue
-                devs = members.setdefault(str(net_name), [])
-                if d not in devs:
-                    devs.append(d)
-        kept = {name: devs for name, devs in members.items() if len(devs) >= 2}
+                comps = members.setdefault(str(net_name), [])
+                if c not in comps:
+                    comps.append(c)
         return cls(
             str(circuit.name),
-            tuple(devices),
-            tuple(tuple(devs) for devs in kept.values()),
-            tuple(kept),
+            tuple(components),
+            tuple(
+                NetSpec(name, tuple(comps))
+                for name, comps in members.items()
+                if len(comps) >= 2
+            ),
         )
 
     def env_kwargs(self) -> dict[str, Any]:
         """Keyword arguments describing this circuit for ``PlacementEnv``."""
         return {
-            "devices": list(self.devices),
-            "nets": [list(net) for net in self.nets],
-            "net_names": list(self.net_names),
+            "components": list(self.components),
+            "nets": list(self.nets),
             "circuit_name": self.name,
         }
 
     @property
-    def n_devices(self) -> int:
-        """Number of devices in the circuit."""
-        return len(self.devices)
+    def n_components(self) -> int:
+        """Number of components in the circuit."""
+        return len(self.components)
 
 
 class Placement(NamedTuple):
-    """A committed placement. ``(x, y)`` is the top-left grid cell."""
+    """A committed placement. ``(x, y)`` is the top-left grid cell.
+
+    ``orientation`` is the index of the orientation in
+    ``PlacementEnv.orientations``, i.e. the action's orientation index.
+    """
 
     x: int
     y: int

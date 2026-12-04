@@ -18,13 +18,13 @@ from ams_gfn.gflownet.routing import LayoutScorer, Router
 class HPWLProxy(Proxy):
     """Placeholder energy: mean normalised half-perimeter wirelength.
 
-    Each net's HPWL is measured between the centres of its placed devices and
+    Each net's HPWL is measured between the centres of its placed components and
     divided by (W + H). Incomplete placements (dead ends) add
-    ``unplaced_penalty`` per unplaced device, so they get a low reward.
+    ``unplaced_penalty`` per unplaced component, so they get a low reward.
     """
 
     def __init__(self, unplaced_penalty: float = 1.0, **kwargs: Any) -> None:
-        """``unplaced_penalty``: energy added per unplaced device."""
+        """``unplaced_penalty``: energy added per unplaced component."""
         super().__init__(**kwargs)
         self.unplaced_penalty = unplaced_penalty
 
@@ -32,13 +32,13 @@ class HPWLProxy(Proxy):
         """Read the nets, grid size and footprints from the env."""
         if env is None:
             return
-        self.nets = [list(net) for net in env.circuit.nets]
+        self.nets = [list(net.components) for net in env.circuit.nets]
         self.norm = float(env.width + env.height)
-        # (N, No, 2) footprint (w, h) per device and orientation.
+        # (N, No, 2) footprint (w, h) per component and orientation.
         self.footprints = torch.tensor(
             [
                 [env.footprint(d, o) for o in range(env.n_orientations)]
-                for d in range(env.n_devices)
+                for d in range(env.n_components)
             ],
             dtype=self.float,
             device=self.device,
