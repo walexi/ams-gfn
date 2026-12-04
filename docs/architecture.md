@@ -37,8 +37,11 @@ random seeds and can be filtered by circuit family. The resulting datasets are
 passed to `data.dataloaders.create_dataloaders`, which shuffles only the training
 loader. Dataset initialization requires a component-model vocabulary YAML file;
 its path is resolved relative to the configured OSIRIS source directory.
-The summary provides `circuit_family` for stratification and file-member paths
-for loading the SPICE netlist and GDSII layout.
+The summary uses `circuit_family` for stratified splitting and includes
+`netlist_member`, `layout_member`, and `pex_score` for graph processing.
+`CircuitGraphDataset` validates that the latter three columns exist. It takes
+column index 2 from each `pex_score` matrix as the graph-level `y` target:
+RMSE in volts for the low, mid, and high frequency bands.
 
 The circuit builder resolves each component terminal against the full net
 collection and creates one pin connection for each terminal whose net exists.

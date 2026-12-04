@@ -6,6 +6,7 @@ from logging import Logger
 from pathlib import Path
 from typing import Any, Literal, TypeAlias
 
+import numpy as np
 import pandas as pd
 import torch
 from sklearn.model_selection import train_test_split
@@ -25,11 +26,45 @@ CircuitFamily: TypeAlias = Literal[
 ]
 
 
-class CircuitGraphDataset(Dataset):
-    """Represent a pandas table as an in-memory PyG graph dataset.
+# PEX values span roughly 1e-10 to 1, so targets are stored as log10. The floor
+# keeps a zero score finite; it sits below the smallest value in OSIRIS (3e-10).
+PEX_LOG10_FLOOR = 1e-12
 
-    The graph-building callback keeps this base class independent of any
-    particular circuit file format or dataset source.
+
+def _pex_target(pex_score: Any) -> torch.Tensor | None:
+    """Return the log10 per-band PEX values of one OSIRIS row as a graph target.
+
+    ``pex_score`` holds one ``[band_start, band_end, pex_value]`` row per
+    frequency band. Only the PEX values are kept; the band bounds are sample
+    indices that differ between circuit families. Recover a PEX value from a
+    target or model prediction with ``10 ** value``.
+
+    Args:
+        pex_score: Nested ``pex_score`` cell from the OSIRIS summary table, or a
+            missing value.
+
+    Returns:
+        A ``[1, number_of_bands]`` tensor of ``log10`` PEX values, or ``None``
+        when the row has no score.
+    """
+    if pex_score is None or (np.isscalar(pex_score) and pd.isna(pex_score)):
+        return None
+    try:
+        bands = np.asarray([list(band) for band in pex_score], dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Expected pex_score rows of 3 values") from exc
+    if bands.ndim != 2 or bands.shape[1] != 3:
+        raise ValueError(f"Expected pex_score rows of 3 values, got {bands.shape}")
+    values = torch.tensor(bands[:, 2], dtype=torch.float).unsqueeze(0)
+    return torch.log10(values.clamp(min=PEX_LOG10_FLOOR))
+
+
+class CircuitGraphDataset(Dataset):
+    """Represent circuit rows as an in-memory PyG graph dataset.
+
+    Each row requires ``netlist_member``, ``layout_member``, and ``pex_score``.
+    The third ``pex_score`` column is attached to the graph as ``y`` and
+    contains RMSE-in-volts values for the low, mid, and high frequency bands.
     """
 
     def __init__(
@@ -49,7 +84,11 @@ class CircuitGraphDataset(Dataset):
 
         Args:
             root: Root directory where processed graph samples are stored.
-            table: DataFrame containing one circuit sample per row.
+            table: DataFrame containing one circuit sample per row. It must
+                include ``netlist_member``, ``layout_member``, and ``pex_score``.
+                Column index 2 of the ``pex_score`` matrix provides the three
+                frequency-band RMSE values in volts. Each graph stores the row's
+                ``log10`` PEX values as its graph-level target ``y``
             components_model_vocab: Mapping from component model names to
                 vocabulary indices.
             proximity_radius_um: Maximum layout proximity distance in micrometers
@@ -59,12 +98,23 @@ class CircuitGraphDataset(Dataset):
             transform: Lazy transform applied when a graph is retrieved.
             pre_transform: Transform applied once during initialization.
             pre_filter: Predicate selecting graphs during initialization.
+
+        Raises:
+            ValueError: If any required graph-processing column is missing.
         """
         self.table = table.reset_index(drop=True).copy()
         self.components_model_vocab: dict[str, int] = components_model_vocab
         self.proximity_radius_um: float = proximity_radius_um
         self.missing_value_policy: MissingValuePolicy = missing_value_policy
         self.include_masks: bool = include_masks
+
+        required_columns = {"netlist_member", "layout_member", "pex_score"}
+        missing_columns = required_columns.difference(self.table.columns)
+        if missing_columns:
+            raise ValueError(
+                "Dataset table is missing required columns: "
+                f"{', '.join(sorted(missing_columns))}"
+            )
 
         logger.info(
             "Initializing graph dataset with %d rows at root %s",
@@ -85,7 +135,7 @@ class CircuitGraphDataset(Dataset):
         return [f"data_{idx}.pt" for idx in range(len(self.table))]
 
     def process(self):
-        """Build and save graph samples in the processed dataset directory."""
+        """Build and save graphs with their three-band PEX targets."""
         logger.info(
             "Processing %d circuit rows into %s",
             len(self.table),
@@ -110,9 +160,14 @@ class CircuitGraphDataset(Dataset):
                     missing_value_policy=self.missing_value_policy,
                     include_masks=self.include_masks,
                 ).convert(circuit)
+                target = _pex_target(getattr(row, "pex_score", None))
             except Exception:
                 logger.exception("Failed to process dataset row %d", idx)
                 raise
+            
+            if target is not None:
+                circuit_graph.y = target
+
             if self.pre_filter is not None and not self.pre_filter(circuit_graph):
                 logger.debug("Filtered out dataset row %d", idx)
                 continue
@@ -141,10 +196,10 @@ class CircuitGraphDataset(Dataset):
 class OsirisCircuitDataset:
     """Load OSIRIS and create train, validation, and test graph datasets.
 
-    This wrapper reads the OSIRIS parquet summary, creates one
-    :class:`CircuitGraphDataset` for each split, and retains the split tables.
-    The summary provides circuit-family labels for stratification and file
-    member paths for loading SPICE and GDSII inputs.
+    This wrapper reads an OSIRIS parquet summary, splits it, and initializes one
+    :class:`CircuitGraphDataset` for each split. The summary uses
+    ``circuit_family`` for stratification and must include the graph dataset's
+    ``netlist_member``, ``layout_member``, and ``pex_score`` columns.
     """
 
     def __init__(
@@ -169,7 +224,8 @@ class OsirisCircuitDataset:
         Args:
             root: Optional local root retained for future artifact resolution.
             src: Dataset source path, with ``$root`` expanded to ``root``.
-            summary_filename: Parquet file containing the OSIRIS summary table.
+            summary_filename: Parquet file containing the OSIRIS summary table
+                with circuit-family, file-member, and PEX-score fields.
             components_model_vocab_filename: YAML file mapping component
                 model names to vocabulary indices.
             test_fraction: Fraction reserved for the deterministic test split.
@@ -185,13 +241,21 @@ class OsirisCircuitDataset:
 
         Raises:
             ValueError: If either split fraction is outside its valid range or
-                leaves no training samples.
+                leaves no training samples, or if required graph-processing
+                columns are missing.
         """
         data_path = src.replace("$root", root)
         file_path = osp.join(data_path, summary_filename)
         logger.info("Loading OSIRIS summary table from %s", file_path)
         table = pd.read_parquet(file_path)
         logger.debug("Loaded OSIRIS summary with %d rows", len(table))
+        if "pex_score" in table.columns:
+            unlabelled = table["pex_score"].isna()
+            if unlabelled.any():
+                logger.warning(
+                    "Dropping %d OSIRIS rows without a PEX score", unlabelled.sum()
+                )
+                table = table[~unlabelled].reset_index(drop=True)
         logger.info(
             "Loading component model vocabulary from %s",
             components_model_vocab_filename,

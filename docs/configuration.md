@@ -20,9 +20,13 @@ summary_filename: osiris.parquet
 components_model_vocab_filename: components_model_vocab.yaml
 ```
 
-`summary_filename` identifies the parquet summary table. The table provides
-circuit-family labels for splitting and optional filtering, along with member
-paths used to locate the SPICE and GDSII input files.
+`summary_filename` identifies the parquet summary table. It must provide
+`circuit_family` for stratified splitting and, for graph processing,
+`netlist_member`, `layout_member`, and `pex_score`. The member columns locate
+the SPICE and GDSII inputs. `pex_score` is a matrix whose third column
+(index 2) provides the graph-level target: RMSE in volts for the low, mid, and
+high frequency bands. `CircuitGraphDataset` raises `ValueError` if any of its
+three graph-processing columns is absent.
 
 `components_model_vocab_filename` is required and identifies a YAML mapping
 from component model names to integer vocabulary indices. The file is resolved
