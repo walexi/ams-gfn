@@ -29,7 +29,8 @@ the parents of a committed state (one per placed component) are reached by
 distinct backward actions, as the library requires.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from enum import IntEnum
 from typing import Any
 
@@ -37,10 +38,13 @@ import numpy as np
 import torch
 from gflownet.envs.base import GFlowNetEnv
 from gflownet.utils.common import tfloat
+from torch_geometric.data import HeteroData
 
-from ams_gfn.data.enum import OrientationType
+from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
+from ams_gfn.data.enum import CircuitStage, Orientation, OrientationType, TerminalType
+from ams_gfn.data.types import Circuit, PinConnection
 from ams_gfn.gflownet.geometry import fit_mask, occupancy_grid
-from ams_gfn.gflownet.spec import CircuitSpec, Placement
+from ams_gfn.gflownet.spec import DEFAULT_SUPPLY_NETS, CircuitSpec, Placement
 
 State = list[int]
 Action = tuple[int, int, int]
@@ -107,6 +111,13 @@ class PlacementEnv(GFlowNetEnv):
             policy put a component next to the components it connects to,
             instead of placing them all and connecting them afterwards.
             ``"given"`` uses the component order.
+        circuit: The parsed circuit (``ams_gfn.data.types.Circuit``) behind
+            ``components`` / ``nets``, same component order. Its graph is what
+            the policy's GNN encodes. If None, a minimal one is built from the
+            netlist (``CircuitSpec.to_circuit``). ``PlacementEnv.from_circuit``
+            fills both from a parsed circuit.
+        components_model_vocab: Component model name -> index (the data
+            pipeline's ``components_model_vocab.yaml``). Unknown models get 0.
         **kwargs: Passed to ``GFlowNetEnv`` (device, float_precision, ...).
     """
 
@@ -122,10 +133,27 @@ class PlacementEnv(GFlowNetEnv):
         orientations: Sequence[OrientationType | str | int] = DEFAULT_ORIENTATIONS,
         fixed_order: bool = True,
         order: str = "connectivity",
+        circuit: Circuit | None = None,
+        components_model_vocab: Mapping[str, int] | None = None,
         **kwargs: Any,
     ) -> None:
         """Build the env; the arguments are described in the class docstring."""
         self.circuit = CircuitSpec.build(circuit_name, components, nets)
+        # The circuit with no placement: the start of every trajectory.
+        if circuit is None:
+            circuit = self.circuit.to_circuit()
+        names = [c.name for c in circuit.components]
+        if names != [c.name for c in self.circuit.components]:
+            raise ValueError(
+                "circuit.components must match components (same names, same order)."
+            )
+        self.base_circuit = replace(
+            circuit,
+            stage=CircuitStage.PLACEMENT,
+            pin_connections=_netlist_pins(circuit),
+        )
+        self.components_model_vocab = dict(components_model_vocab or {})
+        self._graph: HeteroData | None = None
         self.height = int(height)
         self.width = int(width)
         self.cell_um = float(cell_um)
@@ -511,6 +539,93 @@ class PlacementEnv(GFlowNetEnv):
             state += [int(v) for v in triple.split(",")]
         return state
 
+    @classmethod
+    def from_circuit(
+        cls,
+        circuit: Circuit,
+        cell_um: float,
+        ignore_nets: Sequence[str] = DEFAULT_SUPPLY_NETS,
+        default_size_um: tuple[float, float] | None = None,
+        **kwargs: Any,
+    ) -> "PlacementEnv":
+        """Build the env for a parsed circuit (``ams_gfn.data.types.Circuit``).
+
+        Sizes and nets come from ``CircuitSpec.from_circuit``; the circuit
+        itself is kept for the policy's graph encoder and ``to_circuit``.
+        ``kwargs`` are the other env arguments (grid size, orientations, ...).
+        """
+        spec = CircuitSpec.from_circuit(circuit, cell_um, ignore_nets, default_size_um)
+        return cls(**spec.env_kwargs(), cell_um=cell_um, circuit=circuit, **kwargs)
+
+    @property
+    def num_component_models(self) -> int:
+        """Size of the component model vocabulary (index 0 = unknown model)."""
+        return max(self.components_model_vocab.values(), default=0) + 1
+
+    def circuit_graph(self) -> HeteroData:
+        """The circuit as a PyG graph, from the data pipeline's converter.
+
+        Built once from the unplaced circuit: the connectivity (components,
+        nets, pin connections) and the component types never change during a
+        trajectory. The policy adds the current placement to the component
+        nodes itself (see ``policy.CircuitGraphEncoder``).
+        """
+        if self._graph is None:
+            converter = CircuitHeteroDataConverter(self.components_model_vocab)
+            self._graph = converter.convert(self.base_circuit)
+        return self._graph
+
+    def to_circuit(
+        self,
+        state: State | None = None,
+        placements: Sequence[Placement | None] | None = None,
+    ) -> Circuit:
+        """The circuit updated with the placement of ``state``.
+
+        Each placed component gets its position, orientation and placed size;
+        unplaced ones keep ``None``. Like the data pipeline, ``x, y`` are the
+        component's centre in micrometres relative to the grid centre, with
+        ``y`` pointing up (grid rows point down). The orientation is the
+        ``Orientation`` (angle, x reflection) of the chosen ``OrientationType``.
+        """
+        if placements is None:
+            placements = self.placements(state)
+        cell = self.cell_um
+        components = []
+        for c, (comp, p) in enumerate(
+            zip(self.base_circuit.components, placements, strict=True)
+        ):
+            if p is None:
+                components.append(
+                    replace(comp, x=None, y=None, orientation=None, bw=None, bh=None)
+                )
+                continue
+            w, h = self.footprint(c, p.orientation)
+            o = self.orientations[p.orientation]
+            components.append(
+                replace(
+                    comp,
+                    x=(p.x + w / 2 - self.width / 2) * cell,
+                    y=(self.height / 2 - p.y - h / 2) * cell,
+                    orientation=Orientation(o.angle, o.x_reflection),
+                    bw=w * cell,
+                    bh=h * cell,
+                )
+            )
+        by_name = {comp.name: comp for comp in components}
+        # Point the pin connections at the updated components.
+        pins: tuple[PinConnection, ...] = tuple(
+            replace(pin, component=by_name.get(pin.component.name))
+            if pin.component is not None
+            else pin
+            for pin in self.base_circuit.pin_connections
+        )
+        return replace(
+            self.base_circuit,
+            components=tuple(components),
+            pin_connections=pins,
+        )
+
     def placement_by_component(
         self, state: State | None = None
     ) -> dict[str, tuple[int, int, OrientationType]]:
@@ -613,3 +728,24 @@ class PlacementEnv(GFlowNetEnv):
             "components": nodes,
             "nets": nets,
         }
+
+
+def _netlist_pins(circuit: Circuit) -> tuple[PinConnection, ...]:
+    """One pin connection per component terminal, from the netlist.
+
+    Parsed circuits can miss pin connections (the GDSII matching skips some),
+    but each component's ``terminals`` lists all its nets. At placement the
+    pin positions are unknown anyway, so the netlist is enough. Terminals on
+    nets the circuit does not list are skipped.
+    """
+    nets = {net.name: net for net in circuit.nets}
+    return tuple(
+        PinConnection(
+            pin=nets[net_name],
+            component=comp,
+            terminal=TerminalType.__members__.get(term, TerminalType.UNKNOWN),
+        )
+        for comp in circuit.components
+        for term, net_name in comp.terminals.items()
+        if net_name in nets
+    )

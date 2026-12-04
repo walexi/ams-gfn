@@ -10,6 +10,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
+from ams_gfn.data.enum import CircuitStage, DeviceType, TerminalType
+from ams_gfn.data.types import Circuit, Component, Net, PinConnection
+
 # Supply / bulk nets connect most components and carry no placement signal.
 DEFAULT_SUPPLY_NETS = ("vdd", "vss", "gnd", "vcc", "vpwr", "vgnd", "vpb", "vnb")
 
@@ -180,6 +183,41 @@ class CircuitSpec:
                 if len(comps) >= 2
             ),
         )
+
+    def to_circuit(self) -> Circuit:
+        """A minimal ``ams_gfn.data.types.Circuit`` with this spec's netlist.
+
+        Used when the env is built without a parsed circuit (e.g. the toy
+        circuit in the configs): components get ``DeviceType.UNKNOWN`` and no
+        model or electrical values, and each (component, net) pair becomes a
+        pin connection with ``TerminalType.UNKNOWN``. Only the connectivity
+        is real, which is what the policy's graph encoder needs.
+        """
+        terminals: list[dict[str, str]] = [{} for _ in self.components]
+        for net in self.nets:
+            for c in net.components:
+                terminals[c][f"t{len(terminals[c])}"] = net.name
+        components = tuple(
+            Component(
+                name=spec.name,
+                device_type=DeviceType.UNKNOWN,
+                model="",
+                terminals=terms,
+                width=0.0,
+                length=0.0,
+                nf=0.0,
+                m=0.0,
+                value=0.0,
+            )
+            for spec, terms in zip(self.components, terminals, strict=True)
+        )
+        nets = tuple(Net(name=net.name) for net in self.nets)
+        pins = tuple(
+            PinConnection(pin=n, component=components[c], terminal=TerminalType.UNKNOWN)
+            for net, n in zip(self.nets, nets, strict=True)
+            for c in dict.fromkeys(net.components)
+        )
+        return Circuit(self.name, components, nets, pins, CircuitStage.PLACEMENT)
 
     def env_kwargs(self) -> dict[str, Any]:
         """Keyword arguments describing this circuit for ``PlacementEnv``."""
