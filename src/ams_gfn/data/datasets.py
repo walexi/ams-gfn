@@ -65,6 +65,15 @@ class CircuitGraphDataset(Dataset):
         self.proximity_radius_um: float = proximity_radius_um
         self.missing_value_policy: MissingValuePolicy = missing_value_policy
         self.include_masks: bool = include_masks
+
+        required_columns = {"netlist_member", "layout_member", "pex_score"}
+        missing_columns = required_columns.difference(self.table.columns)
+        if missing_columns:
+            raise ValueError(
+                "Dataset table is missing required columns: "
+                f"{', '.join(sorted(missing_columns))}"
+            )
+
         logger.info(
             "Initializing graph dataset with %d rows at root %s",
             len(self.table),
@@ -112,7 +121,11 @@ class CircuitGraphDataset(Dataset):
             except Exception:
                 logger.exception("Failed to process dataset row %d", idx)
                 raise
-
+            # Select RMSE-in-volts targets for the low, mid, and high bands.
+            circuit_graph.y = torch.tensor(
+                [row.pex_score[:, 2]],  # ty: ignore[missing-attribute]
+                dtype=torch.float,
+            )
             if self.pre_filter is not None and not self.pre_filter(circuit_graph):
                 logger.debug("Filtered out dataset row %d", idx)
                 continue
