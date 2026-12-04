@@ -22,7 +22,6 @@ def run_pipeline(cfg: DictConfig) -> None:
         cfg: Composed Hydra configuration containing data, model, training,
             and logger groups.
     """
-
     experiment_logger = build_wandb_logger(cfg.logger)
     status = "success"
     try:

@@ -85,7 +85,7 @@ def test_configure_optimizers_builds_optimizer_and_scheduler(monkeypatch) -> Non
 
 
 def test_train_step_backpropagates_updates_metric_and_logs(monkeypatch) -> None:
-    """Compute a training loss, update metrics, and send the detached loss to logging."""
+    """Compute loss, update metrics, and log the detached training loss."""
     metric_updates = []
     logged = []
     backward_calls = []

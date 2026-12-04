@@ -165,7 +165,6 @@ class Trainer:
             optim: Optimizer and scheduler pair.
             train_loader: Training batches.
         """
-
         limit_train_batches = self.hparams.get("limit_train_batches", len(train_loader))
         max_steps = self.hparams.get("max_steps", None)
 
@@ -178,7 +177,7 @@ class Trainer:
         )
 
         for batch_idx, batch in enumerate(iterable):
-            # end epoch if stopping training completely or max batches for this epoch reached
+            # Stop when training ends or this epoch reaches its batch limit.
             if self.should_stop or batch_idx >= limit_train_batches:
                 break
 
@@ -231,7 +230,7 @@ class Trainer:
         )
 
         for batch_idx, batch in enumerate(iterable):
-            # end epoch if stopping training completely or max batches for this epoch reached
+            # Stop when training ends or this epoch reaches its batch limit.
             if self.should_stop or batch_idx >= limit_val_batches:
                 break
 
@@ -304,7 +303,6 @@ class Trainer:
             Test predictions when the configured test loop runs, otherwise
             ``None``.
         """
-
         self.fabric.launch()
 
         if self.hparams["test"] and "test" not in dataloaders:
@@ -380,6 +378,7 @@ class Trainer:
         Args:
             iterable: Iterable to wrap.
             total: Display length, accounting for any configured batch limit.
+            kwargs: Additional keyword arguments forwarded to ``tqdm``.
 
         Returns:
             A progress bar on global rank zero, or the original iterable.
@@ -397,7 +396,7 @@ class Trainer:
         """Adds values as postfix string to progressbar.
 
         Args:
-            prog_bar: a progressbar (on global rank zero) or an iterable (every other rank).
+            prog_bar: Progress bar on global rank zero, or an iterable elsewhere.
             candidates: the values to add as postfix strings to the progressbar.
             prefix: the prefix to add to each of these values.
 

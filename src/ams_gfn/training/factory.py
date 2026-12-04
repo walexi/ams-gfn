@@ -65,7 +65,6 @@ class TrainingFactory:
         Returns:
             A bundle containing the dataset, dataloaders, model, and trainer.
         """
-
         datasets = instantiate(self.data_config)
 
         dataloaders = create_dataloaders(

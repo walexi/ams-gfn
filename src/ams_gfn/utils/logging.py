@@ -85,9 +85,11 @@ def _has_project_handler(
 
 @rank_zero_only
 def rank_zero_info(logger, *args, **kwargs):
+    """Log an informational message on rank zero."""
     logger.info(*args, **kwargs)
 
 
 @rank_zero_only
 def rank_zero_debug(logger, *args, **kwargs):
+    """Log a debug message on rank zero."""
     logger.debug(*args, **kwargs)

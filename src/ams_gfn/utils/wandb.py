@@ -7,11 +7,11 @@ from wandb.integration.lightning.fabric import WandbLogger
 
 
 def build_wandb_logger(wandb_cfg: dict) -> WandbLogger | CSVLogger:
-    """
-    Instantiate the appropriate logger (WandbLogger or CSVLogger) based on config.
+    """Instantiate a W&B or CSV logger based on the configuration.
 
     Args:
-        wandb_cfg (dict): Logger configuration containing type, name, project, user, etc.
+        wandb_cfg (dict): Logger configuration containing type, name, project,
+            and user information.
 
     Returns:
         WandbLogger or CSVLogger: Logger object for use in PyTorch Lightning.
@@ -29,6 +29,7 @@ def build_wandb_logger(wandb_cfg: dict) -> WandbLogger | CSVLogger:
 
 @rank_zero_only
 def log_wandb_metrics(log_target, metrics: dict, step: int | None = None):
+    """Log metrics through the configured logger on rank zero."""
     if log_target is None:
         return
     elif hasattr(log_target, "experiment") and hasattr(log_target.experiment, "log"):
