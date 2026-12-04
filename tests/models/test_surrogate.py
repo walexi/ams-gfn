@@ -10,7 +10,12 @@ from torch_geometric.loader import DataLoader
 
 from ams_gfn.data import CircuitGraphDataset, MissingValuePolicy, build_circuit
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
-from ams_gfn.models.surrogate import NEAR_EDGE, PEXGNN, train_surrogate
+from ams_gfn.models.surrogate import (
+    NEAR_EDGE,
+    PEXGNN,
+    evaluate_surrogate,
+    train_surrogate,
+)
 
 SAMPLES = Path(__file__).resolve().parents[1] / "data" / "samples"
 VOCAB = {"sky130_fd_pr__nfet_01v8": 1, "sky130_fd_pr__pfet_01v8": 2}
@@ -111,3 +116,49 @@ def test_train_surrogate_requires_targets() -> None:
 
     with pytest.raises(ValueError, match="no target 'y'"):
         train_surrogate(_model(), loader, epochs=1, device="cpu")
+
+
+class _Constant(torch.nn.Module):
+    """Predict the same row for every graph."""
+
+    def __init__(self, row: list[float]) -> None:
+        super().__init__()
+        self.row = torch.nn.Parameter(torch.tensor([row]))
+
+    def forward(self, data: HeteroData) -> torch.Tensor:
+        return self.row.expand(data.num_graphs, -1)
+
+
+def test_evaluate_surrogate_reports_per_target_errors() -> None:
+    """Report error separately for each target, in the targets' own units."""
+    graphs = []
+    for target in ([1.0, 0.0], [3.0, 0.0], [5.0, 4.0], [7.0, 4.0]):
+        graph = _sample_graph()
+        graph.y = torch.tensor([target])
+        graphs.append(graph)
+
+    metrics = evaluate_surrogate(
+        _Constant([4.0, 0.0]), DataLoader(graphs, batch_size=3)
+    )
+
+    assert torch.allclose(metrics["mae"], torch.tensor([2.0, 2.0]))
+    assert torch.allclose(metrics["mse"], torch.tensor([5.0, 8.0]))
+    # Predicting the mean scores zero; predicting worse than the mean is negative.
+    assert torch.allclose(metrics["r2"], torch.tensor([0.0, -1.0]))
+
+
+def test_train_surrogate_calls_back_after_every_epoch() -> None:
+    """Let callers validate or checkpoint between epochs."""
+    graph = _sample_graph()
+    graph.y = torch.zeros(1, 3)
+    seen: list[tuple[int, float]] = []
+
+    history = train_surrogate(
+        _model(),
+        DataLoader([graph, graph], batch_size=2),
+        epochs=3,
+        device="cpu",
+        on_epoch_end=lambda epoch, loss: seen.append((epoch, loss)),
+    )
+
+    assert seen == list(enumerate(history))

@@ -5,7 +5,7 @@ The model consumes the heterogeneous graphs produced by
 :func:`ams_gfn.data.create_dataloaders`.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from logging import Logger
 from typing import cast
 
@@ -200,6 +200,7 @@ def train_surrogate(
     weight_decay: float = 1e-5,
     max_grad_norm: float = 1.0,
     device: torch.device | str | None = None,
+    on_epoch_end: Callable[[int, float], None] | None = None,
 ) -> list[float]:
     """Fit a surrogate with mean-squared error against each graph's ``y``.
 
@@ -212,6 +213,8 @@ def train_surrogate(
         weight_decay: AdamW weight decay.
         max_grad_norm: Gradient-norm clipping threshold.
         device: Training device; defaults to CUDA when available.
+        on_epoch_end: Called after each epoch with the zero-based epoch index
+            and its mean training loss, e.g. to validate or save a checkpoint.
 
     Returns:
         The mean training loss of each epoch.
@@ -246,4 +249,48 @@ def train_surrogate(
             batches += 1
         history.append(total_loss / max(batches, 1))
         logger.info("Epoch %d: loss=%.6f", epoch + 1, history[-1])
+        if on_epoch_end is not None:
+            on_epoch_end(epoch, history[-1])
     return history
+
+
+@torch.no_grad()
+def evaluate_surrogate(
+    model: nn.Module,
+    loader: Iterable[HeteroData],
+    *,
+    device: torch.device | str | None = None,
+) -> dict[str, Tensor]:
+    """Measure a surrogate's error against each graph's ``y``.
+
+    Args:
+        model: Surrogate mapping a graph batch to per-graph predictions.
+        loader: Batches of graphs carrying a graph-level target ``y``.
+        device: Evaluation device; defaults to the model's current device.
+
+    Returns:
+        Per-target ``mse``, ``mae`` and ``r2`` tensors of length ``output_dim``,
+        in the units of ``y``.
+
+    Raises:
+        ValueError: If ``loader`` yields no graphs.
+    """
+    if device is None:
+        device = next(model.parameters()).device
+    model.to(device).eval()
+    predictions, targets = [], []
+    for batch in loader:
+        batch = batch.to(device)
+        prediction = model(batch)
+        predictions.append(prediction.cpu())
+        targets.append(batch.y.view_as(prediction).cpu())
+    if not predictions:
+        raise ValueError("Cannot evaluate a surrogate on an empty loader")
+    predicted, target = torch.cat(predictions), torch.cat(targets)
+    squared_error = (predicted - target) ** 2
+    variance = ((target - target.mean(dim=0)) ** 2).sum(dim=0)
+    return {
+        "mse": squared_error.mean(dim=0),
+        "mae": (predicted - target).abs().mean(dim=0),
+        "r2": 1 - squared_error.sum(dim=0) / variance.clamp(min=1e-12),
+    }
