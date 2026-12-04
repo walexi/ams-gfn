@@ -100,4 +100,6 @@ uv run pytest tests/data tests/test_smoke.py
 
 The OSIRIS dataset pipeline expects a parquet summary and referenced SPICE and
 GDSII files. Configure their location with `root`, `src`, and
-`summary_filename` as described in [`configuration.md`](configuration.md).
+`summary_filename` as well as the required
+`components_model_vocab_filename` as described in
+[`configuration.md`](configuration.md).
