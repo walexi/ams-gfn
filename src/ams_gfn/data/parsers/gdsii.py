@@ -26,7 +26,7 @@ def _classify_osiris_gds_cell(cell_name: str) -> tuple[DeviceType | None, int]:
     """
     upper = cell_name.upper()
     nf_match = re.search(r"_X(\d+)_Y(\d+)_", upper)
-    sub_nf = int(nf_match.group(1)) * int(nf_match.group(2)) if nf_match else 1
+    sub_nf = 2 * int(nf_match.group(1)) * int(nf_match.group(2)) if nf_match else 1
 
     if "NMOS" in upper:
         return DeviceType.NFET, sub_nf

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-from collections import defaultdict
 from dataclasses import replace
 from logging import Logger
 from pathlib import Path
@@ -72,7 +71,6 @@ def build_circuit(
     )
     net_by_name = {net.name: net for net in nets}
     pin_connections = _attach_pin_connections(
-        parsed_circuit.pin_connections,
         components,
         net_by_name,
         net_geometry,
@@ -183,15 +181,16 @@ def _choose_gds_devices(
             if net_name in net_geometry
             and not (net_geometry[net_name]["region"] & gds_region).is_empty()
         )
-        diode_bonus = int(
-            component.device_type in (DeviceType.NFET, DeviceType.PFET)
-            and component.terminals["D"] == component.terminals["G"]
-            and (
-                "4T" in gds_device["cell_name"].upper()
-                or "DCL" in gds_device["cell_name"].upper()
+        cell_name = gds_device["cell_name"].upper()
+        style_score = 0
+        if component.device_type in (DeviceType.NFET, DeviceType.PFET):
+            terminals = component.terminals
+            is_diode = terminals["D"] == terminals["G"]
+            is_4t = terminals["S"] != terminals["B"]
+            style_score = int(is_diode == ("DCL" in cell_name)) + int(
+                is_4t == ("4T" in cell_name)
             )
-        )
-        candidates.append((overlap_score + diode_bonus, index, gds_device))
+        candidates.append((overlap_score + style_score, index, gds_device))
 
     candidates.sort(key=lambda item: item[0], reverse=True)
     chosen = []
@@ -338,7 +337,6 @@ def _add_proximity_links(
 
 
 def _attach_pin_connections(
-    pin_connections: tuple[PinConnection, ...],
     components: tuple[Component, ...],
     net_by_name: dict[str, Net],
     net_geometry: dict[str, Any],
@@ -347,10 +345,9 @@ def _attach_pin_connections(
     chip_cy: float,
     dbu: float,
 ) -> tuple[PinConnection, ...]:
-    """Attach finalized nets, components, and coordinates to pin connections.
+    """Create one finalized connection for every component terminal.
 
     Args:
-        pin_connections: Connections produced while parsing the SPICE netlist.
         components: Components enriched with GDSII layout information.
         net_by_name: Finalized nets keyed by net name.
         net_geometry: Per-net GDSII routing geometry.
@@ -360,23 +357,13 @@ def _attach_pin_connections(
         dbu: Layout database-unit scale in micrometres.
 
     Returns:
-        Pin connections updated with final net and component objects and layout
-        coordinates.
+        Pin connections with finalized nets, components, and layout coordinates.
     """
-    by_net: dict[str, list[PinConnection]] = defaultdict(list)
-    for connection in pin_connections:
-        by_net[connection.pin.name].append(connection)
-
-    updated_by_net = {
-        name: [replace(connection, pin=net_by_name[name]) for connection in values]
-        for name, values in by_net.items()
-        if name in net_by_name
-    }
-
+    pin_connections: list[PinConnection] = []
     for index, component in enumerate(components):
         device_box = matched_boxes[index]
         for terminal, net_name in component.terminals.items():
-            if net_name not in updated_by_net:
+            if net_name not in net_by_name:
                 logger.warning(
                     "Skipping pin connection for component %s terminal %s: "
                     "net %s was not found",
@@ -394,20 +381,17 @@ def _attach_pin_connections(
                 chip_cy,
                 dbu,
             )
-            updated_by_net[net_name] = [
-                replace(
-                    connection,
+            pin_connections.append(
+                PinConnection(
+                    pin=net_by_name[net_name],
                     component=component,
                     x=pin_x,
                     y=pin_y,
                     terminal=TerminalType[terminal],
                 )
-                for connection in updated_by_net[net_name]
-            ]
+            )
 
-    return tuple(
-        connection for values in updated_by_net.values() for connection in values
-    )
+    return tuple(pin_connections)
 
 
 def _pin_offset(
