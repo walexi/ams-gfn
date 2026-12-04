@@ -105,7 +105,9 @@ class CircuitGraphEncoder(nn.Module):
         comp, net, pin = graph["component"], graph["net"], graph[PIN_EDGE]
         self.n_components = int(comp.num_nodes)
         n_comp_feat = comp.x.reshape(self.n_components, -1).shape[1]
-        n_net_feat = 11  # converter schema; fixed even when there are no nets
+        # Read the feature widths from the graph, so the encoder follows the
+        # converter's schema. With no nets, net.x is empty and any width works.
+        n_net_feat = net.x.shape[1] if net.x.dim() == 2 else 1
         n_edge_feat = 2
         if pin.edge_index.shape[1] != pin.edge_attr.reshape(-1, n_edge_feat).shape[0]:
             raise ValueError("Every pin connection needs a matched component.")
