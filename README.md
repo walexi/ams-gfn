@@ -141,13 +141,14 @@ config = load_yaml("configs/data/osiris_dataset.yaml")
 
 The loader accepts only standard YAML values and requires the document root to
 be a mapping. It does not construct arbitrary Python objects.
+The Hydra training entry point is `scripts/train_model.py`. It composes data,
+model, training, and logger configurations, then builds the training pipeline
+and calls the configured trainer.
 
-Hydra configuration files are stored in `configs/`. Add experiment-specific
-values to `configs/config.yaml` and pass overrides to a Hydra entry point with
-the usual `key=value` syntax. For example:
+Select local CSV logging for a debug run:
 
 ```bash
-uv run python path/to/your_script.py learning_rate=0.001
+uv run python scripts/train_model.py logger=debug
 ```
 
 ### Data pipeline
@@ -210,6 +211,30 @@ The converter keeps a stable feature order for downstream models:
 
 Missing-value masks follow the same ordering as their corresponding features
 and edge attributes.
+For an online Weights & Biases run, select `logger=online` and configure the
+project and entity in `configs/logger/online.yaml`:
+
+```bash
+uv run python scripts/train_model.py logger=online
+```
+
+The trainer records its hyperparameters and metrics through the selected
+logger, which is finalized when the run completes. The online logger requires
+valid W&B credentials in the environment.
+The data and model groups selected by `configs/config.yaml` must also contain
+valid Hydra targets and dataset paths before starting a run.
+
+Hydra configuration files are stored in `configs/`; pass additional overrides
+using the standard `key=value` syntax, for example:
+
+```bash
+uv run python scripts/train_model.py logger=debug training.max_steps=20
+```
+
+The training factory instantiates the configured dataset and model, builds
+train/validation/test dataloaders, and creates the trainer. The trainer uses
+Lightning Fabric, Hydra-instantiated metrics/optimizer/scheduler configurations,
+and saves checkpoints to the configured `training.checkpoint_dir`.
 
 ## Testing
 

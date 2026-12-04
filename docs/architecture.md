@@ -11,6 +11,9 @@ The project separates experiment orchestration from reusable package code:
 - `src/ams_gfn/gflownet/`: environments, transitions, policies, and sampling;
 - `src/ams_gfn/active_learning/`: acquisition functions and query loops;
 - `src/ams_gfn/models/`: reusable model definitions, including the surrogate;
+- `scripts/train_model.py`: Hydra application entry point;
+- `src/ams_gfn/training/`: pipeline factory and Lightning Fabric trainer;
+- `src/ams_gfn/utils/`: project logging and W&B logger helpers;
 - `src/ams_gfn/objectives/`: rewards and constraints;
 - `configs/`: Hydra configuration groups;
 - `tests/`: unit and integration tests.
@@ -110,3 +113,33 @@ compatibility:
 Missing values are handled by the configured `MissingValuePolicy`. When masks
 are enabled, each mask follows the same feature or edge-attribute order as its
 corresponding tensor.
+Keep the entry point focused on lifecycle and configuration selection; keep
+reusable training and experiment logic in the package.
+
+## Training flow
+
+```text
+Hydra config ──> scripts/train_model.py ──> TrainingFactory
+                                               │
+                          dataset ──> dataloaders ──> model
+                                               │
+                                  Trainer + selected logger
+                                               │
+                            train / validate / checkpoint / test
+```
+
+`TrainingFactory` uses Hydra to instantiate the configured dataset, model, and
+trainer. It creates named dataloaders from the dataset using the configured
+batch size and worker count, then supplies the selected experiment logger to
+the trainer.
+
+`Trainer` uses Lightning Fabric for distributed/device setup, builds metrics,
+optimizers, and schedulers from Hydra configurations, records hyperparameters
+with the selected logger, and emits training metrics. The entry point finalizes
+the logger after training. Checkpoints include model and optimizer state plus
+the current epoch and global step.
+
+The logger choice is composed from `configs/logger/`: `debug` writes locally
+with `CSVLogger`, while `online` uses Hydra to instantiate the configured
+Weights & Biases Fabric logger. The `data` and `model` configuration groups
+must provide valid targets and settings for a runnable experiment.
