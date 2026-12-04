@@ -80,6 +80,13 @@ sky130_fd_pr__nfet_01v8: 0
 sky130_fd_pr__pfet_01v8: 1
 ```
 
+The OSIRIS summary parquet uses `circuit_family` for stratified splitting.
+Each graph row must also include `netlist_member`, `layout_member`, and
+`pex_score`. The file-member columns locate the SPICE netlist and GDSII layout.
+`pex_score` is a matrix whose third column (index 2) supplies the graph-level
+`y` target: RMSE in volts for the low, mid, and high frequency bands. The graph
+dataset raises a `ValueError` if any of its three required columns are absent.
+
 Configuration files can be loaded by application code with the safe utility:
 
 ```python

@@ -37,6 +37,11 @@ random seeds and can be filtered by circuit family. The resulting datasets are
 passed to `data.dataloaders.create_dataloaders`, which shuffles only the training
 loader. Dataset initialization requires a component-model vocabulary YAML file;
 its path is resolved relative to the configured OSIRIS source directory.
+The summary uses `circuit_family` for stratified splitting and includes
+`netlist_member`, `layout_member`, and `pex_score` for graph processing.
+`CircuitGraphDataset` validates that the latter three columns exist. It takes
+column index 2 from each `pex_score` matrix as the graph-level `y` target:
+RMSE in volts for the low, mid, and high frequency bands.
 
 ### PyG feature contract
 

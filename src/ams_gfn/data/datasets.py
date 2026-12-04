@@ -26,10 +26,11 @@ CircuitFamily: TypeAlias = Literal[
 
 
 class CircuitGraphDataset(Dataset):
-    """Represent a pandas table as an in-memory PyG graph dataset.
+    """Represent circuit rows as an in-memory PyG graph dataset.
 
-    The graph-building callback keeps this base class independent of any
-    particular circuit file format or dataset source.
+    Each row requires ``netlist_member``, ``layout_member``, and ``pex_score``.
+    The third ``pex_score`` column is attached to the graph as ``y`` and
+    contains RMSE-in-volts values for the low, mid, and high frequency bands.
     """
 
     def __init__(
@@ -49,7 +50,10 @@ class CircuitGraphDataset(Dataset):
 
         Args:
             root: Root directory where processed graph samples are stored.
-            table: DataFrame containing one circuit sample per row.
+            table: DataFrame containing one circuit sample per row. It must
+                include ``netlist_member``, ``layout_member``, and ``pex_score``.
+                Column index 2 of the ``pex_score`` matrix provides the three
+                frequency-band RMSE targets in volts.
             components_model_vocab: Mapping from component model names to
                 vocabulary indices.
             proximity_radius_um: Maximum layout proximity distance in micrometers
@@ -59,6 +63,9 @@ class CircuitGraphDataset(Dataset):
             transform: Lazy transform applied when a graph is retrieved.
             pre_transform: Transform applied once during initialization.
             pre_filter: Predicate selecting graphs during initialization.
+
+        Raises:
+            ValueError: If any required graph-processing column is missing.
         """
         self.table = table.reset_index(drop=True).copy()
         self.components_model_vocab: dict[str, int] = components_model_vocab
@@ -93,7 +100,7 @@ class CircuitGraphDataset(Dataset):
         return [f"data_{idx}.pt" for idx in range(len(self.table))]
 
     def process(self):
-        """Build and save graph samples in the processed dataset directory."""
+        """Build and save graphs with their three-band PEX targets."""
         logger.info(
             "Processing %d circuit rows into %s",
             len(self.table),
@@ -121,7 +128,7 @@ class CircuitGraphDataset(Dataset):
             except Exception:
                 logger.exception("Failed to process dataset row %d", idx)
                 raise
-            # Select RMSE-in-volts targets for the low, mid, and high bands.
+            # PEX score column 2 stores RMSE in volts for the three frequency bands.
             circuit_graph.y = torch.tensor(
                 [row.pex_score[:, 2]],  # ty: ignore[missing-attribute]
                 dtype=torch.float,
@@ -154,10 +161,10 @@ class CircuitGraphDataset(Dataset):
 class OsirisCircuitDataset:
     """Load OSIRIS and create train, validation, and test graph datasets.
 
-    This wrapper owns the split tables and initializes one
-    :class:`CircuitGraphDataset` for each split. The Hugging Face table is
-    loaded with ``load_dataset(..., split="full")`` and converted to pandas
-    before splitting.
+    This wrapper reads an OSIRIS parquet summary, splits it, and initializes one
+    :class:`CircuitGraphDataset` for each split. The summary uses
+    ``circuit_family`` for stratification and must include the graph dataset's
+    ``netlist_member``, ``layout_member``, and ``pex_score`` columns.
     """
 
     def __init__(
@@ -182,7 +189,8 @@ class OsirisCircuitDataset:
         Args:
             root: Optional local root retained for future artifact resolution.
             src: Dataset source path, with ``$root`` expanded to ``root``.
-            summary_filename: Parquet file containing the OSIRIS summary table.
+            summary_filename: Parquet file containing the OSIRIS summary table
+                with circuit-family, file-member, and PEX-score fields.
             components_model_vocab_filename: YAML file mapping component
                 model names to vocabulary indices.
             test_fraction: Fraction reserved for the deterministic test split.
@@ -198,7 +206,8 @@ class OsirisCircuitDataset:
 
         Raises:
             ValueError: If either split fraction is outside its valid range or
-                leaves no training samples.
+                leaves no training samples, or if required graph-processing
+                columns are missing.
         """
         data_path = src.replace("$root", root)
         file_path = osp.join(data_path, summary_filename)
