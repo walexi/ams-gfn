@@ -229,7 +229,7 @@ class CircuitHeteroDataConverter:
         components_model = [
             self.components_model_vocab.get(c.model, 0) for c in circuit.components
         ]
-        net_features_input: FeatureInput = [
+        net_features_input: list[list[FeatureValue]] = [
             [
                 net.is_port,
                 net.li1,
