@@ -25,6 +25,16 @@ def _sample_table(size: int = 20) -> pd.DataFrame:
             "circuit_family": ["miller_ota", "ota_lpf"] * (size // 2),
             "netlist_member": [f"netlist_{index}.sp" for index in range(size)],
             "layout_member": [f"layout_{index}.gds" for index in range(size)],
+            "pex_score": [
+                np.array(
+                    [
+                        [0.0, 0.0, index + 0.1],
+                        [0.0, 0.0, index + 0.2],
+                        [0.0, 0.0, index + 0.3],
+                    ]
+                )
+                for index in range(size)
+            ],
         }
     )
 
@@ -75,11 +85,26 @@ def test_split_osiris_table_rejects_invalid_fractions(
         )
 
 
-def test_circuit_graph_dataset_builds_and_loads_graphs(
+@pytest.mark.parametrize(
+    "column",
+    ["netlist_member", "layout_member", "pex_score"],
+)
+def test_circuit_graph_dataset_requires_processing_columns(
+    tmp_path: Path,
+    column: str,
+) -> None:
+    """Reject tables missing any column required to build and label graphs."""
+    table = _sample_table(2).drop(columns=[column])
+
+    with pytest.raises(ValueError, match=column):
+        CircuitGraphDataset(tmp_path, table, {})
+
+
+def test_circuit_graph_dataset_builds_loads_graphs_and_includes_target(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Build one saved graph per table row using the circuit converter."""
+    """Build graphs and include the selected PEX scores as graph targets."""
     table = _sample_table(2)
     built_paths: list[tuple[Path, Path, float]] = []
 
@@ -111,6 +136,10 @@ def test_circuit_graph_dataset_builds_and_loads_graphs(
 
     assert len(dataset) == 2
     assert dataset[0]["sample"].x.item() == 1
+    torch.testing.assert_close(
+        dataset[0].y,
+        torch.log10(torch.tensor([[0.1, 0.2, 0.3]])),
+    )
     assert built_paths == [
         (Path("netlist_0.sp"), Path("layout_0.gds"), 12.5),
         (Path("netlist_1.sp"), Path("layout_1.gds"), 12.5),
@@ -245,6 +274,22 @@ def test_pex_target_keeps_only_the_pex_value_of_each_band() -> None:
     assert target is not None
     assert target.shape == (1, 3)
     assert torch.allclose(target, torch.tensor([[-9.0, -2.0, 0.0]]))
+
+
+@pytest.mark.parametrize(
+    "pex_score",
+    [
+        [0.0, 100.0, 1e-9],
+        [[0.0, 100.0, 1e-9, 0.0], [100.0, 200.0, 0.01, 0.0]],
+        [[0.0, 100.0], [100.0, 200.0]],
+    ],
+)
+def test_pex_target_rejects_rows_that_are_not_three_values_wide(
+    pex_score: object,
+) -> None:
+    """Reject score data that cannot form rows with three columns."""
+    with pytest.raises(ValueError, match="Expected pex_score rows of 3 values"):
+        datasets_module._pex_target(pex_score)
 
 
 def test_pex_target_stays_finite_for_a_zero_score() -> None:
