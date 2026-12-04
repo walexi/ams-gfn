@@ -7,7 +7,8 @@ The model consumes the heterogeneous graphs produced by
 
 from collections.abc import Callable, Iterable
 from logging import Logger
-from typing import cast
+from pathlib import Path
+from typing import Any, cast
 
 import torch
 import torch.nn.functional as F
@@ -201,6 +202,9 @@ def train_surrogate(
     max_grad_norm: float = 1.0,
     device: torch.device | str | None = None,
     on_epoch_end: Callable[[int, float], None] | None = None,
+    checkpoint_path: str | Path | None = None,
+    resume: bool = False,
+    extra_state: dict[str, Any] | None = None,
 ) -> list[float]:
     """Fit a surrogate with mean-squared error against each graph's ``y``.
 
@@ -214,14 +218,29 @@ def train_surrogate(
         max_grad_norm: Gradient-norm clipping threshold.
         device: Training device; defaults to CUDA when available.
         on_epoch_end: Called after each epoch with the zero-based epoch index
-            and its mean training loss, e.g. to validate or save a checkpoint.
+            and its mean training loss, e.g. to validate or track the best
+            model.
+        checkpoint_path: File rewritten after every epoch (and its
+            ``on_epoch_end`` call) with the model, optimizer, loss history,
+            and ``extra_state``, so an interrupted run can be resumed.
+        resume: Continue from ``checkpoint_path`` when it exists, training
+            only the epochs still missing from ``epochs``. The data order of
+            the remaining epochs is not the one an uninterrupted run would
+            have used.
+        extra_state: Caller-owned state saved with each checkpoint and
+            restored in place on resume, e.g. validation history. Values must
+            be tensors, numbers, strings, or lists and dicts of those.
 
     Returns:
-        The mean training loss of each epoch.
+        The mean training loss of each epoch, including epochs restored from
+        a checkpoint.
 
     Raises:
-        ValueError: If a batch has no ``y`` target.
+        ValueError: If a batch has no ``y`` target, or ``resume`` is set
+            without a ``checkpoint_path``.
     """
+    if resume and checkpoint_path is None:
+        raise ValueError("resume requires a checkpoint_path")
     if device is None:
         device = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(device)
@@ -229,7 +248,17 @@ def train_surrogate(
     criterion = nn.MSELoss()
 
     history: list[float] = []
-    for epoch in range(epochs):
+    if resume and checkpoint_path is not None and Path(checkpoint_path).exists():
+        state = torch.load(checkpoint_path, map_location=device, weights_only=True)
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        history = list(state["history"])
+        if extra_state is not None:
+            extra_state.clear()
+            extra_state.update(state["extra_state"])
+        logger.info("Resumed from %s after epoch %d", checkpoint_path, len(history))
+
+    for epoch in range(len(history), epochs):
         model.train()
         total_loss, batches = 0.0, 0
         for batch in train_loader:
@@ -251,7 +280,25 @@ def train_surrogate(
         logger.info("Epoch %d: loss=%.6f", epoch + 1, history[-1])
         if on_epoch_end is not None:
             on_epoch_end(epoch, history[-1])
+        if checkpoint_path is not None:
+            _save_checkpoint(
+                Path(checkpoint_path),
+                {
+                    "model": model.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "history": history,
+                    "extra_state": extra_state or {},
+                },
+            )
     return history
+
+
+def _save_checkpoint(path: Path, state: dict[str, Any]) -> None:
+    """Write a checkpoint so that an interruption never leaves half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".partial")
+    torch.save(state, partial)
+    partial.replace(path)
 
 
 @torch.no_grad()

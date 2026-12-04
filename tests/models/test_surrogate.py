@@ -162,3 +162,80 @@ def test_train_surrogate_calls_back_after_every_epoch() -> None:
     )
 
     assert seen == list(enumerate(history))
+
+
+def test_train_surrogate_resumes_from_its_checkpoint(tmp_path: Path) -> None:
+    """Continue an interrupted run instead of repeating finished epochs."""
+    graph = _sample_graph()
+    graph.y = torch.zeros(1, 3)
+    loader = DataLoader([graph, graph], batch_size=2)
+    checkpoint = tmp_path / "run" / "last.pt"
+
+    first_state: dict[str, list[int]] = {"epochs": []}
+    first_model = _model()
+    first = train_surrogate(
+        first_model,
+        loader,
+        epochs=2,
+        device="cpu",
+        on_epoch_end=lambda epoch, loss: first_state["epochs"].append(epoch),
+        checkpoint_path=checkpoint,
+        extra_state=first_state,
+    )
+
+    resumed_state: dict[str, list[int]] = {"epochs": []}
+    resumed_model = _model()
+    resumed = train_surrogate(
+        resumed_model,
+        loader,
+        epochs=5,
+        device="cpu",
+        on_epoch_end=lambda epoch, loss: resumed_state["epochs"].append(epoch),
+        checkpoint_path=checkpoint,
+        resume=True,
+        extra_state=resumed_state,
+    )
+
+    assert resumed[:2] == first
+    assert len(resumed) == 5
+    # Only the missing epochs ran, on top of the restored caller state.
+    assert resumed_state["epochs"] == [0, 1, 2, 3, 4]
+    assert not list(checkpoint.parent.glob("*.partial"))
+
+    # The resumed run started from the first run's weights, not fresh ones.
+    untouched = _model()
+    train_surrogate(
+        untouched,
+        loader,
+        epochs=2,
+        device="cpu",
+        checkpoint_path=checkpoint,
+        resume=True,
+    )
+    saved = torch.load(checkpoint, weights_only=True)["model"]
+    for name, value in untouched.state_dict().items():
+        assert torch.equal(value, saved[name])
+
+
+def test_train_surrogate_resume_starts_fresh_without_a_checkpoint(
+    tmp_path: Path,
+) -> None:
+    """Allow the same command for the first run and for later resumes."""
+    graph = _sample_graph()
+    graph.y = torch.zeros(1, 3)
+    checkpoint = tmp_path / "last.pt"
+
+    history = train_surrogate(
+        _model(),
+        DataLoader([graph, graph], batch_size=2),
+        epochs=2,
+        device="cpu",
+        checkpoint_path=checkpoint,
+        resume=True,
+    )
+
+    assert len(history) == 2
+    assert checkpoint.exists()
+
+    with pytest.raises(ValueError, match="checkpoint_path"):
+        train_surrogate(_model(), [], epochs=1, device="cpu", resume=True)
