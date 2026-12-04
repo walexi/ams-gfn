@@ -26,11 +26,10 @@ CircuitFamily: TypeAlias = Literal[
 
 
 class CircuitGraphDataset(Dataset):
-    """Represent circuit rows as an in-memory PyG graph dataset.
+    """Represent a pandas table as an in-memory PyG graph dataset.
 
-    Each row must provide ``netlist_member``, ``layout_member``, and
-    ``pex_score``. The graph-level ``y`` target contains the PEX RMSE values
-    for the low, mid, and high frequency bands.
+    The graph-building callback keeps this base class independent of any
+    particular circuit file format or dataset source.
     """
 
     def __init__(
@@ -50,10 +49,7 @@ class CircuitGraphDataset(Dataset):
 
         Args:
             root: Root directory where processed graph samples are stored.
-            table: DataFrame containing ``netlist_member``, ``layout_member``,
-                and ``pex_score`` columns, with one circuit sample per row.
-                ``pex_score`` is a matrix whose third column contains
-                RMSE (in volts) values for the low, mid, and high frequency bands.
+            table: DataFrame containing one circuit sample per row.
             components_model_vocab: Mapping from component model names to
                 vocabulary indices.
             proximity_radius_um: Maximum layout proximity distance in micrometers
@@ -65,14 +61,6 @@ class CircuitGraphDataset(Dataset):
             pre_filter: Predicate selecting graphs during initialization.
         """
         self.table = table.reset_index(drop=True).copy()
-        required_columns = {"netlist_member", "layout_member", "pex_score"}
-        missing_columns = required_columns.difference(self.table.columns)
-        if missing_columns:
-            raise ValueError(
-                "Dataset table is missing required columns: "
-                f"{', '.join(sorted(missing_columns))}"
-            )
-
         self.components_model_vocab: dict[str, int] = components_model_vocab
         self.proximity_radius_um: float = proximity_radius_um
         self.missing_value_policy: MissingValuePolicy = missing_value_policy
@@ -97,7 +85,7 @@ class CircuitGraphDataset(Dataset):
         return [f"data_{idx}.pt" for idx in range(len(self.table))]
 
     def process(self):
-        """Build and save graphs with their three-band PEX targets."""
+        """Build and save graph samples in the processed dataset directory."""
         logger.info(
             "Processing %d circuit rows into %s",
             len(self.table),
@@ -125,12 +113,6 @@ class CircuitGraphDataset(Dataset):
             except Exception:
                 logger.exception("Failed to process dataset row %d", idx)
                 raise
-            # Select RMSE-in-volts targets for the low, mid, and high bands.
-            circuit_graph.y = torch.tensor(
-                [row.pex_score[:, 2]],  # ty: ignore[missing-attribute]
-                dtype=torch.float,
-            )
-
             if self.pre_filter is not None and not self.pre_filter(circuit_graph):
                 logger.debug("Filtered out dataset row %d", idx)
                 continue
@@ -161,9 +143,8 @@ class OsirisCircuitDataset:
 
     This wrapper reads the OSIRIS parquet summary, creates one
     :class:`CircuitGraphDataset` for each split, and retains the split tables.
-    The summary must include ``circuit_family`` for stratification and the
-    graph dataset's ``netlist_member``, ``layout_member``, and ``pex_score``
-    columns.
+    The summary provides circuit-family labels for stratification and file
+    member paths for loading SPICE and GDSII inputs.
     """
 
     def __init__(
@@ -188,8 +169,7 @@ class OsirisCircuitDataset:
         Args:
             root: Optional local root retained for future artifact resolution.
             src: Dataset source path, with ``$root`` expanded to ``root``.
-            summary_filename: Parquet file containing the OSIRIS summary table,
-                including circuit-family, file-member, and PEX-score columns.
+            summary_filename: Parquet file containing the OSIRIS summary table.
             components_model_vocab_filename: YAML file mapping component
                 model names to vocabulary indices.
             test_fraction: Fraction reserved for the deterministic test split.
