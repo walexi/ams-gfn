@@ -6,7 +6,14 @@ import pytest
 import torch
 from torch_geometric.data import HeteroData
 
-from ams_gfn.data import Circuit, Component, Net, PinConnection, TerminalType
+from ams_gfn.data import (
+    Circuit,
+    CircuitStage,
+    Component,
+    Net,
+    PinConnection,
+    TerminalType,
+)
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
 from ams_gfn.data.enum import DeviceType
 
@@ -159,6 +166,36 @@ def test_convert_includes_missing_value_masks(sample_circuit: Circuit) -> None:
     assert len(graph["component", "connects_to", "net"].edge_attr_mask) == len(
         sample_circuit.pin_connections
     )
+
+
+def test_convert_preserves_placement_features_during_placement(
+    sample_circuit: Circuit,
+) -> None:
+    """Keep the first seven component features available at placement stage."""
+    placement_circuit = replace(sample_circuit, stage=CircuitStage.PLACEMENT)
+    component_store = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(
+        placement_circuit
+    )["component"]
+
+    assert not component_store.x_mask[:, :7].any()
+    assert torch.equal(
+        component_store.x[:, 5:7],
+        torch.tensor([[1.0, 2.0], [1.5, 2.0]]),
+    )
+
+
+def test_convert_preserves_net_port_feature_during_placement(
+    sample_circuit: Circuit,
+) -> None:
+    """Keep the net port indicator while masking routing features."""
+    placement_circuit = replace(sample_circuit, stage=CircuitStage.PLACEMENT)
+    net_store = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(
+        placement_circuit
+    )["net"]
+
+    assert net_store.x[:, 0].tolist() == [1.0, 0.0]
+    assert net_store.x_mask[:, 0].tolist() == [False, True]
+    assert net_store.x_mask[:, 1:].all()
 
 
 def test_convert_empty_circuit_has_valid_empty_stores() -> None:
