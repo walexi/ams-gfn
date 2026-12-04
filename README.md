@@ -289,7 +289,8 @@ ams-gfn/
 │   ├── gflownet/
 │   │   └── __init__.py
 │   ├── models/
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   └── surrogate.py            # PEX surrogate GNN and its training loop
 │   ├── objectives/
 │   │   └── __init__.py
 │   ├── training/
