@@ -4,9 +4,8 @@
 _target_: ams_gfn.models.gp.GPSurrogate
 # Number of outputs: one per PEX band.
 n_targets: 3
-# Kernel: matern52 or rbf
-kernel: matern52
-# Fits per output, from random hyperparameters after the first; the best one
-# (highest marginal likelihood) is kept. A single fit can get stuck explaining
-# everything as noise, so keep several.
-n_restarts: 5
+# Kernel: rbf (BoTorch's default) or matern52.
+kernel: rbf
+# BoTorch's lengthscale prior, which scales with the number of inputs
+# (Hvarfner et al., 2024). false: lengthscales by maximum likelihood alone.
+lengthscale_prior: true

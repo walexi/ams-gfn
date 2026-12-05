@@ -18,38 +18,44 @@ Design:
   added by active learning. The dataset is small, so an exact GP is fine.
 """
 
-import copy
-import math
-
 import torch
-from botorch.exceptions.errors import ModelFittingError
 from botorch.fit import fit_gpytorch_mll
 from botorch.models import ModelListGP, SingleTaskGP
 from botorch.models.transforms.input import Normalize
 from botorch.models.transforms.outcome import Standardize
-from gpytorch.constraints import Interval
-from gpytorch.kernels import MaternKernel, RBFKernel, ScaleKernel
-from gpytorch.likelihoods import GaussianLikelihood
+from botorch.models.utils.gpytorch_modules import (
+    get_covar_module_with_dim_scaled_prior,
+)
+from gpytorch.constraints import GreaterThan
+from gpytorch.kernels import MaternKernel, RBFKernel
 from gpytorch.mlls import ExactMarginalLogLikelihood
 from torch import Tensor, nn
 
 from ams_gfn.models.base import SurrogatePrediction
 
-# Hyperparameter bounds. Inputs are scaled to [0, 1] and targets standardised,
-# so the same bounds suit every circuit.
-LENGTHSCALE_BOUNDS = (0.005, 20.0)
-NOISE_BOUNDS = (1e-6, 1.0)
+# Smallest lengthscale allowed, on inputs scaled to [0, 1]; BoTorch's value.
+MIN_LENGTHSCALE = 2.5e-2
 
 
 class GPSurrogate(nn.Module):
     """Exact GP, one independent output per PEX band.
 
     In practice 3 independent GPs (BoTorch ``ModelListGP``), one per band, all
-    taking the same input. Each has a constant mean and a scaled Matérn 5/2 (or
-    RBF) kernel with one lengthscale per input. Inputs are scaled to [0, 1] and
-    targets standardised inside the model; predictions come back in the
-    original units. Fitting maximises the marginal likelihood on all the
-    training data at once (no mini-batches), so the training script calls
+    taking the same input. Each is BoTorch's default ``SingleTaskGP``: constant
+    mean, RBF (or Matérn 5/2) kernel with one lengthscale per input, and a
+    lengthscale prior that grows with the number of inputs ( meaning the more
+    inputs there are, the longer the lengthscales should be a priori.)
+    (Hvarfner et al., 2024).
+
+    The prior suits our case, ~22 inputs and ~100 layouts, and keeps the fit
+    out of bad local optima, so one fit is enough. It can be turned off
+    (``lengthscale_prior=False``) to compare; everything else stays the same.
+
+    Inputs are scaled to [0, 1] and targets standardised inside the model;
+    predictions come back in the original units.
+
+    Fitting maximises the marginal likelihood on all the
+    training data at once, so the training script calls
     ``fit`` instead of the training loop.
 
     Follows ``base.ProbabilisticSurrogate``. It is an ``nn.Module``, so
@@ -58,23 +64,25 @@ class GPSurrogate(nn.Module):
 
     Args:
         n_targets: Number of outputs (3 PEX bands).
-        kernel: ``"matern52"`` or ``"rbf"``, with one lengthscale per input.
-        n_restarts: Fits per output, from random hyperparameters after the
-            first; the one with the highest marginal likelihood is kept.
+        kernel: ``"rbf"`` (BoTorch's default) or ``"matern52"``.
+        lengthscale_prior: Use BoTorch's dimension-scaled lengthscale prior.
+            Without it, the lengthscales are fitted by maximum likelihood
+            alone, which can get stuck explaining the data as noise.
     """
 
     def __init__(
-        self, n_targets: int = 3, kernel: str = "matern52", n_restarts: int = 5
+        self,
+        n_targets: int = 3,
+        kernel: str = "rbf",
+        lengthscale_prior: bool = True,
     ) -> None:
         """Store the settings; the model is built in ``fit``."""
         super().__init__()
-        if kernel not in ("matern52", "rbf"):
+        if kernel not in ("rbf", "matern52"):
             raise ValueError(f"Unknown kernel {kernel!r}.")
-        if n_restarts < 1:
-            raise ValueError("n_restarts must be at least 1.")
+        self.lengthscale_prior = lengthscale_prior
         self.n_targets = n_targets
         self.kernel = kernel
-        self.n_restarts = n_restarts
         self.train_x: Tensor | None = None
         self.train_y: Tensor | None = None
         self.model: ModelListGP | None = None
@@ -154,66 +162,35 @@ class GPSurrogate(nn.Module):
             raise ValueError("x and y must not contain NaN or inf.")
         return x.detach().to(torch.float64), y.detach().to(torch.float64)
 
-    def _build(self, x: Tensor, y: Tensor) -> SingleTaskGP:
-        """One GP for one target column ``y`` ``(N, 1)``."""
+    def _fit_one(self, x: Tensor, y: Tensor) -> SingleTaskGP:
+        """Build and fit one GP for one target column ``y`` ``(N, 1)``."""
         d = x.shape[1]
-        lengthscale = Interval(*LENGTHSCALE_BOUNDS)
-        base: MaternKernel | RBFKernel
-        if self.kernel == "matern52":
-            base = MaternKernel(
-                nu=2.5, ard_num_dims=d, lengthscale_constraint=lengthscale
+        covar_module: MaternKernel | RBFKernel
+        if self.lengthscale_prior:
+            # Lengthscale prior grows with the number of inputs
+            # (Hvarfner et al., 2024).
+            covar_module = get_covar_module_with_dim_scaled_prior(
+                ard_num_dims=d, use_rbf_kernel=self.kernel == "rbf"
             )
         else:
-            base = RBFKernel(ard_num_dims=d, lengthscale_constraint=lengthscale)
-        return SingleTaskGP(
+            # Same kernel and minimum lengthscale as BoTorch's, without prior.
+            min_lengthscale = GreaterThan(MIN_LENGTHSCALE) # if we are not using the prior, for numerical stability 
+            if self.kernel == "rbf":
+                covar_module = RBFKernel(
+                    ard_num_dims=d, lengthscale_constraint=min_lengthscale
+                )
+            else:
+                covar_module = MaternKernel(
+                    nu=2.5, ard_num_dims=d, lengthscale_constraint=min_lengthscale
+                )
+
+        model = SingleTaskGP(
             x,
             y,
-            covar_module=ScaleKernel(base),
-            likelihood=GaussianLikelihood(noise_constraint=Interval(*NOISE_BOUNDS)),
-            input_transform=Normalize(d=d),
+            covar_module=covar_module,
+            input_transform=Normalize(d=x.shape[1]),
             outcome_transform=Standardize(m=1),
         )
-
-    def _fit_one(self, x: Tensor, y: Tensor) -> SingleTaskGP:
-        """Fit one GP, keeping the best of ``n_restarts`` fits."""
-        model = self._build(x, y)
-        mll = ExactMarginalLogLikelihood(model.likelihood, model)
-        initial = copy.deepcopy(model.state_dict())
-        best_value, best_state = -math.inf, None
-        for restart in range(self.n_restarts):
-            model.load_state_dict(initial)
-            if restart > 0:
-                _randomize(model)
-            try:
-                fit_gpytorch_mll(mll)
-            except ModelFittingError:
-                continue
-            value = _mll_value(mll)
-            if value > best_value:
-                best_value, best_state = value, copy.deepcopy(model.state_dict())
-        if best_state is None:
-            raise RuntimeError("GP fitting failed for every restart.")
-        model.load_state_dict(best_state)
+        fit_gpytorch_mll(ExactMarginalLogLikelihood(model.likelihood, model))
         model.eval()
         return model
-
-
-def _mll_value(mll: ExactMarginalLogLikelihood) -> float:
-    """Marginal log likelihood of the training data under the current fit."""
-    model = mll.model
-    model.train()
-    with torch.no_grad():
-        output = model(*model.train_inputs)
-        value = float(mll(output, model.train_targets).sum())
-    model.eval()
-    return value
-
-
-def _randomize(model: SingleTaskGP) -> None:
-    """Draw a random starting point for the hyperparameters (multi-start fit)."""
-    with torch.no_grad():
-        kernel = model.covar_module
-        shape = kernel.base_kernel.lengthscale.shape
-        kernel.base_kernel.lengthscale = torch.empty(shape).uniform_(0.05, 2.0)
-        kernel.outputscale = torch.empty(()).uniform_(0.1, 2.0)
-        model.likelihood.noise = torch.empty(1).uniform_(1e-4, 0.1)

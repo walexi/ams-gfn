@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 import torch
+from gpytorch.kernels import MaternKernel, RBFKernel
 
 from ams_gfn.models.base import (
     ProbabilisticSurrogate,
@@ -53,24 +54,41 @@ def toy_data(n: int, seed: int = 0) -> tuple[torch.Tensor, torch.Tensor]:
         [
             torch.sin(3 * x[:, 0]) + x[:, 1],
             x[:, 2] ** 2 - x[:, 3],
-            10.0 + 5.0 * x[:, 0] * x[:, 3],  # other scale and offset
+            10.0 + 5.0 * x[:, 0] * x[:, 3],
         ],
         dim=1,
     )
     return x, y
 
 
-def test_gp_learns_a_smooth_function() -> None:
+@pytest.mark.parametrize("kernel", ["rbf", "matern52"])
+def test_gp_learns_a_smooth_function(kernel: str) -> None:
     """On held-out points, the GP is far better than predicting the mean."""
     x, y = toy_data(60)
     x_test, y_test = toy_data(200, seed=1)
-    gp = GPSurrogate()
+    gp = GPSurrogate(kernel=kernel)
     gp.fit(x, y)
     pred = gp.predict(x_test)
     assert pred.mean.shape == pred.std.shape == (200, 3)
     gp_error = ((pred.mean - y_test) ** 2).mean(0)
     baseline_error = ((y.mean(0) - y_test) ** 2).mean(0)
     assert (gp_error < 0.1 * baseline_error).all()
+
+
+@pytest.mark.parametrize("kernel", ["rbf", "matern52"])
+@pytest.mark.parametrize("lengthscale_prior", [True, False])
+def test_gp_kernel_and_prior_options(kernel: str, lengthscale_prior: bool) -> None:
+    """Each kernel works with and without the lengthscale prior."""
+    x, y = toy_data(20)
+    gp = GPSurrogate(kernel=kernel, lengthscale_prior=lengthscale_prior)
+    gp.fit(x, y)
+    assert gp.predict(x).mean.shape == (20, 3)
+    assert gp.model is not None
+    for model in gp.model.models:
+        expected = MaternKernel if kernel == "matern52" else RBFKernel
+        assert isinstance(model.covar_module, expected)
+        priors = [name for name, *_ in model.covar_module.named_priors()]
+        assert bool(priors) == lengthscale_prior
 
 
 def test_gp_std_is_small_on_data_and_large_far_away() -> None:
@@ -100,21 +118,26 @@ def test_gp_update_adds_data_and_improves() -> None:
 def test_gp_call_returns_the_mean_in_the_input_dtype() -> None:
     """gp(x) is predict(x).mean, with the dtype of x."""
     x, y = toy_data(20)
-    gp = GPSurrogate(kernel="rbf")
+    gp = GPSurrogate()
     gp.fit(x, y)
     out = gp(x[:3])
     assert out.dtype == torch.float32
     assert torch.equal(out, gp.predict(x[:3]).mean)
 
 
-def test_gp_restarts_keep_a_good_fit() -> None:
-    """Several restarts still give an accurate model."""
-    x, y = toy_data(40)
-    x_test, y_test = toy_data(100, seed=1)
-    gp = GPSurrogate(n_restarts=3)
+@pytest.mark.parametrize("seed", range(5))
+def test_gp_single_fit_does_not_get_stuck(seed: int) -> None:
+    """One fit is enough: no output collapses to "everything is noise".
+
+    Without BoTorch's lengthscale prior, a single fit sometimes explained one
+    of these outputs entirely as noise and predicted only its mean.
+    """
+    x, y = toy_data(60, seed=10 + seed)
+    x_test, y_test = toy_data(200, seed=1)
+    gp = GPSurrogate()
     gp.fit(x, y)
     error = ((gp(x_test) - y_test) ** 2).mean(0)
-    assert (error < 0.1 * y_test.var(0)).all()
+    assert (error < 0.05 * ((y.mean(0) - y_test) ** 2).mean(0)).all()
 
 
 def test_gp_must_be_fitted_first() -> None:
