@@ -168,6 +168,7 @@ name = "ams-gfn"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "botorch" },
     { name = "datasets" },
     { name = "gdstk" },
     { name = "gflownet" },
@@ -199,6 +200,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "botorch", specifier = ">=0.18.1" },
     { name = "datasets", specifier = ">=5.2.0" },
     { name = "gdstk", specifier = ">=1.0.2" },
     { name = "gflownet", git = "https://github.com/alexhernandezgarcia/gflownet?rev=621617801e63c5c24aba63baa82987133cbe0239" },

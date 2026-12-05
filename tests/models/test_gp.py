@@ -43,3 +43,110 @@ def test_gp_surrogate_rejects_unknown_kernel() -> None:
 def test_gp_surrogate_is_a_module() -> None:
     """GPSurrogate is an nn.Module, so it can be called like any model."""
     assert isinstance(GPSurrogate(), torch.nn.Module)
+
+
+def toy_data(n: int, seed: int = 0) -> tuple[torch.Tensor, torch.Tensor]:
+    """Smooth 3-output function of 4 inputs in [-0.5, 0.6] (like moves in µm)."""
+    g = torch.Generator().manual_seed(seed)
+    x = torch.rand(n, 4, generator=g) * 1.1 - 0.5
+    y = torch.stack(
+        [
+            torch.sin(3 * x[:, 0]) + x[:, 1],
+            x[:, 2] ** 2 - x[:, 3],
+            10.0 + 5.0 * x[:, 0] * x[:, 3],  # other scale and offset
+        ],
+        dim=1,
+    )
+    return x, y
+
+
+def test_gp_learns_a_smooth_function() -> None:
+    """On held-out points, the GP is far better than predicting the mean."""
+    x, y = toy_data(60)
+    x_test, y_test = toy_data(200, seed=1)
+    gp = GPSurrogate()
+    gp.fit(x, y)
+    pred = gp.predict(x_test)
+    assert pred.mean.shape == pred.std.shape == (200, 3)
+    gp_error = ((pred.mean - y_test) ** 2).mean(0)
+    baseline_error = ((y.mean(0) - y_test) ** 2).mean(0)
+    assert (gp_error < 0.1 * baseline_error).all()
+
+
+def test_gp_std_is_small_on_data_and_large_far_away() -> None:
+    """The GP is sure near its training points and unsure far from them."""
+    x, y = toy_data(40)
+    gp = GPSurrogate()
+    gp.fit(x, y)
+    near = gp.predict(x[:5]).std
+    far = gp.predict(torch.full((5, 4), 5.0)).std
+    assert (far > 10 * near).all()
+
+
+def test_gp_update_adds_data_and_improves() -> None:
+    """Update keeps the old data, adds the new, and lowers the test error."""
+    x, y = toy_data(10)
+    x_new, y_new = toy_data(50, seed=2)
+    x_test, y_test = toy_data(200, seed=1)
+    gp = GPSurrogate()
+    gp.fit(x, y)
+    before = ((gp(x_test) - y_test) ** 2).mean()
+    gp.update(x_new, y_new)
+    after = ((gp(x_test) - y_test) ** 2).mean()
+    assert gp.train_x is not None and gp.train_x.shape == (60, 4)
+    assert after < before
+
+
+def test_gp_call_returns_the_mean_in_the_input_dtype() -> None:
+    """gp(x) is predict(x).mean, with the dtype of x."""
+    x, y = toy_data(20)
+    gp = GPSurrogate(kernel="rbf")
+    gp.fit(x, y)
+    out = gp(x[:3])
+    assert out.dtype == torch.float32
+    assert torch.equal(out, gp.predict(x[:3]).mean)
+
+
+def test_gp_restarts_keep_a_good_fit() -> None:
+    """Several restarts still give an accurate model."""
+    x, y = toy_data(40)
+    x_test, y_test = toy_data(100, seed=1)
+    gp = GPSurrogate(n_restarts=3)
+    gp.fit(x, y)
+    error = ((gp(x_test) - y_test) ** 2).mean(0)
+    assert (error < 0.1 * y_test.var(0)).all()
+
+
+def test_gp_must_be_fitted_first() -> None:
+    """Predicting or updating before fit raises a clear error."""
+    gp = GPSurrogate()
+    x, y = toy_data(5)
+    with pytest.raises(RuntimeError, match="fit"):
+        gp.predict(x)
+    with pytest.raises(RuntimeError, match="fit"):
+        gp.update(x, y)
+
+
+@pytest.mark.parametrize(
+    "x, y",
+    [
+        (torch.zeros(5), torch.zeros(5, 3)),  # x not 2-D
+        (torch.zeros(5, 4), torch.zeros(5, 2)),  # wrong number of targets
+        (torch.zeros(5, 4), torch.zeros(4, 3)),  # different N
+        (torch.zeros(1, 4), torch.zeros(1, 3)),  # a single point
+        (torch.full((5, 4), float("nan")), torch.zeros(5, 3)),  # NaN
+    ],
+)
+def test_gp_fit_rejects_bad_data(x: torch.Tensor, y: torch.Tensor) -> None:
+    """Badly shaped or non-finite data raise ValueError."""
+    with pytest.raises(ValueError):
+        GPSurrogate().fit(x, y)
+
+
+def test_gp_predict_rejects_wrong_feature_count() -> None:
+    """Inputs with another number of features than the training data fail."""
+    x, y = toy_data(10)
+    gp = GPSurrogate()
+    gp.fit(x, y)
+    with pytest.raises(ValueError):
+        gp.predict(torch.zeros(3, 5))
