@@ -174,7 +174,8 @@ class GPSurrogate(nn.Module):
             )
         else:
             # Same kernel and minimum lengthscale as BoTorch's, without prior.
-            min_lengthscale = GreaterThan(MIN_LENGTHSCALE) # if we are not using the prior, for numerical stability 
+            # Without the prior, the minimum is needed for numerical stability.
+            min_lengthscale = GreaterThan(MIN_LENGTHSCALE)
             if self.kernel == "rbf":
                 covar_module = RBFKernel(
                     ard_num_dims=d, lengthscale_constraint=min_lengthscale
