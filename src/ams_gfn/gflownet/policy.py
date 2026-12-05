@@ -49,7 +49,7 @@ def _mlp(i: int, h: int, o: int) -> nn.Sequential:
 def _with_mask(values: Tensor, mask: Tensor | None, width: int) -> Tensor:
     """Symlog-scaled features followed by their missing-value mask.
 
-    Same input scaling as the surrogate GNN (``models.surrogate.PEXGNN``), so
+    Same input scaling as the surrogate GNN (``models.pex_gnn.PEXGNN``), so
     both read the converter's features the same way.
     """
     values = values.reshape(-1, width).float()
