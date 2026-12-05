@@ -266,7 +266,7 @@ ams-gfn/
 │   │   └── __init__.py
 │   ├── models/
 │   │   ├── __init__.py
-│   │   └── surrogate.py            # PEX surrogate GNN and its training loop
+│   │   └── pex_gnn.py               # PEX surrogate GNN
 │   ├── objectives/
 │   │   └── __init__.py
 │   ├── training/
