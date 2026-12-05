@@ -1,0 +1,5 @@
+_target: ams_gfn.models.pex_gnn.PEXGNN
+hidden_dim: 128
+num_layers: 4
+output_dim: 3
+dropout: 0.1
