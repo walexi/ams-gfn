@@ -1,4 +1,4 @@
-"""Define PyTorch Geometric datasets and dataset preprocessing utilities."""
+"""PyG graph datasets and preprocessing utilities for OSIRIS circuit data."""
 
 import os.path as osp
 from collections.abc import Callable
@@ -32,20 +32,20 @@ PEX_LOG10_FLOOR = 1e-12
 
 
 def _pex_target(pex_score: Any) -> torch.Tensor | None:
-    """Return the log10 per-band PEX values of one OSIRIS row as a graph target.
+    """Convert one row's PEX scores to a log10 graph-level target.
 
     ``pex_score`` holds one ``[band_start, band_end, pex_value]`` row per
     frequency band. Only the PEX values are kept; the band bounds are sample
-    indices that differ between circuit families. Recover a PEX value from a
-    target or model prediction with ``10 ** value``.
+    indices that differ between circuit families. Scores are RMSE values in
+    volts; convert a target or prediction back to volts with ``10 ** value``.
 
     Args:
         pex_score: Nested ``pex_score`` cell from the OSIRIS summary table, or a
             missing value.
 
     Returns:
-        A ``[1, number_of_bands]`` tensor of ``log10`` PEX values, or ``None``
-        when the row has no score.
+        A ``[1, number_of_bands]`` tensor of log10 PEX scores, or ``None`` if
+        the row has no score. Zero scores are floored to keep the target finite.
     """
     if pex_score is None or (np.isscalar(pex_score) and pd.isna(pex_score)):
         return None
@@ -60,11 +60,11 @@ def _pex_target(pex_score: Any) -> torch.Tensor | None:
 
 
 class CircuitGraphDataset(Dataset):
-    """Represent circuit rows as an in-memory PyG graph dataset.
+    """Build and cache PyG circuit graphs from rows in a summary table.
 
-    Each row requires ``netlist_member``, ``layout_member``, and ``pex_score``.
-    The third ``pex_score`` column is attached to the graph as ``y`` and
-    contains RMSE-in-volts values for the low, mid, and high frequency bands.
+    Each row must contain ``netlist_member``, ``layout_member``, and
+    ``pex_score``. The third value of each frequency-band row is the RMSE score
+    in volts; the graph stores its log10 as the corresponding value in ``y``.
     """
 
     def __init__(
@@ -86,9 +86,9 @@ class CircuitGraphDataset(Dataset):
             root: Root directory where processed graph samples are stored.
             table: DataFrame containing one circuit sample per row. It must
                 include ``netlist_member``, ``layout_member``, and ``pex_score``.
-                Column index 2 of the ``pex_score`` matrix provides the three
-                frequency-band RMSE values in volts. Each graph stores the row's
-                ``log10`` PEX values as its graph-level target ``y``
+                Column index 2 of each ``pex_score`` row provides a frequency-
+                band RMSE value in volts. Each graph stores its log10 PEX scores
+                as the graph-level target ``y``.
             components_model_vocab: Mapping from component model names to
                 vocabulary indices.
             proximity_radius_um: Maximum layout proximity distance in micrometers
@@ -133,54 +133,58 @@ class CircuitGraphDataset(Dataset):
         """Return the filenames used to store processed graph samples."""
         return [f"data_{idx}.pt" for idx in range(len(self.table))]
 
-    def process(self):
-        """Build and save graphs with their three-band PEX targets."""
+    def process(self) -> None:
+        """Build and save graphs with log10 PEX scores in ``y``."""
         logger.info(
             "Processing %d circuit rows into %s",
             len(self.table),
             self.processed_dir,
         )
-        idx = 0
-        for row in self.table.itertuples(index=False):
+        converter = CircuitHeteroDataConverter(
+            self.components_model_vocab,
+            missing_value_policy=self.missing_value_policy,
+            include_masks=self.include_masks,
+        )
+        processed_count = 0
+        for row_idx, row in enumerate(self.table.itertuples(index=False)):
             spice_file: Path = Path(row.netlist_member)  # ty: ignore[missing-attribute]
-            gsdii_file: Path = Path(row.layout_member)  # ty: ignore[missing-attribute]
+            gdsii_file: Path = Path(row.layout_member)  # ty: ignore[missing-attribute]
             logger.debug(
                 "Processing row %d: SPICE=%s, GDSII=%s",
-                idx,
+                row_idx,
                 spice_file,
-                gsdii_file,
+                gdsii_file,
             )
             try:
                 circuit = build_circuit(
-                    spice_file, gsdii_file, self.proximity_radius_um
+                    spice_file, gdsii_file, self.proximity_radius_um
                 )
-                circuit_graph = CircuitHeteroDataConverter(
-                    self.components_model_vocab,
-                    missing_value_policy=self.missing_value_policy,
-                    include_masks=self.include_masks,
-                ).convert(circuit)
+                circuit_graph = converter.convert(circuit)
                 target = _pex_target(getattr(row, "pex_score", None))
             except Exception:
-                logger.exception("Failed to process dataset row %d", idx)
+                logger.exception("Failed to process dataset row %d", row_idx)
                 raise
 
             if target is not None:
                 circuit_graph.y = target
 
             if self.pre_filter is not None and not self.pre_filter(circuit_graph):
-                logger.debug("Filtered out dataset row %d", idx)
+                logger.debug("Filtered out dataset row %d", row_idx)
                 continue
 
             if self.pre_transform is not None:
                 circuit_graph = self.pre_transform(circuit_graph)
 
-            torch.save(circuit_graph, osp.join(self.processed_dir, f"data_{idx}.pt"))
-            idx += 1
-        logger.info("Processed %d circuit graphs", idx)
+            torch.save(
+                circuit_graph,
+                osp.join(self.processed_dir, f"data_{processed_count}.pt"),
+            )
+            processed_count += 1
+        logger.info("Processed %d circuit graphs", processed_count)
 
     def len(self) -> int:
         """Return the number of graph samples."""
-        return len(list(Path(self.processed_dir).glob("data_*.pt")))
+        return sum(1 for _ in Path(self.processed_dir).glob("data_*.pt"))
 
     def get(self, idx: int) -> HeteroData:
         """Return one graph sample by integer index."""
@@ -196,9 +200,10 @@ class OsirisCircuitDataset:
     """Load OSIRIS and create train, validation, and test graph datasets.
 
     This wrapper reads an OSIRIS parquet summary, splits it, and initializes one
-    :class:`CircuitGraphDataset` for each split. The summary uses
-    ``circuit_family`` for stratification and must include the graph dataset's
-    ``netlist_member``, ``layout_member``, and ``pex_score`` columns.
+    :class:`CircuitGraphDataset` for each split. Each split uses a separate
+    cache directory to prevent processed graphs from different splits from
+    sharing files. The summary uses ``circuit_family`` for stratification and
+    must include ``netlist_member``, ``layout_member``, and ``pex_score``.
     """
 
     def __init__(
@@ -207,13 +212,13 @@ class OsirisCircuitDataset:
         src: str,
         summary_filename: str,
         components_model_vocab_filename: str,
-        *,
         test_fraction: float = 0.2,
         validation_fraction: float = 0.1,
         split_seed: int = 42,
         validation_seed: int = 43,
         limit: float | None = None,
         circuit_family: CircuitFamily | None = None,
+        proximity_radius_um: float = 15,
         missing_value_policy: MissingValuePolicy = MissingValuePolicy.MASK,
         include_masks: bool = True,
         transform: Callable[[HeteroData], Any] | None = None,
@@ -221,10 +226,11 @@ class OsirisCircuitDataset:
         """Load OSIRIS and initialize graph datasets for each split.
 
         Args:
-            root: Optional local root retained for future artifact resolution.
-            src: Dataset source path, with ``$root`` expanded to ``root``.
-            summary_filename: Parquet file containing the OSIRIS summary table
-                with circuit-family, file-member, and PEX-score fields.
+            root: Path substituted for ``$root`` in ``src``.
+            src: OSIRIS source directory; any ``$root`` placeholder is replaced
+                with ``root``.
+            summary_filename: Parquet summary containing circuit-family,
+                file-member, and PEX-score columns.
             components_model_vocab_filename: YAML file mapping component
                 model names to vocabulary indices.
             test_fraction: Fraction reserved for the deterministic test split.
@@ -234,13 +240,15 @@ class OsirisCircuitDataset:
             validation_seed: Seed for the reproducible train/validation shuffle.
             limit: Optional fraction of the table to retain before splitting.
             circuit_family: Optional circuit family to include in the dataset.
+            proximity_radius_um: Maximum layout proximity distance in
+                micrometers used when building each circuit graph.
             missing_value_policy: Policy for handling missing circuit values.
             include_masks: Whether to include masks for missing values.
             transform: Lazy PyG transform applied to retrieved graphs.
 
         Raises:
             ValueError: If either split fraction is outside its valid range or
-                leaves no training samples, or if required graph-processing
+                fewer than three rows remain, or required graph-processing
                 columns are missing.
         """
         data_path = src.replace("$root", root)
@@ -267,6 +275,8 @@ class OsirisCircuitDataset:
             len(components_model_vocab),
         )
 
+        self.n_components = len(components_model_vocab)
+
         train_table, validation_table, test_table = _split_osiris_table(
             table,
             test_fraction=test_fraction,
@@ -278,26 +288,29 @@ class OsirisCircuitDataset:
         )
 
         self.train = CircuitGraphDataset(
-            data_path,
+            osp.join(data_path, "train"),
             train_table,
             components_model_vocab,
             transform=transform,
+            proximity_radius_um=proximity_radius_um,
             missing_value_policy=missing_value_policy,
             include_masks=include_masks,
         )
         self.validation = CircuitGraphDataset(
-            data_path,
+            osp.join(data_path, "val"),
             validation_table,
             components_model_vocab,
             transform=transform,
+            proximity_radius_um=proximity_radius_um,
             missing_value_policy=missing_value_policy,
             include_masks=include_masks,
         )
         self.test = CircuitGraphDataset(
-            data_path,
+            osp.join(data_path, "test"),
             test_table,
             components_model_vocab,
             transform=transform,
+            proximity_radius_um=proximity_radius_um,
             missing_value_policy=missing_value_policy,
             include_masks=include_masks,
         )
@@ -311,33 +324,57 @@ class OsirisCircuitDataset:
 
 def _split_osiris_table(
     table: pd.DataFrame,
-    *,
     test_fraction: float,
     validation_fraction: float,
     split_seed: int,
     validation_seed: int,
+    *,
     limit: float | None = None,
     circuit_family: CircuitFamily | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Split an OSIRIS table into train, validation, and test tables."""
+    """Split an OSIRIS table into train, validation, and test partitions.
+
+    The test set is split from the full table first. The validation set is
+    then split from the remaining training pool. Both splits are stratified by
+    circuit family and use their respective seeds.
+
+    Args:
+        table: OSIRIS rows to split, including ``circuit_family``.
+        test_fraction: Fraction reserved for the test set.
+        validation_fraction: Fraction of the remaining pool reserved for
+            validation.
+        split_seed: Seed for the train/test split.
+        validation_seed: Seed for the train/validation split.
+        limit: Optional fraction of the table to retain before splitting.
+        circuit_family: Optional family used to filter rows before splitting.
+
+    Returns:
+        The training, validation, and test tables, in that order.
+
+    Raises:
+        ValueError: If either split fraction is outside ``(0, 1)`` or fewer
+            than three rows remain after filtering.
+    """
     if not 0 < test_fraction < 1:
         raise ValueError("test_fraction must be between 0 and 1")
     if not 0 < validation_fraction < 1:
         raise ValueError("validation_fraction must be between 0 and 1")
-    if len(table) < 3:
-        raise ValueError("At least three rows are required for three splits")
-
     if circuit_family is not None:
         logger.info("Filtering OSIRIS table to circuit family %s", circuit_family)
         table = table[table["circuit_family"] == circuit_family]
         table = table.reset_index(drop=True)
+        if len(table) < 3:
+            raise ValueError("At least three rows are required for three splits")
 
     if limit is not None:
         logger.info("Limiting OSIRIS table to a %.2f fraction before splitting", limit)
         table, _ = train_test_split(
             table, train_size=limit, stratify=table["circuit_family"], random_state=123
         )
-        table.reset_index(drop=True, inplace=True)
+        table = table.reset_index(drop=True)
+
+    if len(table) < 3:
+        raise ValueError("At least three rows are required for three splits")
 
     train_table, test_table = train_test_split(
         table,
@@ -353,9 +390,9 @@ def _split_osiris_table(
         random_state=validation_seed,
     )
 
-    train_table.reset_index(drop=True, inplace=True)
-    validation_table.reset_index(drop=True, inplace=True)
-    test_table.reset_index(drop=True, inplace=True)
+    train_table = train_table.reset_index(drop=True)
+    validation_table = validation_table.reset_index(drop=True)
+    test_table = test_table.reset_index(drop=True)
 
     logger.debug(
         "OSIRIS split sizes: train=%d, validation=%d, test=%d",

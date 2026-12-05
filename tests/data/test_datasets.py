@@ -254,9 +254,9 @@ def test_osiris_dataset_initializes_three_split_datasets(
     assert dataset.validation.table.equals(captured[1])
     assert dataset.test.table.equals(captured[2])
     assert parquet_paths == [tmp_path / "osiris" / "summary.parquet"]
-    assert dataset.train.root == str(tmp_path / "osiris")
-    assert dataset.validation.root == str(tmp_path / "osiris")
-    assert dataset.test.root == str(tmp_path / "osiris")
+    assert dataset.train.root == str(tmp_path / "osiris" / "train")
+    assert dataset.validation.root == str(tmp_path / "osiris" / "val")
+    assert dataset.test.root == str(tmp_path / "osiris" / "test")
 
 
 def test_pex_target_keeps_only_the_pex_value_of_each_band() -> None:
