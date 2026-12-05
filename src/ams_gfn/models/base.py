@@ -5,7 +5,8 @@ is. The GP (issue #15) follows ``ProbabilisticSurrogate``, so the active
 learning loop can use it, or later another model with uncertainty (e.g. an
 ensemble of GNNs).
 
-Targets use the dataset format: one PEX value per frequency band (in log space), shape ``(N, 3)``.
+Targets use the dataset format: one PEX value per frequency band (in log space),
+shape ``(N, 3)``.
 """
 
 from typing import NamedTuple, Protocol, runtime_checkable
