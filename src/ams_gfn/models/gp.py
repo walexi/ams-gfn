@@ -1,41 +1,41 @@
 """Gaussian process surrogate for active learning (issue #15).
 
-API for Ola
-
-The GP itself will be implemented with BoTorch / GPyTorch.
+Role: the GP is the active learning judge. The GFlowNet samples placements,
+the GP predicts their PEX with an uncertainty (``std``), the most uncertain /
+promising ones go to the real simulation, and their true PEX values are added
+with ``update``. The GP is only ever fitted on true PEX values (from
+simulation): the OSIRIS variants and the simulated active learning picks.
 
 Design:
 
-- One GP per circuit instance (e.g. ``miller_ota_645``): within an instance only
-  the placement changes, and the GFlowNet places one fixed circuit.
-
+- One GP per circuit instance (e.g. ``miller_ota_645``): its inputs only mean
+  something for one fixed circuit.
 - Input: the per-tile moves from the baseline layout, in µm
-  (``base.moves_to_features``), ``D = 2 * n_tiles``.
-
-
-- Target: the ``log10`` PEX per band, (3 values), ``(N, 3)``, as in the dataset.
-
+  (``base.moves_to_features``), ``D = 2 * n_tiles``. The router is deterministic
+  given a placement, so the PEX after routing is a function of the moves.
+- Target: the PEX per band, as in the dataset ``y``, shape ``(N, 3)``.
 - Training data, for one instance: its ~100 OSIRIS variants, plus the layouts
   added by active learning. The dataset is small, so an exact GP is fine.
+
+The GP itself will be implemented with BoTorch / GPyTorch.
 """
 
-from collections.abc import Sequence
-from typing import Any
+from torch import Tensor, nn
 
-from torch import Tensor
-
-from ams_gfn.active_learning.base import SurrogatePrediction
+from ams_gfn.models.base import SurrogatePrediction
 
 
-class GPSurrogate:
+class GPSurrogate(nn.Module):
     """Exact GP, one independent output per PEX band.
 
     In practice 3 independent GPs (e.g. BoTorch ``ModelListGP``), one per band,
-    all taking the same input. ``predict`` returns the 3 bands, ``(N, 3)``; they
-    are averaged into one energy later using ``OsirisSurrogateProxy``.
+    all taking the same input. Fitting maximises the marginal likelihood on all
+    the training data at once (no mini-batches), so the training script calls
+    ``fit`` instead of the training loop.
 
-    Follows ``base.ProbabilisticSurrogate``. Fitting maximises the marginal
-    likelihood on all the training data.
+    Follows ``base.ProbabilisticSurrogate``. It is an ``nn.Module``, so
+    ``gp(x)`` returns the predicted mean like any model (e.g. for the trainer's
+    validation and test metrics); ``predict`` also gives the std.
 
     Args:
         n_targets: Number of outputs (3 PEX bands).
@@ -47,6 +47,7 @@ class GPSurrogate:
         self, n_targets: int = 3, kernel: str = "matern52", n_restarts: int = 1
     ) -> None:
         """Store the settings; the model is built in ``fit``."""
+        super().__init__()
         if kernel not in ("matern52", "rbf"):
             raise ValueError(f"Unknown kernel {kernel!r}.")
         self.n_targets = n_targets
@@ -67,9 +68,6 @@ class GPSurrogate:
         """Return the predictive mean and std, each ``(len(x), n_targets)``."""
         raise NotImplementedError
 
-    def score(self, layouts: Sequence[Any]) -> Tensor:
-        """``LayoutScorer`` for ``OsirisSurrogateProxy``: predicted mean ``(B, 3)``.
-
-        ``layouts`` must already be feature vectors (``moves_to_features``).
-        """
-        raise NotImplementedError
+    def forward(self, x: Tensor) -> Tensor:
+        """Predicted mean ``(len(x), n_targets)``, so ``gp(x)`` works like a model."""
+        return self.predict(x).mean

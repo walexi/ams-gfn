@@ -1,14 +1,14 @@
-"""Tests for the surrogate interface and the GP surrogate API."""
+"""Tests for the probabilistic surrogate interface and the GP surrogate API."""
 
 import numpy as np
 import pytest
 import torch
 
-from ams_gfn.active_learning.base import (
+from ams_gfn.models.base import (
     ProbabilisticSurrogate,
     moves_to_features,
 )
-from ams_gfn.active_learning.gp_surrogate import GPSurrogate
+from ams_gfn.models.gp import GPSurrogate
 
 
 def test_moves_to_features_flattens_and_converts_to_um() -> None:
@@ -38,3 +38,8 @@ def test_gp_surrogate_rejects_unknown_kernel() -> None:
     """Only the supported kernels are accepted."""
     with pytest.raises(ValueError):
         GPSurrogate(kernel="linear")
+
+
+def test_gp_surrogate_is_a_module() -> None:
+    """GPSurrogate is an nn.Module, so it can be called like any model."""
+    assert isinstance(GPSurrogate(), torch.nn.Module)

@@ -1,11 +1,11 @@
-"""Interface shared by the surrogates used in active learning.
+"""Interface for surrogates that predict with uncertainty (active learning).
 
-A surrogate predicts the PEX target of a layout and how unsure it is. The GNN
-(issue #1) and the GP (issue #15) both follow ``ProbabilisticSurrogate``, so the
-trainer (issue #2) and the active learning loop can use either one.
+A probabilistic surrogate predicts the PEX target of a layout and how unsure it
+is. The GP (issue #15) follows ``ProbabilisticSurrogate``, so the active
+learning loop can use it, or later another model with uncertainty (e.g. an
+ensemble of GNNs).
 
-Targets use the dataset format (``_pex_target`` in ``ams_gfn.data.datasets``):
-one ``log10`` PEX value per frequency band, shape ``(N, 3)``.
+Targets use the dataset format: one PEX value per frequency band (in log space), shape ``(N, 3)``.
 """
 
 from typing import NamedTuple, Protocol, runtime_checkable
