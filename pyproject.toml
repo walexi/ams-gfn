@@ -13,8 +13,10 @@ dependencies = [
     "wandb>=0.31.3",
     "datasets>=5.2.0",
     "gdstk>=1.0.2",
+    "gflownet",
     "huggingface-hub>=2.5.0",
     "klayout>=0.30.14",
+    "numpy>=2",
     "pandas>=2.2.0",
     "pyyaml>=6.0",
     "scikit-learn>=1.9.1",
@@ -36,6 +38,20 @@ dev = [
 ]
 
 
+[tool.uv.sources]
+# GFlowNet library (not on PyPI).
+gflownet = { git = "https://github.com/alexhernandezgarcia/gflownet", rev = "621617801e63c5c24aba63baa82987133cbe0239" }
+
+[tool.uv]
+# gflownet pins torch==2.5.1 and numpy<2, which have no Python 3.13 wheels on
+# macOS. Its own test suite passes with torch 2.9 / numpy 2, so lift the pins.
+override-dependencies = ["torch>=2.9", "numpy>=2"]
+
+[[tool.mypy.overrides]]
+# The gflownet library gives no type hints.
+module = ["gflownet.*"]
+ignore_missing_imports = true
+
 [tool.ruff]
 line-length = 88
 target-version = "py313"
@@ -52,6 +68,10 @@ testpaths = ["tests"]
 
 [tool.mypy]
 ignore_missing_imports = true
+# Map files to modules by path, so tests/data/conftest.py and
+# tests/gflownet/conftest.py are distinct modules instead of two "conftest".
+mypy_path = "src"
+explicit_package_bases = true
 
 [build-system]
 requires = ["hatchling"]

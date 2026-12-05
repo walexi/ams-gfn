@@ -1,0 +1,43 @@
+defaults:
+  - base
+
+_target_: ams_gfn.gflownet.env.PlacementEnv
+
+id: ams_placement
+circuit_name: miller_ota
+# Components, sizes in grid cells. This list is the placement order only with
+# order: given (see below); the default order: connectivity reorders them.
+# TODO: generate from the parsed OSIRIS netlist (Component.bw/bh / cell_um).
+components:
+  - {name: M1, width: 3, height: 2}
+  - {name: M2, width: 3, height: 2}
+  - {name: M3, width: 3, height: 2}
+  - {name: M4, width: 3, height: 2}
+  - {name: M5, width: 3, height: 2}
+  - {name: M6, width: 3, height: 2}
+  - {name: M7, width: 3, height: 2}
+  - {name: M8, width: 3, height: 2}
+# Signal nets, as 0-based component indices (supplies omitted).
+nets:
+  - {name: tail, components: [0, 1, 4]}         # M1, M2, M5
+  - {name: mirror, components: [0, 2, 3]}       # M1 drain / mirror gate
+  - {name: stage1_out, components: [1, 3, 5]}   # M2, M4, M6
+  - {name: out, components: [5, 6]}             # M6, M7
+  - {name: bias, components: [4, 6, 7]}         # M5, M7, M8
+# Grid
+height: 100
+width: 100
+# TODO: agree on the cell size.
+cell_um: 0.1
+# Minimum spacing between components, in cells.
+spacing: 0
+# Orientations the policy can choose (OrientationType names, ams_gfn.data.enum).
+# R0, MY, MX, R180 = ALIGN's N, FN, FS, S, the only ones OSIRIS uses (checked on
+# 60 layouts, all 5 families). R90 / R270 would swap width and height.
+orientations: [R0, MY, MX, R180]
+# Fixed placement order (P_B = 1) or learned order (uniform P_B over placed
+# components).
+fixed_order: true
+# Fixed order: "connectivity" (most-connected first, then strongest links to the
+# components already placed) or "given" (the component list order above).
+order: connectivity

@@ -1,0 +1,39 @@
+# @package _global_
+# Toy Miller OTA placement with the HPWL placeholder reward.
+#
+# Run from a checkout of the gflownet library, with ams-gfn installed in the
+# same environment:
+#   python train.py hydra.searchpath=[file://<path-to-ams-gfn>/configs/gflownet] \
+#     +experiments=ams/miller_ota
+
+defaults:
+  - override /env: ams_placement
+  - override /proxy: ams_hpwl
+  - override /policy: ams_placement
+  - override /gflownet: trajectorybalance
+  - override /loss: trajectorybalance
+  - override /logger: base
+
+env:
+  height: 16
+  width: 16
+
+gflownet:
+  random_action_prob: 0.1
+  optimizer:
+    batch_size:
+      forward: 16
+    lr: 0.001
+    z_dim: 16
+    lr_z_mult: 100
+    n_train_steps: 2000
+
+evaluator:
+  first_it: false
+  period: -1
+  checkpoints_period: 500
+  n: 100
+  top_k: 10
+  top_k_period: -1
+
+n_samples: 100
