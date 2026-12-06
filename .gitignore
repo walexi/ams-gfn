@@ -33,3 +33,6 @@ outputs/
 .env.*
 !.env.example
 .vscode/
+
+# Logs
+*.log
