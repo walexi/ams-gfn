@@ -78,6 +78,26 @@ The dataset API uses `test_fraction`, `validation_fraction`, `split_seed`, and
 `circuit_family` settings are useful for debugging or selecting a subset of
 OSIRIS.
 
+Processed graphs are cached under each split's `processed/` directory. Cache
+identity includes the ordered input paths, targets, vocabulary, radius and
+missing-value settings; old caches are not reused. The first run with this
+cache format rebuilds the graphs and may take a long time. Set `data.cache_dir`
+to a directory on node-local storage to keep the graph cache separate from the
+source files; node-local caches may disappear when the job ends.
+
+The cache does not hash the contents of the referenced SPICE or GDSII files or
+the preprocessing code. Change `data.cache_tag` to rebuild after changing them.
+Direct `CircuitGraphDataset` calls with a `pre_filter` or `pre_transform` use a
+fresh cache each time because arbitrary callbacks cannot be fingerprinted
+reliably. Existing caches are not deleted automatically.
+
+Per-circuit parsing and conversion messages are logged at DEBUG. Enable them
+when diagnosing data issues with the Hydra override `hydra.verbose=ams_gfn.data`.
+
+For four-GPU training, request enough Slurm CPUs for four training processes
+and their data-loader workers; `training.num_workers` is **per GPU**, not per
+job. Benchmark worker counts against the CPUs and storage available.
+
 The data pipeline can be initialized directly from Python:
 
 ```python

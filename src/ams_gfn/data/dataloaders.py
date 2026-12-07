@@ -4,7 +4,12 @@ from logging import Logger
 
 from torch_geometric.loader import DataLoader
 
-from ams_gfn.utils.logging import get_logger
+from ams_gfn.utils.logging import (
+    get_logger,
+    rank_zero_debug,
+    rank_zero_error,
+    rank_zero_info,
+)
 
 logger: Logger = get_logger(__name__)
 
@@ -16,7 +21,8 @@ def create_dataloaders(
     num_workers: int = 0,
 ) -> dict[str, DataLoader]:
     """Create train, validation, and test data loaders for a dataset bundle."""
-    logger.info(
+    rank_zero_info(
+        logger,
         "Creating data loaders: train=%d, validation=%d, test=%d, "
         "batch_size=%d, num_workers=%d",
         len(dataset_bundle.train),
@@ -26,10 +32,12 @@ def create_dataloaders(
         num_workers,
     )
     if batch_size <= 0:
-        logger.error("batch_size must be positive; received %d", batch_size)
+        rank_zero_error(logger, "batch_size must be positive; received %d", batch_size)
         raise ValueError("batch_size must be positive")
     if num_workers < 0:
-        logger.error("num_workers cannot be negative; received %d", num_workers)
+        rank_zero_error(
+            logger, "num_workers cannot be negative; received %d", num_workers
+        )
         raise ValueError("num_workers cannot be negative")
 
     loaders = {
@@ -52,5 +60,5 @@ def create_dataloaders(
             num_workers=num_workers,
         ),
     }
-    logger.debug("Created data loaders with keys: %s", tuple(loaders))
+    rank_zero_debug(logger, "Created data loaders with keys: %s", tuple(loaders))
     return loaders

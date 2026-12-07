@@ -16,7 +16,7 @@ from ams_gfn.gflownet.routing import LayoutScorer, Router
 
 
 class HPWLProxy(Proxy):
-    """Placeholder energy: mean normalised half-perimeter wirelength.
+    """Baseline energy: mean normalised half-perimeter wirelength.
 
     Each net's HPWL is measured between the centres of its placed components and
     divided by (W + H). Incomplete placements (dead ends) add

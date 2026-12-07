@@ -14,7 +14,7 @@ final layout is good. It is built on the
 | `ams_gfn.gflownet.env.PlacementEnv` | `GFlowNetEnv` | The rules: states, actions, what is allowed, parents |
 | `ams_gfn.gflownet.policy.PlacementPolicy` | `Policy` | The model that decides each action (`type: placement`) |
 | `ams_gfn.gflownet.proxy.HPWLProxy` | `Proxy` | Temporary reward: short wires = good |
-| `ams_gfn.gflownet.proxy.OsirisSurrogateProxy` | `Proxy` | Real reward: route, then predict PEX (router not built yet) |
+| `ams_gfn.gflownet.proxy.OsirisSurrogateProxy` | `Proxy` | Route with OSIRIS, then predict PEX with the trained PEXGNN |
 
 ## The big picture
 
@@ -23,15 +23,17 @@ GFlowNet places all devices                  (env + policy)
         ↓
 1. export the placement as JSON              (env.to_placement_dict / to_circuit_graph)
         ↓
-2. router draws the wires                    ← OsirisRouter (not built yet)
+2. router draws the wires                    ← OsirisRouter (OSIRIS `schematic2layout` + LVS)
         ↓
 3. surrogate predicts the PEX score          ← surrogate GNN (issues #1, #2)
         ↓
 4. turn it into an energy, then a reward     (OsirisSurrogateProxy)
 ```
 
-Until steps 2 and 3 exist, training uses `HPWLProxy`, which skips them and
-scores the placement by wirelength directly.
+`HPWLProxy` remains available for fast placement-policy tests. Training uses
+`OsirisSurrogateProxy`, which routes each complete candidate and passes the
+routed GDS through the same graph converter and `PEXGNN` architecture used in
+supervised training.
 
 ## How one device is placed
 
@@ -121,7 +123,7 @@ and the uniform backward policy (`policy.backward: null`) gives `P_B = 1/t`.
 - `env.to_circuit_graph(state)`: the placement **plus the connections** (which
   nets join which devices), as JSON.
 
-### `OsirisSurrogateProxy` (the real reward, later)
+### `OsirisSurrogateProxy`
 
 For each finished placement:
 
@@ -140,13 +142,15 @@ For each finished placement:
 becomes infinite in float32 once `beta * energy` goes above ~88 (for example
 `beta = -10` with an energy of `-10` gives `exp(100)`).
 
-### What is still missing: the router
-
-`routing.OsirisRouter` is only a placeholder for now. The OSIRIS router
-(`schematic2layout`) does not take absolute positions: it takes **moves**
-(`dx, dy` in nm) of each tile from the original OSIRIS layout. So our placement
-has to be converted into moves from that baseline first. `schematic2layout` is
-a Linux program: run it on the cluster
+OSIRIS' `schematic2layout` does not take absolute positions: it takes **moves**
+(`dx, dy` in nm) of each tile from the original layout. `OsirisRouter` matches
+GDS tiles to SPICE components, translates each component's tile group from the
+baseline, snaps Y moves to the PDK's M2 track pitch, and submits the full move
+vector once per candidate. It then runs LVS and rejects routing failures.
+Rotation is disabled because this OSIRIS reroute interface only translates
+tiles. ALIGN can still reject geometrically invalid placements (for example,
+when the global router finds no path); those samples receive the configured
+unroutable penalty.
 
 ## Using a real circuit
 
@@ -167,28 +171,57 @@ env = PlacementEnv(**spec.env_kwargs(), height=80, width=80)
 
 ## Running training
 
-The library's `train.py` and its Hydra configs are not part of the installed
-package, so run from a checkout of the library (at the commit pinned in
-`pyproject.toml`), with this repo installed in the same environment, and tell
-Hydra where our configs are:
+Set `surrogate.checkpoint` in `configs/gflownet_train.yaml` to the supervised
+PEXGNN `best_model.ckpt` (or its training output directory). In
+`configs/gflownet/proxy/ams_pex_surrogate.yaml`, leave `router.template_dir: null`
+to generate a per-run baseline from the selected dataset SPICE and its family
+`.const.json`. Set `router.template_dir` only when you already have a prepared
+OSIRIS working directory with a baseline GDS and routing intermediates. The
+OSIRIS code archive must be extracted on the Linux compute node; update
+`router.osiris_root` if it is in another location. `router.baseline_gds` is only
+used with a custom prepared template.
 
 ```bash
-git clone https://github.com/alexhernandezgarcia/gflownet.git
-cd gflownet
-git checkout 621617801e63c5c24aba63baa82987133cbe0239
-uv run --project /path/to/ams-gfn python train.py \
-  "hydra.searchpath=[file:///path/to/ams-gfn/configs/gflownet]" \
-  +experiments=ams/miller_ota
+unzip -n /home/mila/o/onabolao/scratch/amsgfn/osiris/downloads/code/osiris_code.zip \
+  -d /home/mila/o/onabolao/scratch/amsgfn/osiris/downloads/code/extracted
+# Set surrogate.checkpoint in configs/gflownet_train.yaml.
+uv run scripts/train_gflownet.py circuit_id=miller_ota_3 gflownet.device=cuda
 ```
 
-Our configs in `configs/gflownet/`:
+The selected circuit comes from `configs/data/osiris_dataset.yaml`; its model
+vocabulary is loaded from the configured `components_model_vocab_filename` (in
+this setup, `/home/mila/o/onabolao/scratch/amsgfn/osiris/dataset/components_model_vocab.yaml`).
+The runner uses the repository's existing W&B logger and GFlowNet's native TB
+optimizer/checkpoint writer. The final placement policy is saved alongside the
+GFlowNet `final.ckpt`.
+
+The main config is `configs/gflownet_train.yaml`; the component configs in
+`configs/gflownet/` set the dynamically generated environment, policy and PEX
+proxy:
+
+`proxy.router.tools_bin_dir` points to the local Magic/Netgen installation at
+`/home/mila/o/onabolao/scratch/amsgfn/osiris/tools/bin`; the runner prepends it
+to subprocess `PATH`, so no shell activation/export is needed. Update that
+config value if the tools are installed elsewhere. Production LVS also needs a
+SkyWater `sky130A` Magic technology directory. It has been installed at
+`<osiris_root>/1_input/pdk/sky130A` with Ciel, and OSIRIS' `1_pex.sh` now sets
+`PDK_ROOT` to `<osiris_root>/1_input/pdk` so Magic loads that technology. If
+you recreate the OSIRIS checkout elsewhere, install the same PDK there too.
+For a routing smoke test without LVS, pass `proxy.router.require_lvs=false`;
+this uses schematic2layout output without LVS validation and must not be used
+for production reward collection.
+
+A smoke run has confirmed baseline generation and no-op routing/LVS work. Some
+sampled placements can still be rejected by OSIRIS PNR (for example, when a pin
+lands off its legal grid); these receive `unroutable_energy` and are not scored
+by PEXGNN.
 
 | File | What it sets |
 |---|---|
-| `env/ams_placement.yaml` | the env: circuit, grid size, spacing, order |
-| `policy/ams_placement.yaml` | the policy model size |
-| `proxy/ams_hpwl.yaml` | the reward (wirelength for now), `alpha`, `beta` |
-| `experiments/ams/miller_ota.yaml` | picks the three above + training settings |
+| `env/ams_placement.yaml` | cell size, spacing, orientation and order; circuit geometry comes from OSIRIS data |
+| `policy/ams_placement.yaml` | policy model size and PEXGNN encoder warm-start |
+| `proxy/ams_pex_surrogate.yaml` | OSIRIS paths, PEX energy and exponential reward parameters |
+| `experiments/ams/miller_ota.yaml` | upstream-compatible experiment selection |
 
 ## Dependencies
 

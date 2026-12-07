@@ -9,7 +9,11 @@ from torch_geometric.data.hetero_data import HeteroData
 
 from ams_gfn.data.enum import CircuitStage, MissingValuePolicy
 from ams_gfn.data.types import Circuit
-from ams_gfn.utils.logging import get_logger
+from ams_gfn.utils.logging import (
+    get_logger,
+    rank_zero_debug,
+    rank_zero_error,
+)
 
 logger: Logger = get_logger(__name__)
 
@@ -64,6 +68,13 @@ class CircuitHeteroDataConverter:
         missing_value_policy: MissingValuePolicy = MissingValuePolicy.MASK,
         include_masks: bool = True,
     ) -> None:
+        """Store the model vocabulary and missing-value handling options.
+
+        Args:
+            components_model_vocab: Component model names mapped to vocabulary IDs.
+            missing_value_policy: How missing circuit features are represented.
+            include_masks: Whether to include feature-presence masks in the graph.
+        """
         self.missing_value_policy = missing_value_policy
         self.include_masks = include_masks
         self.components_model_vocab = components_model_vocab
@@ -75,7 +86,8 @@ class CircuitHeteroDataConverter:
         stage_indexes: list[int] | None = None,
     ) -> tuple[list[list[float | int]], list[list[bool]]]:
         rows = _normalize_feature_rows(values)
-        logger.debug(
+        rank_zero_debug(
+            logger,
             "Masking %d feature row(s) for stage=%s with policy=%s",
             len(rows),
             circuit_stage.value,
@@ -107,7 +119,8 @@ class CircuitHeteroDataConverter:
                 )
                 is_missing = value is None or is_stage_missing
                 if is_missing and self.missing_value_policy is MissingValuePolicy.ERROR:
-                    logger.error(
+                    rank_zero_error(
+                        logger,
                         "Missing feature at index %d for circuit stage %s",
                         index,
                         circuit_stage.value,
@@ -122,10 +135,11 @@ class CircuitHeteroDataConverter:
             masks.append(mask_row)
 
         return masked_rows, masks
-    
+
     def convert(self, circuit: Circuit) -> HeteroData:
         """Convert one Circuit into a heterogeneous graph."""
-        logger.info(
+        rank_zero_debug(
+            logger,
             "Converting circuit %s to PyG HeteroData: stage=%s, components=%d, "
             "nets=%d, pin_connections=%d",
             circuit.name,
@@ -171,7 +185,9 @@ class CircuitHeteroDataConverter:
             comp_rows, circuit.stage, stage_indexes=[7, 8, 9, 10, 11, 12]
         )
         data["component"].x = _feature_tensor(comp_x, num_features=13)
-        data["component"].device_type = torch.tensor(comp_device_types, dtype=torch.long)
+        data["component"].device_type = torch.tensor(
+            comp_device_types, dtype=torch.long
+        )
         data["component"].model = torch.tensor(comp_models, dtype=torch.long)
         if self.include_masks:
             data["component"].x_mask = _mask_tensor(comp_mask, num_features=13)
@@ -242,9 +258,9 @@ class CircuitHeteroDataConverter:
         if self.include_masks:
             pin_mask_tensor = _mask_tensor(pin_mask, num_features=2)
             data["component", "connects_to", "net"].edge_attr_mask = pin_mask_tensor
-            data["net", "connected_by", "component"].edge_attr_mask = (
-                pin_mask_tensor.clone()
-            )
+            data[
+                "net", "connected_by", "component"
+            ].edge_attr_mask = pin_mask_tensor.clone()
 
         # 4. Component <-> Component proximity edges (1 feature: log1p(distance))
         near_src: list[int] = []

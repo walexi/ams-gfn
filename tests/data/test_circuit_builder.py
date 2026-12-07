@@ -1,12 +1,15 @@
 """Tests for the immutable circuit builder."""
 
+import logging
 from pathlib import Path
 
+import pytest
 from klayout import db
 
 from ams_gfn.data import CircuitStage, Orientation, TerminalType
 from ams_gfn.data.builders import build_circuit
 from ams_gfn.data.builders.circuit import _choose_gds_devices
+from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
 from ams_gfn.data.enum import DeviceType
 from ams_gfn.data.types import Component
 
@@ -125,3 +128,26 @@ def test_build_circuit_from_samples(spice_sample: Path, gdsii_sample: Path) -> N
         connection.terminal is None or isinstance(connection.terminal, TerminalType)
         for connection in circuit.pin_connections
     )
+
+
+def test_per_circuit_messages_are_debug(
+    spice_sample: Path, gdsii_sample: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Keep repetitive parsing and conversion logs available only at debug level."""
+    caplog.set_level(logging.DEBUG, logger="ams_gfn.data")
+    circuit = build_circuit(spice_sample, gdsii_sample)
+    CircuitHeteroDataConverter({}).convert(circuit)
+
+    messages = (
+        "Building circuit from SPICE=",
+        "Parsed SPICE circuit ",
+        "Reading GDSII file:",
+        "Parsed GDSII file ",
+        "Built circuit ",
+        "Converting circuit ",
+    )
+    for message in messages:
+        matching = [
+            record for record in caplog.records if record.message.startswith(message)
+        ]
+        assert matching and all(record.levelno == logging.DEBUG for record in matching)

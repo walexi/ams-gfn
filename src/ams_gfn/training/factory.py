@@ -65,7 +65,9 @@ class TrainingFactory:
         Returns:
             A bundle containing the dataset, dataloaders, model, and trainer.
         """
-        datasets: OsirisCircuitDataset = instantiate(self.data_config,  _recursive_=False)
+        datasets: OsirisCircuitDataset = instantiate(
+            self.data_config, _recursive_=False
+        )
 
         dataloaders = create_dataloaders(
             datasets,
@@ -76,7 +78,7 @@ class TrainingFactory:
         model = instantiate(
             self.model_config,
             num_component_models=datasets.n_components,
-             _recursive_=False
+            _recursive_=False,
         )
 
         trainer = instantiate(self.training_config, self.wandb_run, _recursive_=False)

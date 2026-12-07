@@ -9,7 +9,13 @@ from typing import Any
 from klayout import db
 
 from ams_gfn.data.enum import DeviceType, Orientation
-from ams_gfn.utils.logging import get_logger
+from ams_gfn.utils.logging import (
+    get_logger,
+    rank_zero_debug,
+    rank_zero_error,
+    rank_zero_exception,
+    rank_zero_warning,
+)
 
 logger: Logger = get_logger(__name__)
 
@@ -97,7 +103,9 @@ def _extract_net_geometry(
     l2n.extract_netlist()
     top_circuit = l2n.netlist().circuit_by_name(top_cell.name)
     if not top_circuit:
-        logger.warning("No extracted KLayout circuit found for cell %s", top_cell.name)
+        rank_zero_warning(
+            logger, "No extracted KLayout circuit found for cell %s", top_cell.name
+        )
         return {}
     net_geom: dict[str, Any] = {}
     for net in top_circuit.each_net():
@@ -119,7 +127,7 @@ def _extract_net_geometry(
             "span_y": bbox.height() * dbu if not bbox.empty() else 0.0,
             "region": combined_region,
         }
-    logger.debug("Extracted routing geometry for %d nets", len(net_geom))
+    rank_zero_debug(logger, "Extracted routing geometry for %d nets", len(net_geom))
     return net_geom
 
 
@@ -181,9 +189,12 @@ def _extract_gds_devices(
 
     _walk(top_cell, db.Trans())
     if unrecognized_cells:
-        logger.debug("Skipped %d unrecognized GDSII leaf cells", unrecognized_cells)
-    logger.debug("Extracted %d recognized GDSII devices", len(devices))
+        rank_zero_debug(
+            logger, "Skipped %d unrecognized GDSII leaf cells", unrecognized_cells
+        )
+    rank_zero_debug(logger, "Extracted %d recognized GDSII devices", len(devices))
     return devices
+
 
 def parse_gdsii(gds_path: Path) -> tuple:
     """Parse a GDSII file into an intermediate representation.
@@ -202,14 +213,14 @@ def parse_gdsii(gds_path: Path) -> tuple:
     gds_path = Path(gds_path)
     if not gds_path.is_file():
         msg = f"GDSII file does not exist: {gds_path}"
-        logger.error(msg)
+        rank_zero_error(logger, msg)
         raise FileNotFoundError(msg)
-    logger.info("Reading GDSII file: %s", gds_path)
+    rank_zero_debug(logger, "Reading GDSII file: %s", gds_path)
     layout = db.Layout()
     try:
         layout.read(str(gds_path))
     except Exception:
-        logger.exception("Failed to read GDSII file: %s", gds_path)
+        rank_zero_exception(logger, "Failed to read GDSII file: %s", gds_path)
         raise
     top_cell = layout.top_cell()
     dbu = layout.dbu
@@ -227,7 +238,8 @@ def parse_gdsii(gds_path: Path) -> tuple:
     l2n, reg_metals, reg_vias = _build_layout_netlist(layout, top_cell, layers)
     net_geom = _extract_net_geometry(l2n, top_cell, reg_metals, reg_vias, dbu)
     gds_devices = _extract_gds_devices(top_cell, dbu, chip_cx, chip_cy)
-    logger.info(
+    rank_zero_debug(
+        logger,
         "Parsed GDSII file %s: devices=%d, routed_nets=%d, dbu=%s",
         gds_path,
         len(gds_devices),

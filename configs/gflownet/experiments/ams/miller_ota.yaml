@@ -1,5 +1,5 @@
 # @package _global_
-# Toy Miller OTA placement with the HPWL placeholder reward.
+# OSIRIS-backed Miller OTA placement scored by a trained PEXGNN surrogate.
 #
 # Run from a checkout of the gflownet library, with ams-gfn installed in the
 # same environment:
@@ -8,15 +8,11 @@
 
 defaults:
   - override /env: ams_placement
-  - override /proxy: ams_hpwl
+  - override /proxy: ams_pex_surrogate
   - override /policy: ams_placement
   - override /gflownet: trajectorybalance
   - override /loss: trajectorybalance
   - override /logger: base
-
-env:
-  height: 16
-  width: 16
 
 gflownet:
   random_action_prob: 0.1

@@ -1,6 +1,11 @@
 """PyG graph datasets and preprocessing utilities for OSIRIS circuit data."""
 
+import hashlib
+import json
+import os
 import os.path as osp
+import tempfile
+import uuid
 from collections.abc import Callable
 from logging import Logger
 from pathlib import Path
@@ -17,7 +22,13 @@ from ams_gfn.data.builders.circuit import build_circuit
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
 from ams_gfn.data.enum import MissingValuePolicy
 from ams_gfn.utils import load_yaml
-from ams_gfn.utils.logging import get_logger
+from ams_gfn.utils.logging import (
+    get_logger,
+    rank_zero_debug,
+    rank_zero_exception,
+    rank_zero_info,
+    rank_zero_warning,
+)
 
 logger: Logger = get_logger(__name__)
 
@@ -79,6 +90,8 @@ class CircuitGraphDataset(Dataset):
         transform: Callable[[HeteroData], Any] | None = None,
         pre_transform: Callable[[HeteroData], HeteroData] | None = None,
         pre_filter: Callable[[HeteroData], bool] | None = None,
+        cache_dir: str | Path | None = None,
+        cache_tag: str = "1",
     ) -> None:
         """Create graph samples from rows in ``table``.
 
@@ -98,6 +111,10 @@ class CircuitGraphDataset(Dataset):
             transform: Lazy transform applied when a graph is retrieved.
             pre_transform: Transform applied once during initialization.
             pre_filter: Predicate selecting graphs during initialization.
+            cache_dir: Optional directory for processed graphs, separate from
+                the source files.
+            cache_tag: Change this when source files or preprocessing code
+                change without changing the table or other configuration.
 
         Raises:
             ValueError: If any required graph-processing column is missing.
@@ -116,7 +133,36 @@ class CircuitGraphDataset(Dataset):
                 f"{', '.join(sorted(missing_columns))}"
             )
 
-        logger.info(
+        digest = hashlib.sha256()
+        settings = {
+            "cache_tag": cache_tag,
+            "source_dir": str(Path(root).parent.resolve()),
+            "components_model_vocab": components_model_vocab,
+            "proximity_radius_um": proximity_radius_um,
+            "missing_value_policy": missing_value_policy,
+            "include_masks": include_masks,
+        }
+        digest.update(json.dumps(settings, sort_keys=True).encode())
+        for row in self.table.itertuples(index=False):
+            target = _pex_target(row.pex_score)
+            sample = [
+                str(row.netlist_member),
+                str(row.layout_member),
+                None if target is None else target.tolist(),
+            ]
+            digest.update(json.dumps(sample, separators=(",", ":")).encode())
+        # Arbitrary callbacks cannot be fingerprinted reliably.
+        if pre_filter is not None or pre_transform is not None:
+            digest.update(uuid.uuid4().bytes)
+        cache_parent = (
+            str(cache_dir)
+            if cache_dir is not None
+            else osp.join(str(root), "processed")
+        )
+        self._processed_dir = osp.join(cache_parent, digest.hexdigest())
+
+        rank_zero_info(
+            logger,
             "Initializing graph dataset with %d rows at root %s",
             len(self.table),
             root,
@@ -128,15 +174,26 @@ class CircuitGraphDataset(Dataset):
             pre_transform=pre_transform,
             pre_filter=pre_filter,
         )
+        with open(self.processed_paths[0], encoding="utf-8") as manifest:
+            count = json.load(manifest)["count"]
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            raise ValueError(f"Invalid graph cache count in {self.processed_paths[0]}")
+        self._processed_count = count
+
+    @property
+    def processed_dir(self) -> str:
+        """Return the cache directory for this exact dataset configuration."""
+        return self._processed_dir
 
     @property
     def processed_file_names(self) -> list[str]:
-        """Return the filenames used to store processed graph samples."""
-        return [f"data_{idx}.pt" for idx in range(len(self.table))]
+        """Return the manifest written only after processing completes."""
+        return ["manifest.json"]
 
     def process(self) -> None:
         """Build and save graphs with log10 PEX scores in ``y``."""
-        logger.info(
+        rank_zero_info(
+            logger,
             "Processing %d circuit rows into %s",
             len(self.table),
             self.processed_dir,
@@ -151,7 +208,8 @@ class CircuitGraphDataset(Dataset):
         for row_idx, row in enumerate(self.table.itertuples(index=False)):
             spice_file: Path = data_root / str(row.netlist_member)  # ty: ignore[missing-attribute]
             gdsii_file: Path = data_root / str(row.layout_member)  # ty: ignore[missing-attribute]
-            logger.debug(
+            rank_zero_debug(
+                logger,
                 "Processing row %d: SPICE=%s, GDSII=%s",
                 row_idx,
                 spice_file,
@@ -164,33 +222,52 @@ class CircuitGraphDataset(Dataset):
                 circuit_graph = converter.convert(circuit)
                 target = _pex_target(getattr(row, "pex_score", None))
             except Exception:
-                logger.exception("Failed to process dataset row %d", row_idx)
+                rank_zero_exception(logger, "Failed to process dataset row %d", row_idx)
                 raise
 
             if target is not None:
                 circuit_graph.y = target
 
             if self.pre_filter is not None and not self.pre_filter(circuit_graph):
-                logger.debug("Filtered out dataset row %d", row_idx)
+                rank_zero_debug(logger, "Filtered out dataset row %d", row_idx)
                 continue
 
             if self.pre_transform is not None:
                 circuit_graph = self.pre_transform(circuit_graph)
 
-            torch.save(
-                circuit_graph,
-                osp.join(self.processed_dir, f"data_{processed_count}.pt"),
-            )
+            path = osp.join(self.processed_dir, f"data_{processed_count}.pt")
+            with tempfile.NamedTemporaryFile(
+                dir=self.processed_dir, delete=False
+            ) as tmp:
+                temporary_path = tmp.name
+                try:
+                    torch.save(circuit_graph, tmp)
+                    tmp.close()
+                    os.replace(temporary_path, path)
+                finally:
+                    if osp.exists(temporary_path):
+                        os.unlink(temporary_path)
             processed_count += 1
-        logger.info("Processed %d circuit graphs", processed_count)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=self.processed_dir, delete=False
+        ) as tmp:
+            temporary_path = tmp.name
+            try:
+                json.dump({"count": processed_count}, tmp)
+                tmp.close()
+                os.replace(temporary_path, self.processed_paths[0])
+            finally:
+                if osp.exists(temporary_path):
+                    os.unlink(temporary_path)
+        rank_zero_info(logger, "Processed %d circuit graphs", processed_count)
 
     def len(self) -> int:
         """Return the number of graph samples."""
-        return sum(1 for _ in Path(self.processed_dir).glob("data_*.pt"))
+        return self._processed_count
 
     def get(self, idx: int) -> HeteroData:
         """Return one graph sample by integer index."""
-        logger.debug("Loading processed graph at index %d", idx)
+        rank_zero_debug(logger, "Loading processed graph at index %d", idx)
         data = torch.load(
             osp.join(self.processed_dir, f"data_{idx}.pt"),
             weights_only=False,
@@ -224,6 +301,8 @@ class OsirisCircuitDataset:
         missing_value_policy: MissingValuePolicy = MissingValuePolicy.MASK,
         include_masks: bool = True,
         transform: Callable[[HeteroData], Any] | None = None,
+        cache_dir: str | None = None,
+        cache_tag: str = "1",
     ) -> None:
         """Load OSIRIS and initialize graph datasets for each split.
 
@@ -247,6 +326,9 @@ class OsirisCircuitDataset:
             missing_value_policy: Policy for handling missing circuit values.
             include_masks: Whether to include masks for missing values.
             transform: Lazy PyG transform applied to retrieved graphs.
+            cache_dir: Optional parent directory for the three graph caches.
+            cache_tag: Change this after modifying source files or preprocessing
+                code without changing the table or other configuration.
 
         Raises:
             ValueError: If either split fraction is outside its valid range or
@@ -255,26 +337,30 @@ class OsirisCircuitDataset:
         """
         data_path = src.replace("$root", root)
         file_path = osp.join(data_path, summary_filename)
-        logger.info("Loading OSIRIS summary table from %s", file_path)
+        rank_zero_info(logger, "Loading OSIRIS summary table from %s", file_path)
         table = pd.read_parquet(file_path)
         # table drop nans or none
         table = table.dropna()
-        logger.debug("Loaded OSIRIS summary with %d rows", len(table))
+        rank_zero_debug(logger, "Loaded OSIRIS summary with %d rows", len(table))
         if "pex_score" in table.columns:
             unlabelled = table["pex_score"].isna()
             if unlabelled.any():
-                logger.warning(
-                    "Dropping %d OSIRIS rows without a PEX score", unlabelled.sum()
+                rank_zero_warning(
+                    logger,
+                    "Dropping %d OSIRIS rows without a PEX score",
+                    unlabelled.sum(),
                 )
                 table = table[~unlabelled].reset_index(drop=True)
-        logger.info(
+        rank_zero_info(
+            logger,
             "Loading component model vocabulary from %s",
             components_model_vocab_filename,
         )
         components_model_vocab = load_yaml(
             osp.join(data_path, components_model_vocab_filename)
         )
-        logger.debug(
+        rank_zero_debug(
+            logger,
             "Loaded component model vocabulary with %d entries",
             len(components_model_vocab),
         )
@@ -299,6 +385,8 @@ class OsirisCircuitDataset:
             proximity_radius_um=proximity_radius_um,
             missing_value_policy=missing_value_policy,
             include_masks=include_masks,
+            cache_dir=osp.join(cache_dir, "train") if cache_dir is not None else None,
+            cache_tag=cache_tag,
         )
         self.validation = CircuitGraphDataset(
             osp.join(data_path, "val"),
@@ -308,6 +396,8 @@ class OsirisCircuitDataset:
             proximity_radius_um=proximity_radius_um,
             missing_value_policy=missing_value_policy,
             include_masks=include_masks,
+            cache_dir=osp.join(cache_dir, "val") if cache_dir is not None else None,
+            cache_tag=cache_tag,
         )
         self.test = CircuitGraphDataset(
             osp.join(data_path, "test"),
@@ -317,8 +407,11 @@ class OsirisCircuitDataset:
             proximity_radius_um=proximity_radius_um,
             missing_value_policy=missing_value_policy,
             include_masks=include_masks,
+            cache_dir=osp.join(cache_dir, "test") if cache_dir is not None else None,
+            cache_tag=cache_tag,
         )
-        logger.info(
+        rank_zero_info(
+            logger,
             "Initialized OSIRIS splits: train=%d, validation=%d, test=%d",
             len(train_table),
             len(validation_table),
@@ -364,14 +457,18 @@ def _split_osiris_table(
     if not 0 < validation_fraction < 1:
         raise ValueError("validation_fraction must be between 0 and 1")
     if circuit_family is not None:
-        logger.info("Filtering OSIRIS table to circuit family %s", circuit_family)
+        rank_zero_info(
+            logger, "Filtering OSIRIS table to circuit family %s", circuit_family
+        )
         table = table[table["circuit_family"] == circuit_family]
         table = table.reset_index(drop=True)
         if len(table) < 3:
             raise ValueError("At least three rows are required for three splits")
 
     if limit is not None:
-        logger.info("Limiting OSIRIS table to a %.2f fraction before splitting", limit)
+        rank_zero_info(
+            logger, "Limiting OSIRIS table to a %.2f fraction before splitting", limit
+        )
         table, _ = train_test_split(
             table, train_size=limit, stratify=table["circuit_family"], random_state=123
         )
@@ -380,25 +477,41 @@ def _split_osiris_table(
     if len(table) < 3:
         raise ValueError("At least three rows are required for three splits")
 
-    train_table, test_table = train_test_split(
-        table,
+    group_families = table.groupby("netlist_member")["circuit_family"].nunique()
+    if group_families.gt(1).any():
+        raise ValueError("Each netlist_member must belong to one circuit_family")
+    group_table = table.drop_duplicates("netlist_member")[
+        ["netlist_member", "circuit_family"]
+    ]
+    if len(group_table) < 3:
+        raise ValueError("At least three unique netlists are required for three splits")
+
+    train_validation_members, test_members = train_test_split(
+        group_table["netlist_member"],
         test_size=test_fraction,
-        stratify=table["circuit_family"],
+        stratify=group_table["circuit_family"],
         random_state=split_seed,
     )
-
-    train_table, validation_table = train_test_split(
-        train_table,
+    train_validation_groups = group_table[
+        group_table["netlist_member"].isin(train_validation_members)
+    ]
+    train_members, validation_members = train_test_split(
+        train_validation_groups["netlist_member"],
         test_size=validation_fraction,
-        stratify=train_table["circuit_family"],
+        stratify=train_validation_groups["circuit_family"],
         random_state=validation_seed,
     )
+
+    train_table = table[table["netlist_member"].isin(train_members)]
+    validation_table = table[table["netlist_member"].isin(validation_members)]
+    test_table = table[table["netlist_member"].isin(test_members)]
 
     train_table = train_table.reset_index(drop=True)
     validation_table = validation_table.reset_index(drop=True)
     test_table = test_table.reset_index(drop=True)
 
-    logger.debug(
+    rank_zero_debug(
+        logger,
         "OSIRIS split sizes: train=%d, validation=%d, test=%d",
         len(train_table),
         len(validation_table),

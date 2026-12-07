@@ -66,6 +66,31 @@ def test_split_osiris_table_is_reproducible_and_disjoint() -> None:
     assert [list(part["id"]) for part in first] == [list(part["id"]) for part in second]
 
 
+def test_split_osiris_table_keeps_netlist_variants_in_one_partition() -> None:
+    """Keep rows sharing a source netlist out of different data splits."""
+    table = _sample_table(40)
+    table["netlist_member"] = [f"netlist_{index // 2}.sp" for index in range(40)]
+    table["circuit_family"] = [
+        "miller_ota" if (index // 2) % 2 == 0 else "ota_lpf" for index in range(40)
+    ]
+
+    train, validation, test = _split_osiris_table(
+        table,
+        test_fraction=0.2,
+        validation_fraction=0.25,
+        split_seed=7,
+        validation_seed=11,
+    )
+
+    train_members = set(train["netlist_member"])
+    validation_members = set(validation["netlist_member"])
+    test_members = set(test["netlist_member"])
+    assert train_members.isdisjoint(validation_members)
+    assert train_members.isdisjoint(test_members)
+    assert validation_members.isdisjoint(test_members)
+    assert len(train) + len(validation) + len(test) == len(table)
+
+
 @pytest.mark.parametrize(
     ("test_fraction", "validation_fraction"),
     [(0.0, 0.2), (1.0, 0.2), (0.2, 0.0), (0.2, 1.0)],
@@ -141,8 +166,8 @@ def test_circuit_graph_dataset_builds_loads_graphs_and_includes_target(
         torch.log10(torch.tensor([[0.1, 0.2, 0.3]])),
     )
     assert built_paths == [
-        (Path("netlist_0.sp"), Path("layout_0.gds"), 12.5),
-        (Path("netlist_1.sp"), Path("layout_1.gds"), 12.5),
+        (tmp_path.parent / "netlist_0.sp", tmp_path.parent / "layout_0.gds", 12.5),
+        (tmp_path.parent / "netlist_1.sp", tmp_path.parent / "layout_1.gds", 12.5),
     ]
 
 
@@ -191,6 +216,135 @@ def test_circuit_graph_dataset_applies_filter_and_transform(
     assert dataset[0]["sample"].x.item() == 1.0
 
 
+def test_graph_cache_tracks_inputs_and_reuses_matching_graphs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reuse only graphs built from the same ordered inputs and settings."""
+    table = _sample_table(2)
+    built: list[Path] = []
+
+    def fake_build(spice: Path, gds: Path, radius: float) -> HeteroData:
+        built.append(spice)
+        graph = HeteroData()
+        graph["sample"].x = torch.tensor([[len(built)]], dtype=torch.float)
+        return graph
+
+    class FakeConverter:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        def convert(self, circuit: HeteroData) -> HeteroData:
+            return circuit
+
+    monkeypatch.setattr(datasets_module, "build_circuit", fake_build)
+    monkeypatch.setattr(datasets_module, "CircuitHeteroDataConverter", FakeConverter)
+
+    legacy = tmp_path / "processed"
+    legacy.mkdir()
+    torch.save(HeteroData(), legacy / "data_0.pt")
+    first = CircuitGraphDataset(tmp_path, table, {"nfet": 0})
+    same = CircuitGraphDataset(tmp_path, table.copy(), {"nfet": 0})
+    assert first.processed_dir == same.processed_dir
+    assert len(built) == 2
+    assert same[0]["sample"].x.item() == 1
+
+    changed = table.copy()
+    changed.at[0, "pex_score"] = [[0, 0, 42.0]] * 3
+    changed_targets = CircuitGraphDataset(tmp_path, changed, {"nfet": 0})
+    changed_order = CircuitGraphDataset(tmp_path, table.iloc[::-1], {"nfet": 0})
+    changed_radius = CircuitGraphDataset(
+        tmp_path, table, {"nfet": 0}, proximity_radius_um=12
+    )
+    changed_vocab = CircuitGraphDataset(tmp_path, table, {"nfet": 1})
+    changed_mask = CircuitGraphDataset(
+        tmp_path, table, {"nfet": 0}, include_masks=False
+    )
+    changed_tag = CircuitGraphDataset(tmp_path, table, {"nfet": 0}, cache_tag="next")
+    assert (
+        len(
+            {
+                first.processed_dir,
+                changed_targets.processed_dir,
+                changed_order.processed_dir,
+                changed_radius.processed_dir,
+                changed_vocab.processed_dir,
+                changed_mask.processed_dir,
+                changed_tag.processed_dir,
+            }
+        )
+        == 7
+    )
+    assert len(built) == 14
+    assert changed_targets[0].y[0, 0].item() == pytest.approx(np.log10(42))
+
+
+def test_graph_dataset_length_does_not_scan_for_each_sample(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Accessing cached graphs must not rescan the processed directory."""
+
+    def fake_build(*args: object) -> HeteroData:
+        graph = HeteroData()
+        graph["sample"].x = torch.zeros(1, 1)
+        return graph
+
+    class FakeConverter:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        def convert(self, circuit: HeteroData) -> HeteroData:
+            return circuit
+
+    monkeypatch.setattr(datasets_module, "build_circuit", fake_build)
+    monkeypatch.setattr(datasets_module, "CircuitHeteroDataConverter", FakeConverter)
+    dataset = CircuitGraphDataset(
+        tmp_path, _sample_table(2), {}, pre_filter=lambda graph: True
+    )
+
+    def fail_glob(*args: object, **kwargs: object) -> None:
+        raise AssertionError("Per-sample directory scan")
+
+    monkeypatch.setattr(Path, "glob", fail_glob)
+    assert len(dataset) == 2
+    assert dataset[0]["sample"].x.item() == 0
+    assert dataset[1]["sample"].x.item() == 0
+
+
+def test_incomplete_graph_cache_is_rebuilt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failed build must never publish an incomplete graph cache."""
+    built = 0
+
+    def fake_build(*args: object) -> HeteroData:
+        nonlocal built
+        built += 1
+        if built == 2:
+            raise RuntimeError("interrupted")
+        graph = HeteroData()
+        graph["sample"].x = torch.zeros(1, 1)
+        return graph
+
+    class FakeConverter:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        def convert(self, circuit: HeteroData) -> HeteroData:
+            return circuit
+
+    monkeypatch.setattr(datasets_module, "build_circuit", fake_build)
+    monkeypatch.setattr(datasets_module, "CircuitHeteroDataConverter", FakeConverter)
+    table = _sample_table(2)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        CircuitGraphDataset(tmp_path, table, {})
+    assert not list(tmp_path.rglob("manifest.json"))
+
+    dataset = CircuitGraphDataset(tmp_path, table, {})
+    assert len(dataset) == 2
+    assert built == 4
+    assert dataset[1]["sample"].x.item() == 0
+
+
 def test_osiris_dataset_initializes_three_split_datasets(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -198,6 +352,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
     """Load the summary table and initialize train, validation, and test sets."""
     table = _sample_table()
     captured: list[pd.DataFrame] = []
+    cache_dirs: list[object] = []
     parquet_paths: list[Path] = []
 
     def fake_read_parquet(path: str | Path) -> pd.DataFrame:
@@ -228,6 +383,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
         ):
             """Store the table passed for one split."""
             captured.append(split_table)
+            cache_dirs.append(kwargs["cache_dir"])
             self.table = split_table
             self.root = root
             self.components_model_vocab = components_model_vocab
@@ -247,6 +403,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
         validation_fraction=0.25,
         split_seed=7,
         validation_seed=11,
+        cache_dir=str(tmp_path / "graph_cache"),
     )
 
     assert [len(split) for split in captured] == [12, 4, 4]
@@ -257,6 +414,11 @@ def test_osiris_dataset_initializes_three_split_datasets(
     assert dataset.train.root == str(tmp_path / "osiris" / "train")
     assert dataset.validation.root == str(tmp_path / "osiris" / "val")
     assert dataset.test.root == str(tmp_path / "osiris" / "test")
+    assert cache_dirs == [
+        str(tmp_path / "graph_cache" / "train"),
+        str(tmp_path / "graph_cache" / "val"),
+        str(tmp_path / "graph_cache" / "test"),
+    ]
 
 
 def test_pex_target_keeps_only_the_pex_value_of_each_band() -> None:

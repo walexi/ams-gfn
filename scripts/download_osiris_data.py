@@ -36,9 +36,7 @@ def _extract_zip(archive: Path, destination: Path) -> None:
                     f"Symbolic link in {archive.name}: {member.filename!r}"
                 )
 
-        total_size = sum(
-            member.file_size for member in members if not member.is_dir()
-        )
+        total_size = sum(member.file_size for member in members if not member.is_dir())
         with tqdm(
             total=total_size,
             desc=f"Extracting {archive.name}",
@@ -100,15 +98,9 @@ def main() -> None:
     dataset_dir.mkdir(parents=True, exist_ok=True)
     code_dir.mkdir(parents=True, exist_ok=True)
 
-    dataset_archive = _download_file(
-        args.repo_id, "data/Osiris_Dataset.zip", downloads_dir
-    )
-    code_archive = _download_file(
-        args.repo_id, "code/osiris_code.zip", downloads_dir
-    )
-    variants = _download_file(
-        args.repo_id, "viewer/variants.parquet", downloads_dir
-    )
+    _download_file(args.repo_id, "data/Osiris_Dataset.zip", downloads_dir)
+    _download_file(args.repo_id, "code/osiris_code.zip", downloads_dir)
+    variants = _download_file(args.repo_id, "viewer/variants.parquet", downloads_dir)
 
     # _extract_zip(dataset_archive, dataset_dir)
     # _extract_zip(code_archive, code_dir)

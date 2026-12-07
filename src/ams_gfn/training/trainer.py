@@ -61,6 +61,7 @@ class Trainer:
         self.should_stop = False
         self.best_early_stopping_metric: float | None = None
         self.early_stopping_bad_epochs = 0
+        self.best_model_state: dict[str, torch.Tensor] | None = None
 
         self._current_train_return: torch.Tensor = torch.empty(0)
         self._current_val_return: torch.Tensor = torch.empty(0)
@@ -98,13 +99,14 @@ class Trainer:
 
         return optimizer, scheduler
 
-    def train_step(self, model, batch, batch_idx):
+    def train_step(self, model, batch, batch_idx, loss_divisor: int = 1):
         """Run one gradient-updating batch and log its loss.
 
         Args:
             model: Model that produces predictions from ``batch``.
             batch: Training batch containing the target ``y``.
             batch_idx: Batch index within the current epoch.
+            loss_divisor: Number of microbatches in the accumulation window.
 
         Returns:
             The differentiable loss tensor for this batch.
@@ -112,7 +114,7 @@ class Trainer:
         output = model(batch)
         per_band_loss = self._per_band_loss(output, batch.y)
         loss = per_band_loss.mean()
-        self.fabric.backward(loss)
+        self.fabric.backward(loss / loss_divisor)
         self.train_metric.update(output.detach(), batch.y)
         self._current_train_return = loss.detach()
         log_wandb_metrics(
@@ -189,11 +191,11 @@ class Trainer:
         metric_collection.reset()
         return logs
 
-    def _update_early_stopping(self, val_metrics: dict[str, float]) -> None:
+    def _update_early_stopping(self, val_metrics: dict[str, float]) -> bool:
         """Stop training after the configured validation metric stalls."""
         config = self.hparams.get("early_stopping")
         if not config or not config.get("enabled", True):
-            return
+            return False
 
         monitor = config["monitor"]
         if monitor not in val_metrics:
@@ -217,7 +219,7 @@ class Trainer:
         if improved:
             self.best_early_stopping_metric = value
             self.early_stopping_bad_epochs = 0
-            return
+            return True
 
         self.early_stopping_bad_epochs += 1
         patience = int(config["patience"])
@@ -229,6 +231,14 @@ class Trainer:
                 monitor,
                 patience,
             )
+        return False
+
+    def _capture_best_model(self, model: nn.Module) -> None:
+        """Keep a CPU copy of the best model weights seen so far."""
+        self.best_model_state = {
+            name: value.detach().cpu().clone()
+            for name, value in model.state_dict().items()
+        }
 
     def _per_band_loss(
         self, output: torch.Tensor, target: torch.Tensor
@@ -244,39 +254,34 @@ class Trainer:
     def _format_band_losses(
         per_band_loss: torch.Tensor, prefix: str
     ) -> dict[str, torch.Tensor]:
-        """Format per-band losses as scalar W&B metrics."""
+        """Format average and per-band losses as scalar W&B metrics."""
         band_names = (
             BAND_NAMES
             if per_band_loss.numel() == len(BAND_NAMES)
             else tuple(f"band_{index}" for index in range(per_band_loss.numel()))
         )
-        return {
-            f"{prefix}/loss_{band_name}": value.detach()
-            for band_name, value in zip(band_names, per_band_loss.reshape(-1))
-        }
+        metrics = {f"{prefix}/loss": per_band_loss.mean().detach()}
+        metrics.update(
+            {
+                f"{prefix}/loss_{band_name}": value.detach()
+                for band_name, value in zip(band_names, per_band_loss.reshape(-1))
+            }
+        )
+        return metrics
 
-    def _scheduler_step(self, scheduler):
-        """Advance a scheduler, supplying validation loss when required.
+    def _scheduler_step(self, scheduler, metric_value: float | None = None):
+        """Advance a scheduler, using validation metrics for plateau schedulers.
 
         Args:
             scheduler: The scheduler instantiated for this training run.
+            metric_value: Aggregated validation metric for plateau schedulers.
         """
-        if self._current_val_return is None:
+        if isinstance(scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
+            if metric_value is not None:
+                scheduler.step(float(metric_value))
             return
 
-        val = self._current_val_return
-        if isinstance(val, dict):
-            val = next(iter(val.values()))
-
-        if isinstance(val, torch.Tensor):
-            scalar_val = val.detach().mean().item()
-        else:
-            scalar_val = float(val)
-
-        if isinstance(scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
-            scheduler.step(scalar_val)
-        else:
-            scheduler.step()
+        scheduler.step()
 
     def train_loop(self, model, optim, train_loader):
         """Train over the configured portion of one epoch.
@@ -293,27 +298,41 @@ class Trainer:
             total=len(train_loader),
             desc=f"Epoch {self.current_epoch}",
         )
+        accumulation_steps = int(self.hparams.get("grad_accum_steps", 1))
+        if accumulation_steps < 1:
+            raise ValueError("grad_accum_steps must be a positive integer")
+        total_batches = len(train_loader)
 
         for batch_idx, batch in enumerate(iterable):
             # Stop when training ends or this epoch reaches its batch limit.
             if self.should_stop:
                 break
 
-            # check if optimizer should step in gradient accumulation
-            should_optim_step = self.global_step % self.hparams["grad_accum_steps"] == 0
+            window_start = (batch_idx // accumulation_steps) * accumulation_steps
+            window_size = min(accumulation_steps, total_batches - window_start)
+            should_optim_step = (
+                batch_idx + 1
+            ) % accumulation_steps == 0 or batch_idx + 1 == total_batches
             if should_optim_step:
-                # optimizer step runs train step internally through closure
                 optimizer.step(
                     partial(
-                        self.train_step, model=model, batch=batch, batch_idx=batch_idx
+                        self.train_step,
+                        model=model,
+                        batch=batch,
+                        batch_idx=batch_idx,
+                        loss_divisor=window_size,
                     )
                 )
 
                 optimizer.zero_grad()
 
             else:
-                # gradient accumulation -> no optimizer step
-                self.train_step(model=model, batch=batch, batch_idx=batch_idx)
+                self.train_step(
+                    model=model,
+                    batch=batch,
+                    batch_idx=batch_idx,
+                    loss_divisor=window_size,
+                )
 
             # this guard ensures, we only step the scheduler once per global step
             if should_optim_step:
@@ -322,7 +341,7 @@ class Trainer:
             # only increase global step if optimizer stepped
             self.global_step += int(should_optim_step)
 
-    def val_loop(self, model, val_loader):
+    def val_loop(self, model, val_loader) -> dict[str, float]:
         """The validation loop running a single validation epoch.
 
         Args:
@@ -350,10 +369,12 @@ class Trainer:
         val_logs = self._collect_and_reset_metrics(self.valid_metric, prefix="val")
 
         log_wandb_metrics(self.fabric, val_logs, self.current_epoch)
-        self._update_early_stopping(val_logs)
+        if self._update_early_stopping(val_logs):
+            self._capture_best_model(model)
 
         model.train()
         torch.set_grad_enabled(True)
+        return val_logs
 
     def predict(self, model, test_loader, ckpt_path: str | None = None):
         """Run the test loader and return the concatenated predictions.
@@ -443,16 +464,32 @@ class Trainer:
             # updated_val_metric = self._format_wandb(val_metric_epoch, "val")
             log_wandb_metrics(self.fabric, train_logs)
 
+            validation_logs = None
             if (self.current_epoch + 1) % self.hparams["validation_frequency"] == 0:
-                self.val_loop(model, val_loader)
+                validation_logs = self.val_loop(model, val_loader)
 
-            self._scheduler_step(scheduler)
+            if validation_logs is not None and isinstance(
+                scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau
+            ):
+                monitor = self.hparams.get("scheduler_monitor", "val/loss")
+                if monitor not in validation_logs:
+                    raise KeyError(
+                        f"Scheduler metric {monitor!r} is unavailable. "
+                        f"Available validation metrics: {sorted(validation_logs)}"
+                    )
+                self._scheduler_step(scheduler, validation_logs[monitor])
 
             self.current_epoch += 1
             if self.should_stop:
                 break
 
         self.save(state)
+        if self.best_model_state is not None:
+            model.load_state_dict(self.best_model_state)
+            best_checkpoint = os.path.join(
+                self.hparams["checkpoint_dir"], "best_model.ckpt"
+            )
+            self.fabric.save(best_checkpoint, {"model": model})
         rank_zero_info(logger, "Training/Validation completed")
 
         if run_test_loop:

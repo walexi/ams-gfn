@@ -93,8 +93,8 @@ class PlacementEnv(GFlowNetEnv):
         circuit_name: Name of the circuit.
         height: Number of grid rows (H).
         width: Number of grid columns (W).
-        cell_um: Physical size of one cell in micrometres.
-            TODO: agree on a value.
+        cell_um: Physical size of one cell in micrometres. Choose a multiple
+            of the OSIRIS router's 0.1 um move quantum.
         spacing: Minimum spacing between components in cells (delta_DRC).
         orientations: The orientations the policy can choose from, as
             ``OrientationType`` (from ``ams_gfn.data.enum``), names or ints.
@@ -653,9 +653,9 @@ class PlacementEnv(GFlowNetEnv):
         Pass ``placements`` (e.g. from ``decode_placements``) instead of a state
         when working from proxy tensors.
 
-        TODO: OSIRIS takes per-tile offsets from its baseline layout, not
-        absolute positions; convert here or in ``routing.OsirisRouter``, and
-        switch to the data pipeline's Circuit <-> JSON converter once it lands.
+        ``target_x_um`` and ``target_y_um`` are chip-centred, with Y pointing
+        up. ``OsirisRouter`` compares them with matched baseline GDS tile groups
+        and translates them into OSIRIS' per-tile offsets.
         """
         if placements is None:
             placements = self.placements(state)
@@ -669,6 +669,8 @@ class PlacementEnv(GFlowNetEnv):
                     "name": self.circuit.components[d].name,
                     "x_um": p.x * self.cell_um,
                     "y_um": p.y * self.cell_um,
+                    "target_x_um": (p.x + w / 2 - self.width / 2) * self.cell_um,
+                    "target_y_um": (self.height / 2 - p.y - h / 2) * self.cell_um,
                     "width_um": w * self.cell_um,
                     "height_um": h * self.cell_um,
                     "orientation": self.orientations[p.orientation].name,
@@ -710,6 +712,8 @@ class PlacementEnv(GFlowNetEnv):
                 node.update(
                     x_um=p.x * cell,
                     y_um=p.y * cell,
+                    target_x_um=(p.x + w / 2 - self.width / 2) * cell,
+                    target_y_um=(self.height / 2 - p.y - h / 2) * cell,
                     placed_width_um=w * cell,
                     placed_height_um=h * cell,
                     orientation=self.orientations[p.orientation].name,
