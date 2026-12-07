@@ -194,12 +194,33 @@ def _choose_gds_devices(
             )
         candidates.append((overlap_score + style_score, index, gds_device))
 
-    candidates.sort(key=lambda item: item[0], reverse=True)
     chosen = []
     accumulated_nf = 0
-    for _, index, gds_device in candidates:
-        if accumulated_nf >= component.nf:
-            break
+    while accumulated_nf < component.nf and candidates:
+        remaining_nf = component.nf - accumulated_nf
+        exact_candidates = [
+            candidate
+            for candidate in candidates
+            if candidate[2]["sub_nf"] == remaining_nf
+        ]
+        fitting_candidates = [
+            candidate
+            for candidate in candidates
+            if candidate[2]["sub_nf"] < remaining_nf
+        ]
+        eligible_candidates = exact_candidates or fitting_candidates or candidates
+        if not exact_candidates and not fitting_candidates:
+            smallest_sub_nf = min(
+                candidate[2]["sub_nf"] for candidate in eligible_candidates
+            )
+            eligible_candidates = [
+                candidate
+                for candidate in eligible_candidates
+                if candidate[2]["sub_nf"] == smallest_sub_nf
+            ]
+        selected = max(eligible_candidates, key=lambda candidate: candidate[0])
+        candidates.remove(selected)
+        _, index, gds_device = selected
         chosen.append((index, gds_device))
         used_gds.add(index)
         accumulated_nf += gds_device["sub_nf"]

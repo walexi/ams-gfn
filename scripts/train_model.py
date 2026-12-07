@@ -2,7 +2,7 @@
 
 import hydra
 from omegaconf import DictConfig
-
+from typing import Any
 from ams_gfn.training import TrainingFactory
 from ams_gfn.utils import build_wandb_logger, get_logger
 from ams_gfn.utils.logging import rank_zero_info
@@ -22,8 +22,10 @@ def run_pipeline(cfg: DictConfig) -> None:
         cfg: Composed Hydra configuration containing data, model, training,
             and logger groups.
     """
+    
     experiment_logger = build_wandb_logger(cfg.logger)
     status = "success"
+    rank_zero_info(logger, "Start building Training bundle...")
     try:
         bundle = TrainingFactory(
             data_config=cfg.data,
@@ -31,8 +33,8 @@ def run_pipeline(cfg: DictConfig) -> None:
             training_config=cfg.training,
             wandb_run=experiment_logger,
         ).build()
-
         rank_zero_info(logger, "Training bundle built successfully.")
+
         rank_zero_info(logger, "Starting training")
         bundle.trainer.fit(bundle.model, bundle.dataloaders)
         rank_zero_info(logger, "Training completed")
@@ -44,7 +46,7 @@ def run_pipeline(cfg: DictConfig) -> None:
             experiment_logger.finalize(status)
 
 
-@hydra.main(version_base=None, config_path="configs", config_name="config")
+@hydra.main(version_base=None, config_path="../configs", config_name="config")
 def main(cfg: DictConfig) -> None:
     """Run the Hydra-configured training job.
 

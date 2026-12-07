@@ -16,11 +16,11 @@ def build_wandb_logger(wandb_cfg: dict) -> WandbLogger | CSVLogger:
     Returns:
         WandbLogger or CSVLogger: Logger object for use in PyTorch Lightning.
     """
-    name = wandb_cfg.get("name", None)
+    name = wandb_cfg["logger"].get("name", None)
     if wandb_cfg["mode"] == "online":
         logger = instantiate(wandb_cfg["logger"], name=name)
     elif wandb_cfg["mode"] == "debug":
-        logger = CSVLogger(wandb_cfg["results"], name=name)
+        logger = CSVLogger(wandb_cfg["logger"]["save_dir"], name=name)
     else:
         raise ValueError(f"{wandb_cfg['mode']} logger not available")
 

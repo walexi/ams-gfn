@@ -102,6 +102,7 @@ class CircuitGraphDataset(Dataset):
         Raises:
             ValueError: If any required graph-processing column is missing.
         """
+        self.root = Path(root)
         self.table = table.reset_index(drop=True).copy()
         self.components_model_vocab: dict[str, int] = components_model_vocab
         self.proximity_radius_um: float = proximity_radius_um
@@ -146,9 +147,10 @@ class CircuitGraphDataset(Dataset):
             include_masks=self.include_masks,
         )
         processed_count = 0
+        data_root = Path(self.root).parent
         for row_idx, row in enumerate(self.table.itertuples(index=False)):
-            spice_file: Path = Path(row.netlist_member)  # ty: ignore[missing-attribute]
-            gdsii_file: Path = Path(row.layout_member)  # ty: ignore[missing-attribute]
+            spice_file: Path = data_root / str(row.netlist_member)  # ty: ignore[missing-attribute]
+            gdsii_file: Path = data_root / str(row.layout_member)  # ty: ignore[missing-attribute]
             logger.debug(
                 "Processing row %d: SPICE=%s, GDSII=%s",
                 row_idx,
@@ -255,6 +257,8 @@ class OsirisCircuitDataset:
         file_path = osp.join(data_path, summary_filename)
         logger.info("Loading OSIRIS summary table from %s", file_path)
         table = pd.read_parquet(file_path)
+        # table drop nans or none
+        table = table.dropna()
         logger.debug("Loaded OSIRIS summary with %d rows", len(table))
         if "pex_score" in table.columns:
             unlabelled = table["pex_score"].isna()

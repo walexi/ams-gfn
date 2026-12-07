@@ -36,3 +36,6 @@ outputs/
 
 # Logs
 *.log
+
+# Slurm output
+*.out

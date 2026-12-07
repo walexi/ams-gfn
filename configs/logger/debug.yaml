@@ -1,3 +1,4 @@
 mode: debug
-results: ${oc.env:SCRATCH,/tmp}/ams_gfn/runs
-name: null
+logger:
+  save_dir: ${oc.env:SCRATCH,/tmp}/ams_gfn/runs
+  name: null

@@ -29,9 +29,9 @@ def _classify_osiris_gds_cell(cell_name: str) -> tuple[DeviceType | None, int]:
     nf_match = re.search(r"_X(\d+)_Y(\d+)_", upper)
     sub_nf = 2 * int(nf_match.group(1)) * int(nf_match.group(2)) if nf_match else 1
 
-    if "NMOS" in upper:
+    if "NMOS" in upper or "NFET" in upper:
         return DeviceType.NFET, sub_nf
-    if "PMOS" in upper:
+    if "PMOS" in upper or "PFET" in upper:
         return DeviceType.PFET, sub_nf
     if "CAP" in upper:
         return DeviceType.CAPACITOR, 1
@@ -140,34 +140,50 @@ def _extract_gds_devices(
     """
     devices: list[dict[str, Any]] = []
     unrecognized_cells = 0
-    for instance in top_cell.each_inst():
-        cell_name = instance.cell.name
-        type_id, sub_nf = _classify_osiris_gds_cell(cell_name)
-        if type_id is None:
-            unrecognized_cells += 1
-            continue
-        box = instance.bbox()
-        devices.append(
-            {
-                "cell_name": cell_name,
-                "type_id": type_id,
-                "sub_nf": sub_nf,
-                "cx": box.center().x * dbu - chip_cx,
-                "cy": box.center().y * dbu - chip_cy,
-                "w": box.width() * dbu,
-                "h": box.height() * dbu,
-                "orientation": Orientation.from_layout(
-                    instance.trans.angle,
-                    instance.trans.is_mirror(),
-                ),
-                "bbox": box,
-            }
-        )
+
+    def _walk(cell: Any, parent_trans: db.Trans) -> None:
+        nonlocal unrecognized_cells
+        for instance in cell.each_inst():
+            child_cell = instance.cell
+            cell_name = child_cell.name
+            type_id, sub_nf = _classify_osiris_gds_cell(cell_name)
+
+            # Iterate over each placement in case the instance is a KLayout array
+            transforms = (
+                list(instance.each_trans())
+                if instance.is_regular_array()
+                else [instance.trans]
+            )
+            for inst_trans in transforms:
+                combined_trans = parent_trans * inst_trans
+                if type_id is not None:
+                    box = child_cell.bbox().transformed(combined_trans)
+                    devices.append(
+                        {
+                            "cell_name": cell_name,
+                            "type_id": type_id,
+                            "sub_nf": sub_nf,
+                            "cx": box.center().x * dbu - chip_cx,
+                            "cy": box.center().y * dbu - chip_cy,
+                            "w": box.width() * dbu,
+                            "h": box.height() * dbu,
+                            "orientation": Orientation.from_layout(
+                                combined_trans.angle,
+                                combined_trans.is_mirror(),
+                            ),
+                            "bbox": box,
+                        }
+                    )
+                elif child_cell.child_instances() > 0:
+                    _walk(child_cell, combined_trans)
+                else:
+                    unrecognized_cells += 1
+
+    _walk(top_cell, db.Trans())
     if unrecognized_cells:
-        logger.debug("Skipped %d unrecognized GDSII cells", unrecognized_cells)
+        logger.debug("Skipped %d unrecognized GDSII leaf cells", unrecognized_cells)
     logger.debug("Extracted %d recognized GDSII devices", len(devices))
     return devices
-
 
 def parse_gdsii(gds_path: Path) -> tuple:
     """Parse a GDSII file into an intermediate representation.
