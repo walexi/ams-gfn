@@ -1,0 +1,46 @@
+defaults:
+  - data: osiris_dataset
+  - model: pex_gnn
+  - logger: online
+  - gflownet/env@env: ams_placement
+  - gflownet/policy@policy: ams_placement
+  - gflownet/proxy@proxy: ams_pex_surrogate
+  - override hydra/job_logging: colorlog
+  - override hydra/hydra_logging: colorlog
+  - _self_
+
+seed: 12345
+circuit_id: null # Netlist stem from the selected family; null selects the first row.
+surrogate:
+  checkpoint: /network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-07_03-56/checkpoints/epoch-0019.ckpt
+
+gflownet:
+  device: cuda
+  float_precision: 32
+  mask_invalid_actions: true
+  temperature_logits: 1.0
+  random_action_prob: 0.1
+  checkpoint_period: 100
+  output_dir: ${hydra:runtime.output_dir}/gflownet
+  optimizer:
+    method: adam
+    lr: 1e-3
+    adam_beta1: 0.9
+    adam_beta2: 0.999
+    lr_z_mult: 100
+    z_dim: 1
+    lr_decay_period: 500
+    lr_decay_gamma: 0.5
+    train_to_sample_ratio: 1.0
+    clip_grad_norm: 10.0
+    bootstrap_tau: 0.0
+    n_train_steps: 2000
+    batch_size:
+      forward: 4
+      backward_dataset: 0
+      backward_replay_reward: 0
+      backward_replay_loss: 0
+
+hydra:
+  run:
+    dir: ${logger.logger.save_dir}/gflownet/${now:%Y-%m-%d_%H-%M-%S}
