@@ -12,7 +12,7 @@ from lightning.fabric.loggers.csv_logs import CSVLogger
 from lightning.pytorch.loggers import WandbLogger
 from lightning_utilities import apply_to_collection
 from torch import nn
-from torchmetrics import MeanAbsoluteError, MeanSquaredError, MetricCollection
+from torchmetrics import MetricCollection
 from tqdm import tqdm
 
 from ams_gfn.utils.logging import get_logger, rank_zero_info, rank_zero_warning
@@ -20,7 +20,7 @@ from ams_gfn.utils.wandb import log_wandb_metrics
 
 logger = get_logger(__name__)
 
-BAND_NAMES = ("low", "mid", "high")  # Replace with your actual PEX band names
+BAND_NAMES = ("low", "mid", "high")
 
 
 class Trainer:
@@ -65,9 +65,9 @@ class Trainer:
 
         metric_collection = instantiate(self.hparams["metrics"])
         # assert metric collecion is instance of torch metrics
-        assert isinstance(
-            metric_collection, MetricCollection
-        ), "metric_collection must be an instance of MetricCollection"
+        assert isinstance(metric_collection, MetricCollection), (
+            "metric_collection must be an instance of MetricCollection"
+        )
 
         self.train_metric = metric_collection.clone(prefix="train_").to(
             self.fabric.device
@@ -79,7 +79,7 @@ class Trainer:
             self.fabric.device
         )
 
-        self.loss_fn = nn.MSELoss()
+        self.loss_fn = nn.MSELoss(reduction="none")
 
     def _configure_optimizers(self, model_parameters):
         """Instantiate the optimizer and scheduler from the training config.
@@ -108,16 +108,15 @@ class Trainer:
             The differentiable loss tensor for this batch.
         """
         output = model(batch)
-        loss = self.loss_fn(output, batch.y)
+        per_band_loss = self._per_band_loss(output, batch.y)
+        loss = per_band_loss.mean()
         self.fabric.backward(loss)
         self.train_metric.update(output.detach(), batch.y)
-        self._current_train_return = loss.detach().mean().item()
-        # self._current_train_return = apply_to_collection(
-        #     loss, dtype=torch.Tensor, function=lambda x: x.detach()
-        # ).mean().item()
-        # log train loss per step to wandb
+        self._current_train_return = loss.detach()
         log_wandb_metrics(
-            self.fabric, {"train/loss": self._current_train_return}, self.global_step
+            self.fabric,
+            self._format_band_losses(per_band_loss, prefix="train"),
+            self.global_step,
         )
 
         return loss.detach()
@@ -135,10 +134,15 @@ class Trainer:
         """
         with torch.no_grad():
             output = model(batch)
-            loss = self.loss_fn(output, batch.y)
-            self._current_val_return = loss.mean().item()
+            per_band_loss = self._per_band_loss(output, batch.y)
+            loss = per_band_loss.mean()
+            self._current_val_return = loss.detach()
             self.valid_metric.update(output, batch.y)
-            log_wandb_metrics(self.fabric, {"val/loss": loss}, self.global_step)
+            log_wandb_metrics(
+                self.fabric,
+                self._format_band_losses(per_band_loss, prefix="val"),
+                self.global_step,
+            )
         return loss
 
     def test_step(self, model, batch, batch_idx):
@@ -159,12 +163,10 @@ class Trainer:
 
         return output
 
-    
-
-    def _collect_and_reset_metrics(self,
-        metric_collection: MetricCollection, prefix: str) -> dict[str, float]:
+    def _collect_and_reset_metrics(
+        self, metric_collection: MetricCollection, prefix: str
+    ) -> dict[str, float]:
         """Compute scalar mean and per-band metrics, then reset the collection."""
-        
         computed = metric_collection.compute()
         logs: dict[str, float] = {}
 
@@ -178,6 +180,31 @@ class Trainer:
 
         metric_collection.reset()
         return logs
+
+    def _per_band_loss(
+        self, output: torch.Tensor, target: torch.Tensor
+    ) -> torch.Tensor:
+        """Average element-wise MSE across samples while preserving output bands."""
+        elementwise_loss = self.loss_fn(output, target)
+        if elementwise_loss.ndim < 2:
+            return elementwise_loss.mean().reshape(1)
+        sample_dimensions = tuple(range(elementwise_loss.ndim - 1))
+        return elementwise_loss.mean(dim=sample_dimensions)
+
+    @staticmethod
+    def _format_band_losses(
+        per_band_loss: torch.Tensor, prefix: str
+    ) -> dict[str, torch.Tensor]:
+        """Format per-band losses as scalar W&B metrics."""
+        band_names = (
+            BAND_NAMES
+            if per_band_loss.numel() == len(BAND_NAMES)
+            else tuple(f"band_{index}" for index in range(per_band_loss.numel()))
+        )
+        return {
+            f"{prefix}/loss_{band_name}": value.detach()
+            for band_name, value in zip(band_names, per_band_loss.reshape(-1))
+        }
 
     def _scheduler_step(self, scheduler):
         """Advance a scheduler, supplying validation loss when required.
@@ -210,8 +237,6 @@ class Trainer:
             optim: Optimizer and scheduler pair.
             train_loader: Training batches.
         """
-        # max_steps = self.hparams.get("max_steps", None)
-
         optimizer, scheduler = optim
 
         iterable = self.progbar_wrapper(
@@ -245,16 +270,8 @@ class Trainer:
             if should_optim_step:
                 self._scheduler_step(scheduler)
 
-            # add output values to progress bar
-            # self._format_iterable(iterable, self._current_train_return, "train")
-
             # only increase global step if optimizer stepped
             self.global_step += int(should_optim_step)
-
-            # stopping criterion on step level
-            # if max_steps is not None and self.global_step >= max_steps:
-            #     self.should_stop = True
-            #     break
 
     def val_loop(self, model, val_loader):
         """The validation loop running a single validation epoch.
@@ -276,21 +293,13 @@ class Trainer:
             if self.should_stop:
                 break
 
-            out = self.val_step(model, batch, batch_idx)
+            self.val_step(model, batch, batch_idx)
 
             # avoid gradients in stored/accumulated values -> prevents potential OOM
             # out = apply_to_collection(out, torch.Tensor, lambda x: x.detach())
 
-            # self._format_iterable(iterable, self._current_val_return, "val")
-            # val_logs = _collect_and_reset_metrics(self.train_metric, prefix="train")
-
-            # log val loss per step to wandb
-            log_wandb_metrics(self.fabric, {"val/loss": self._current_val_return})
-
-        # val_metric_epoch = self.valid_metric.compute()
-        # self.valid_metric.reset()
         val_logs = self._collect_and_reset_metrics(self.valid_metric, prefix="val")
-        # updated_val_metric = self._format_wandb(val_metric_epoch, "val")
+
         log_wandb_metrics(self.fabric, val_logs, self.current_epoch)
 
         model.train()
@@ -329,12 +338,7 @@ class Trainer:
         predictions = torch.cat(outputs, dim=0)
 
         test_logs = self._collect_and_reset_metrics(self.test_metric, prefix="test")
-        # updated_val_metric = self._format_wandb(val_metric_epoch, "val")
         log_wandb_metrics(self.fabric, test_logs)
-
-        # test_metric = self.test_metric.compute()
-        # self.test_metric.reset()
-        # log_wandb_metrics(self.fabric, self._format_wandb(test_metric, "test"))
 
         return predictions
 
@@ -383,25 +387,18 @@ class Trainer:
 
         for i in range(max_epochs):
             self.train_loop(model, (optimizer, scheduler), train_loader)
-            train_logs = self._collect_and_reset_metrics(self.train_metric, prefix="train")
+            train_logs = self._collect_and_reset_metrics(
+                self.train_metric, prefix="train"
+            )
             # updated_val_metric = self._format_wandb(val_metric_epoch, "val")
             log_wandb_metrics(self.fabric, train_logs)
 
-            # train_metric_epoch = self.train_metric.compute()
-            # self.train_metric.reset()
-            # updated_metrics = self._format_wandb(train_metric_epoch, prefix="train")
-            # log_wandb_metrics(self.fabric, updated_metrics, self.current_epoch)
-
-            if self.current_epoch % self.hparams["validation_frequency"]:
+            if (self.current_epoch + 1) % self.hparams["validation_frequency"] == 0:
                 self.val_loop(model, val_loader)
 
             self._scheduler_step(scheduler)
 
             self.current_epoch += 1
-
-        # stopping condition on epoch level
-        # if max_epochs is not None and self.current_epoch >= max_epochs:
-        #     self.should_stop = True
 
         self.save(state)
         rank_zero_info(logger, "Training/Validation completed")
@@ -498,9 +495,9 @@ class Trainer:
 
         state.update(global_step=self.global_step, current_epoch=self.current_epoch)
         save_path = os.path.join(
-                        self.hparams["checkpoint_dir"],
-                        f"epoch-{self.current_epoch:04d}.ckpt",
-                    )
+            self.hparams["checkpoint_dir"],
+            f"epoch-{self.current_epoch:04d}.ckpt",
+        )
         self.fabric.save(
             save_path,
             state,

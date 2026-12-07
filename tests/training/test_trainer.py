@@ -101,12 +101,12 @@ def test_train_step_backpropagates_updates_metric_and_logs(monkeypatch) -> None:
 
     class Batch:
         x = torch.tensor([[2.0]])
-        y = torch.tensor([[0.0]])
+        y = torch.tensor([[0.0, 0.0, 0.0]])
 
     class Model(nn.Module):
         def __init__(self):
             super().__init__()
-            self.weight = nn.Parameter(torch.tensor([[1.0]]))
+            self.weight = nn.Parameter(torch.tensor([[1.0, 2.0, 3.0]]))
 
         def forward(self, batch):
             return batch.x @ self.weight
@@ -118,7 +118,7 @@ def test_train_step_backpropagates_updates_metric_and_logs(monkeypatch) -> None:
     )
     trainer = object.__new__(Trainer)
     trainer.fabric = cast(trainer_module.L.Fabric, FakeFabric())
-    trainer.loss_fn = nn.MSELoss()
+    trainer.loss_fn = nn.MSELoss(reduction="none")
     trainer.train_metric = cast(MetricCollection, FakeMetric())
     trainer.global_step = 7
     trainer._current_train_return = {}
@@ -127,16 +127,114 @@ def test_train_step_backpropagates_updates_metric_and_logs(monkeypatch) -> None:
 
     loss = trainer.train_step(model, Batch(), batch_idx=0)
 
-    assert loss.item() == 4.0
-    assert backward_calls == [4.0]
-    assert metric_updates[0][0].tolist() == [[2.0]]
-    assert metric_updates[0][1].tolist() == [[0.0]]
+    assert torch.isclose(loss, torch.tensor(56.0 / 3.0))
+    assert len(backward_calls) == 1
+    assert torch.isclose(torch.tensor(backward_calls[0]), torch.tensor(56.0 / 3.0))
+    assert metric_updates[0][0].tolist() == [[2.0, 4.0, 6.0]]
+    assert metric_updates[0][1].tolist() == [[0.0, 0.0, 0.0]]
     assert model.weight.grad is not None
     assert logged[0][0] is trainer.fabric
-    assert logged[0][1]["train/loss"].item() == 4.0
+    assert {key: value.item() for key, value in logged[0][1].items()} == {
+        "train/loss_low": 4.0,
+        "train/loss_mid": 16.0,
+        "train/loss_high": 36.0,
+    }
     assert logged[0][2] == 7
     assert isinstance(trainer._current_train_return, torch.Tensor)
     assert not trainer._current_train_return.requires_grad
+
+
+def test_val_step_logs_per_band_loss(monkeypatch) -> None:
+    """Log validation MSE separately for every PEX band."""
+    logged = []
+
+    class FakeMetric:
+        def update(self, predictions, targets):
+            pass
+
+    class Batch:
+        x = torch.tensor([[2.0, 4.0, 6.0]])
+        y = torch.zeros((1, 3))
+
+    class Model(nn.Module):
+        def forward(self, batch):
+            return batch.x
+
+    monkeypatch.setattr(
+        trainer_module,
+        "log_wandb_metrics",
+        lambda target, metrics, step=None: logged.append((target, metrics, step)),
+    )
+    trainer = object.__new__(Trainer)
+    trainer.fabric = object()
+    trainer.loss_fn = nn.MSELoss(reduction="none")
+    trainer.valid_metric = cast(MetricCollection, FakeMetric())
+    trainer.global_step = 11
+    trainer._current_val_return = torch.empty(0)
+
+    loss = trainer.val_step(Model(), Batch(), batch_idx=0)
+
+    assert torch.isclose(loss, torch.tensor(56.0 / 3.0))
+    assert {key: value.item() for key, value in logged[0][1].items()} == {
+        "val/loss_low": 4.0,
+        "val/loss_mid": 16.0,
+        "val/loss_high": 36.0,
+    }
+    assert logged[0][2] == 11
+    assert torch.isclose(trainer._current_val_return, loss)
+
+
+def test_fit_validates_every_epoch_when_frequency_is_one(monkeypatch) -> None:
+    """Run validation after each epoch when validation frequency is one."""
+    validated_epochs = []
+
+    class FakeFabric:
+        def launch(self):
+            pass
+
+        def setup_dataloaders(self, *loaders, **kwargs):
+            return loaders
+
+        def setup(self, model, optimizer):
+            return model, optimizer
+
+    trainer = object.__new__(Trainer)
+    trainer.fabric = cast(trainer_module.L.Fabric, FakeFabric())
+    trainer.hparams = {
+        "test": False,
+        "max_epochs": 3,
+        "use_distributed_sampler": False,
+        "validation_frequency": 1,
+    }
+    trainer.current_epoch = 0
+    trainer.global_step = 0
+    trainer.should_stop = False
+    trainer.train_metric = object()
+
+    monkeypatch.setattr(
+        Trainer,
+        "_configure_optimizers",
+        lambda self, parameters: (object(), object()),
+    )
+    monkeypatch.setattr(Trainer, "train_loop", lambda self, *args: None)
+    monkeypatch.setattr(
+        Trainer,
+        "_collect_and_reset_metrics",
+        lambda self, metric_collection, prefix: {},
+    )
+    monkeypatch.setattr(
+        Trainer,
+        "val_loop",
+        lambda self, model, val_loader: validated_epochs.append(self.current_epoch),
+    )
+    monkeypatch.setattr(Trainer, "_scheduler_step", lambda self, scheduler: None)
+    monkeypatch.setattr(Trainer, "save", lambda self, state: None)
+    monkeypatch.setattr(trainer_module, "log_wandb_metrics", lambda *args: None)
+    monkeypatch.setattr(trainer_module, "rank_zero_info", lambda *args: None)
+
+    trainer.fit(nn.Linear(1, 1), {"train": [], "validation": []})
+
+    assert validated_epochs == [0, 1, 2]
 
 
 def test_format_wandb_prefixes_metric_names() -> None:
