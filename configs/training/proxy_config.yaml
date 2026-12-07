@@ -1,18 +1,24 @@
 _target_: ams_gfn.training.trainer.Trainer
-accelerator: cpu
-strategy: auto            # Use 'auto' on 1 GPU; keep 'ddp' only if requesting 2+ GPUs in SLURM
-devices: 1
-num_workers: 1            # 4 workers per GPU is standard on Mila SLURM nodes (match cpus-per-task)
+accelerator: cuda
+strategy: ddp            # Use 'auto' on 1 GPU; keep 'ddp' only if requesting 2+ GPUs in SLURM
+devices: 4
+num_workers: 2          # 4 workers per GPU is standard on Mila SLURM nodes (match cpus-per-task)
 use_distributed_sampler: True
 
 max_epochs: 150           # Gives ReduceLROnPlateau enough epochs to decay 3–4 times
-max_steps: -1             # -1 = disabled so max_epochs controls training duration
 grad_accum_steps: 1
 batch_size: 256           # Good fit for small circuit graphs (~10–50 nodes/graph)
 
 checkpoint_dir: ${hydra:runtime.output_dir}/checkpoints
 test: True
 validation_frequency: 1   # Validate every epoch
+
+early_stopping:
+  enabled: true
+  monitor: val/mae
+  mode: min
+  patience: 15
+  min_delta: 1e-4
 
 metrics:
   _target_: torchmetrics.MetricCollection

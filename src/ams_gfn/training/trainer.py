@@ -59,6 +59,8 @@ class Trainer:
         self.global_step = 0
         self.current_epoch = 0
         self.should_stop = False
+        self.best_early_stopping_metric: float | None = None
+        self.early_stopping_bad_epochs = 0
 
         self._current_train_return: torch.Tensor = torch.empty(0)
         self._current_val_return: torch.Tensor = torch.empty(0)
@@ -171,6 +173,12 @@ class Trainer:
         logs: dict[str, float] = {}
 
         for metric_name, values in computed.items():
+            collection_prefix = {
+                "train": "train_",
+                "val": "valid_",
+                "test": "test_",
+            }.get(prefix, "")
+            metric_name = metric_name.removeprefix(collection_prefix)
             # Overall average across all 3 bands (e.g., 'val/mae', 'val/rmse')
             logs[f"{prefix}/{metric_name}"] = values.mean().item()
 
@@ -180,6 +188,47 @@ class Trainer:
 
         metric_collection.reset()
         return logs
+
+    def _update_early_stopping(self, val_metrics: dict[str, float]) -> None:
+        """Stop training after the configured validation metric stalls."""
+        config = self.hparams.get("early_stopping")
+        if not config or not config.get("enabled", True):
+            return
+
+        monitor = config["monitor"]
+        if monitor not in val_metrics:
+            raise KeyError(
+                f"Early-stopping metric {monitor!r} is unavailable. "
+                f"Available validation metrics: {sorted(val_metrics)}"
+            )
+
+        mode = config.get("mode", "min")
+        if mode not in {"min", "max"}:
+            raise ValueError("early_stopping.mode must be 'min' or 'max'")
+        value = float(val_metrics[monitor])
+        min_delta = float(config.get("min_delta", 0.0))
+        if self.best_early_stopping_metric is None:
+            improved = True
+        elif mode == "min":
+            improved = value < self.best_early_stopping_metric - min_delta
+        else:
+            improved = value > self.best_early_stopping_metric + min_delta
+
+        if improved:
+            self.best_early_stopping_metric = value
+            self.early_stopping_bad_epochs = 0
+            return
+
+        self.early_stopping_bad_epochs += 1
+        patience = int(config["patience"])
+        if self.early_stopping_bad_epochs >= patience:
+            self.should_stop = True
+            rank_zero_info(
+                logger,
+                "Early stopping: %s did not improve for %d validation checks",
+                monitor,
+                patience,
+            )
 
     def _per_band_loss(
         self, output: torch.Tensor, target: torch.Tensor
@@ -301,6 +350,7 @@ class Trainer:
         val_logs = self._collect_and_reset_metrics(self.valid_metric, prefix="val")
 
         log_wandb_metrics(self.fabric, val_logs, self.current_epoch)
+        self._update_early_stopping(val_logs)
 
         model.train()
         torch.set_grad_enabled(True)
@@ -399,6 +449,8 @@ class Trainer:
             self._scheduler_step(scheduler)
 
             self.current_epoch += 1
+            if self.should_stop:
+                break
 
         self.save(state)
         rank_zero_info(logger, "Training/Validation completed")

@@ -185,8 +185,9 @@ def test_val_step_logs_per_band_loss(monkeypatch) -> None:
 
 
 def test_fit_validates_every_epoch_when_frequency_is_one(monkeypatch) -> None:
-    """Run validation after each epoch when validation frequency is one."""
+    """Validate each epoch and stop when the configured metric stalls."""
     validated_epochs = []
+    validation_metrics = iter([1.0, 0.9, 0.95, 1.0])
 
     class FakeFabric:
         def launch(self):
@@ -202,14 +203,23 @@ def test_fit_validates_every_epoch_when_frequency_is_one(monkeypatch) -> None:
     trainer.fabric = cast(trainer_module.L.Fabric, FakeFabric())
     trainer.hparams = {
         "test": False,
-        "max_epochs": 3,
+        "max_epochs": 8,
         "use_distributed_sampler": False,
         "validation_frequency": 1,
+        "early_stopping": {
+            "enabled": True,
+            "monitor": "val/mae",
+            "mode": "min",
+            "patience": 2,
+            "min_delta": 0.0,
+        },
     }
     trainer.current_epoch = 0
     trainer.global_step = 0
     trainer.should_stop = False
     trainer.train_metric = object()
+    trainer.best_early_stopping_metric = None
+    trainer.early_stopping_bad_epochs = 0
 
     monkeypatch.setattr(
         Trainer,
@@ -225,7 +235,10 @@ def test_fit_validates_every_epoch_when_frequency_is_one(monkeypatch) -> None:
     monkeypatch.setattr(
         Trainer,
         "val_loop",
-        lambda self, model, val_loader: validated_epochs.append(self.current_epoch),
+        lambda self, model, val_loader: (
+            validated_epochs.append(self.current_epoch),
+            self._update_early_stopping({"val/mae": next(validation_metrics)}),
+        ),
     )
     monkeypatch.setattr(Trainer, "_scheduler_step", lambda self, scheduler: None)
     monkeypatch.setattr(Trainer, "save", lambda self, state: None)
@@ -234,7 +247,28 @@ def test_fit_validates_every_epoch_when_frequency_is_one(monkeypatch) -> None:
 
     trainer.fit(nn.Linear(1, 1), {"train": [], "validation": []})
 
-    assert validated_epochs == [0, 1, 2]
+    assert validated_epochs == [0, 1, 2, 3]
+    assert trainer.current_epoch == 4
+    assert trainer.should_stop
+
+
+def test_validation_metric_keys_match_early_stopping_monitor() -> None:
+    """Expose the configured validation metric as ``val/mae``."""
+    metric_collection = MetricCollection(
+        {"mae": MeanAbsoluteError(num_outputs=3)}
+    ).clone(prefix="valid_")
+    metric_collection.update(
+        torch.tensor([[1.0, 2.0, 3.0]]),
+        torch.zeros((1, 3)),
+    )
+    trainer = object.__new__(Trainer)
+
+    val_logs = trainer._collect_and_reset_metrics(metric_collection, prefix="val")
+
+    assert val_logs["val/mae"] == 2.0
+    assert val_logs["val/mae_low"] == 1.0
+    assert val_logs["val/mae_mid"] == 2.0
+    assert val_logs["val/mae_high"] == 3.0
 
 
 def test_format_wandb_prefixes_metric_names() -> None:
