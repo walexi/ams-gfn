@@ -1,6 +1,6 @@
 defaults:
   - data: osiris_dataset
-  - logger: debug
+  - logger: online
   - training: proxy_config
   - model: pex_gnn
   - override hydra/job_logging: colorlog
@@ -10,8 +10,6 @@ defaults:
 
 hydra:
   run:
-    dir: ${logger.results}/hydra/${hydra.job.name}/${now:%Y-%m-%d_%H-%M}
+    dir: ${logger.logger.save_dir}/hydra/${hydra.job.name}/${now:%Y-%m-%d_%H-%M}
 
-device: null
-num_workers: 2
 seed: 12345
