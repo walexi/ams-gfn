@@ -1,7 +1,7 @@
 """Hydra entry point for constructing and running a configured training job."""
 
 import hydra
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 
 from ams_gfn.training import TrainingFactory
 from ams_gfn.utils import build_wandb_logger, get_logger
@@ -23,6 +23,16 @@ def run_pipeline(cfg: DictConfig) -> None:
             and logger groups.
     """
     experiment_logger = build_wandb_logger(cfg.logger)
+    if experiment_logger is not None:
+        # The trainer already logs the training config; add the rest under prefixes.
+        experiment_logger.log_hyperparams(
+            {
+                "data": OmegaConf.to_container(cfg.data, resolve=True),
+                "model": OmegaConf.to_container(cfg.model, resolve=True),
+                "training": OmegaConf.to_container(cfg.training, resolve=True),
+                "seed": cfg.get("seed"),
+            }
+        )
     status = "success"
     try:
         bundle = TrainingFactory(
@@ -44,7 +54,7 @@ def run_pipeline(cfg: DictConfig) -> None:
             experiment_logger.finalize(status)
 
 
-@hydra.main(version_base=None, config_path="configs", config_name="config")
+@hydra.main(version_base=None, config_path="../configs", config_name="config")
 def main(cfg: DictConfig) -> None:
     """Run the Hydra-configured training job.
 
