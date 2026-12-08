@@ -54,8 +54,6 @@ class Trainer:
             loggers=wandb_run,
         )
         self.hparams = hparams
-        if wandb_run is not None:
-            wandb_run.log_hyperparams(hparams)
         self.global_step = 0
         self.current_epoch = 0
         self.should_stop = False
@@ -368,7 +366,7 @@ class Trainer:
 
         val_logs = self._collect_and_reset_metrics(self.valid_metric, prefix="val")
 
-        log_wandb_metrics(self.fabric, val_logs, self.current_epoch)
+        log_wandb_metrics(self.fabric, val_logs, self.global_step)
         if self._update_early_stopping(val_logs):
             self._capture_best_model(model)
 
@@ -462,7 +460,7 @@ class Trainer:
                 self.train_metric, prefix="train"
             )
             # updated_val_metric = self._format_wandb(val_metric_epoch, "val")
-            log_wandb_metrics(self.fabric, train_logs)
+            log_wandb_metrics(self.fabric, train_logs, self.global_step)
 
             validation_logs = None
             if (self.current_epoch + 1) % self.hparams["validation_frequency"] == 0:

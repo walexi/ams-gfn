@@ -12,7 +12,7 @@ defaults:
 seed: 12345
 circuit_id: null # Netlist stem from the selected family; null selects the first row.
 surrogate:
-  checkpoint: /network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-07_03-56/checkpoints/epoch-0019.ckpt
+  checkpoint: /network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-07_13-27/checkpoints/epoch-0030.ckpt
 
 gflownet:
   device: cuda

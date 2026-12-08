@@ -2,7 +2,7 @@
 
 import hydra
 from lightning.pytorch import seed_everything
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 
 from ams_gfn.training import TrainingFactory
 from ams_gfn.utils import build_wandb_logger, get_logger
@@ -28,6 +28,16 @@ def run_pipeline(cfg: DictConfig) -> None:
         seed_everything(int(seed), workers=True)
 
     experiment_logger = build_wandb_logger(cfg.logger)
+    if experiment_logger is not None:
+        # The trainer already logs the training config; add the rest under prefixes.
+        experiment_logger.log_hyperparams(
+            {
+                "data": OmegaConf.to_container(cfg.data, resolve=True),
+                "model": OmegaConf.to_container(cfg.model, resolve=True),
+                "training": OmegaConf.to_container(cfg.training, resolve=True),
+                "seed": cfg.get("seed"),
+            }
+        )
     status = "success"
     rank_zero_info(logger, "Start building Training bundle...")
     try:

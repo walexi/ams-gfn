@@ -3,9 +3,9 @@ export: placement
 unroutable_energy: 2.0
 reward_function: exponential
 reward_function_kwargs:
-  beta: -1.0
+  beta: -20.0
   alpha: 1.0
-reward_min: 1e-8
+reward_min: 0
 do_clip_rewards: true
 
 router:
