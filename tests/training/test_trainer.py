@@ -400,27 +400,17 @@ def test_validation_metric_keys_match_early_stopping_monitor() -> None:
     assert val_logs["val/mae_high"] == 3.0
 
 
-def test_log_checkpoint_artifact_logs_file_with_metadata(
+def test_log_checkpoint_artifact_delegates_to_wandb_utility(
     monkeypatch, tmp_path: Path
 ) -> None:
-    """Attach the checkpoint file and epoch metadata to a W&B artifact."""
+    """Pass run-specific checkpoint metadata to the shared W&B utility."""
     logged = []
-
-    class FakeArtifact:
-        def __init__(self, name, type, metadata):
-            self.name = name
-            self.type = type
-            self.metadata = metadata
-            self.files = []
-
-        def add_file(self, path, name):
-            self.files.append((path, name))
 
     class FakeRun:
         id = "run-123"
 
         def log_artifact(self, artifact, aliases):
-            logged.append((artifact, aliases))
+            pass
 
     class FakeFabric:
         is_global_zero = True
@@ -430,7 +420,11 @@ def test_log_checkpoint_artifact_logs_file_with_metadata(
 
     checkpoint = tmp_path / "best_model.ckpt"
     checkpoint.touch()
-    monkeypatch.setattr(trainer_module.wandb, "Artifact", FakeArtifact)
+    monkeypatch.setattr(
+        trainer_module,
+        "log_wandb_artifacts",
+        lambda *args, **kwargs: logged.append((args, kwargs)),
+    )
     trainer = object.__new__(Trainer)
     trainer.log_model = True
     trainer.fabric = cast(trainer_module.L.Fabric, FakeFabric())
@@ -439,12 +433,14 @@ def test_log_checkpoint_artifact_logs_file_with_metadata(
 
     trainer._log_checkpoint_artifact(checkpoint, aliases=["best"])
 
-    artifact, aliases = logged[0]
-    assert artifact.name == "ams-gfn-model-run-123"
-    assert artifact.type == "model"
-    assert artifact.metadata == {"checkpoint": "best_model.ckpt", "epoch": 3}
-    assert artifact.files == [(str(checkpoint), "best_model.ckpt")]
-    assert aliases == ["best"]
+    args, kwargs = logged[0]
+    assert args == (trainer.wandb_run, checkpoint)
+    assert kwargs == {
+        "artifact_name": "ams-gfn-model-run-123",
+        "artifact_type": "model",
+        "aliases": ["best"],
+        "metadata": {"checkpoint": "best_model.ckpt", "epoch": 3},
+    }
 
 
 def test_format_wandb_prefixes_metric_names() -> None:
