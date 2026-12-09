@@ -1,4 +1,16 @@
-root: /network/projects/amsgfn
-src: $root/osiris
+_target_: ams_gfn.data.datasets.OsirisCircuitDataset
+root: /home/mila/o/onabolao/scratch/amsgfn/osiris
+src: $root/dataset
 summary_filename: osiris.parquet
 components_model_vocab_filename: components_model_vocab.yaml
+test_fraction : 0.2
+validation_fraction : 0.1
+split_seed : 42
+validation_seed : 43
+circuit_family: null # can be one of "ahuja_ota", "five_transistors_ota", "miller_ota", "ota_ff", "ota_lpf"
+proximity_radius_um : 15
+limit: null # for debugging purposes
+# missing_value_policy: 
+include_masks: True
+cache_dir: null # Optional parent directory for processed graph caches
+cache_tag: "2" # Change after modifying source files or preprocessing code
