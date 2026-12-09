@@ -78,6 +78,21 @@ The dataset API uses `test_fraction`, `validation_fraction`, `split_seed`, and
 `circuit_family` settings are useful for debugging or selecting a subset of
 OSIRIS.
 
+Circuit graphs are stored under each split's `processed/` directory. PyG
+rebuilds a split when its processed manifest is missing; the manifest name
+includes the table row count, so changing that count triggers processing. Set
+`data.force_reload: true` to rebuild even when a matching row-count manifest
+exists. Reuse is based on row count, not table contents or preprocessing
+settings, so use forced reload when those change without changing the count.
+
+Per-circuit parsing and conversion messages are logged at DEBUG. The training
+script enables project DEBUG logging when `logger: debug` is selected. In other
+logger modes, enable these messages with `hydra.verbose=ams_gfn.data`.
+
+For four-GPU training, request enough Slurm CPUs for four training processes
+and their data-loader workers; `training.num_workers` is **per GPU**, not per
+job. Benchmark worker counts against the CPUs and storage available.
+
 The data pipeline can be initialized directly from Python:
 
 ```python
