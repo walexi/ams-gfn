@@ -86,7 +86,7 @@ def test_log_wandb_metrics_logs_to_run_experiment() -> None:
 def test_log_wandb_metrics_logs_to_fabric_target() -> None:
     """Forward metric dictionaries to a Fabric logger target."""
     target = Mock(spec=["log_dict"])
-    metrics = {"valid/loss": 0.5}
+    metrics = {"val/loss": 0.5}
 
     log_wandb_metrics(target, metrics, step=4)
 
