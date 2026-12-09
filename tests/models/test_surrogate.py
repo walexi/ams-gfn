@@ -10,7 +10,7 @@ from torch_geometric.loader import DataLoader
 
 from ams_gfn.data import CircuitGraphDataset, MissingValuePolicy, build_circuit
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
-from ams_gfn.models.surrogate import (
+from ams_gfn.models.pex_gnn import (
     NEAR_EDGE,
     PEXGNN,
     evaluate_surrogate,
