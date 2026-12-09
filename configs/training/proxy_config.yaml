@@ -1,32 +1,52 @@
+_target_: ams_gfn.training.trainer.Trainer
 accelerator: cuda
-strategy: ddp
+strategy: auto            # Use 'auto' on 1 GPU; keep 'ddp' only if requesting 2+ GPUs in SLURM
 devices: -1
+num_workers: 2          # 4 workers per GPU is standard on Mila SLURM nodes (match cpus-per-task)
 use_distributed_sampler: True
-max_epochs: 
-limit_train_batches: 100
-limit_val_batches: 100
-max_steps: 200
-grad_accum_steps: 1 
-checkpoint_dir: 
+
+max_epochs: 150           # Gives ReduceLROnPlateau enough epochs to decay 3–4 times
+grad_accum_steps: 1
+batch_size: 256           # Good fit for small circuit graphs (~10–50 nodes/graph)
+
+checkpoint_dir: ${hydra:runtime.output_dir}/checkpoints
 test: True
-validation_frequency: 1
+validation_frequency: 1   # Validate every epoch
+
+early_stopping:
+  enabled: True
+  monitor: val/mae
+  mode: min
+  patience: 15
+  min_delta: 1e-4
+
+scheduler_monitor: val/mae
+
 metrics:
-  _target: torchmetrics.MetricCollection
-  mae:
-    _target: torchmetrics.regression.MeanAbsoluteError
-  rmse:
-    _target: torchmetrics.regression.MeanSquaredError
-    squared: True
+  _target_: torchmetrics.MetricCollection
+  _convert_: all
+  metrics:
+    mae:
+      _target_: torchmetrics.regression.MeanAbsoluteError
+      num_outputs: 3
+    rmse:
+      _target_: torchmetrics.regression.MeanSquaredError
+      num_outputs: 3
+      squared: False
+
 optimizer:
-  _target: torch.optim.AdamW
-  lr: 3e-3              
-  weight_decay: 1e-3
-  betas: (0.9, 0.999)
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 1e-3                # 3e-3 can oscillate with BatchNorm + GINEConv; 1e-3 is a safer starting point
+  weight_decay: 1e-4      # 1e-3 can over-regularize small GNNs (hidden_dim=128); 1e-4 is standard
+  betas: [0.9, 0.999]
   eps: 1e-8
+
 scheduler:
-  _target: torch.optim.lr_scheduler.ReduceLROnPlateau
-  mode: min          
+  _target_: torch.optim.lr_scheduler.ReduceLROnPlateau
+  _partial_: true
+  mode: min
   factor: 0.5
-  patience: 15 
-  threshold : 1e-4
-  min_lr : 1e-6   
+  patience: 10            # 10 epochs without val improvement before halving LR (pairs well with 150 epochs)
+  threshold: 1e-4
+  min_lr: 1e-6
