@@ -1,8 +1,9 @@
 mode: online
 logger:
-  _target: wandb.integration.lightning.fabric.WandbLogger
-  project: null
-  entity:
-  group: experiment_2
+  _target_: wandb.integration.lightning.fabric.WandbLogger
+  name: null
+  project: ams_gfn
+  entity: walexi
+  group: experiment_01
   save_dir: ${oc.env:SCRATCH,/tmp}/ams_gfn/runs
-  log_model: False
+  log_model: True
