@@ -1,5 +1,7 @@
 """Hydra entry point for constructing and running a configured training job."""
 
+import logging
+
 import hydra
 from lightning.pytorch import seed_everything
 from omegaconf import DictConfig, OmegaConf
@@ -23,13 +25,16 @@ def run_pipeline(cfg: DictConfig) -> None:
         cfg: Composed Hydra configuration containing data, model, training,
             and logger groups.
     """
+    if cfg.logger.mode == "debug":
+        logging.getLogger("ams_gfn").setLevel(logging.DEBUG)
+
     seed = cfg.get("seed")
     if seed is not None:
         seed_everything(int(seed), workers=True)
 
     experiment_logger = build_wandb_logger(cfg.logger)
+
     if experiment_logger is not None:
-        # The trainer already logs the training config; add the rest under prefixes.
         experiment_logger.log_hyperparams(
             {
                 "data": OmegaConf.to_container(cfg.data, resolve=True),
@@ -38,6 +43,7 @@ def run_pipeline(cfg: DictConfig) -> None:
                 "seed": cfg.get("seed"),
             }
         )
+
     status = "success"
     rank_zero_info(logger, "Start building Training bundle...")
     try:
