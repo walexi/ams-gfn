@@ -12,3 +12,4 @@ proximity_radius_um : 15
 limit: null # for debugging purposes
 # missing_value_policy: 
 include_masks: True
+force_reload: false # Rebuild even when a matching row-count manifest exists.
