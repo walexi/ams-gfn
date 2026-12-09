@@ -18,7 +18,7 @@ from ams_gfn.data.datasets import (
 
 
 def _sample_table(size: int = 20) -> pd.DataFrame:
-    """Create a balanced table suitable for stratified splitting."""
+    """Create a balanced test table for an even number of rows."""
     return pd.DataFrame(
         {
             "id": range(size),
@@ -131,6 +131,13 @@ def test_circuit_graph_dataset_builds_loads_graphs_and_includes_target(
 ) -> None:
     """Build graphs and include the selected PEX scores as graph targets."""
     table = _sample_table(2)
+    parquet_score = np.empty(3, dtype=object)
+    parquet_score[:] = [
+        np.array([0.0, 0.0, 0.1]),
+        np.array([0.0, 0.0, 0.2]),
+        np.array([0.0, 0.0, 0.3]),
+    ]
+    table["pex_score"] = pd.Series([parquet_score, table["pex_score"].iloc[1]])
     built_paths: list[tuple[Path, Path, float]] = []
 
     def fake_build_circuit(
@@ -171,11 +178,11 @@ def test_circuit_graph_dataset_builds_loads_graphs_and_includes_target(
     ]
 
 
-def test_circuit_graph_dataset_applies_filter_and_transform(
+def test_circuit_graph_dataset_applies_pre_transform_to_all_rows(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Filter graphs before saving and transform the retained graphs."""
+    """Apply preprocessing to every row without excluding graph samples."""
     table = _sample_table(2)
 
     def fake_build_circuit(
@@ -204,78 +211,69 @@ def test_circuit_graph_dataset_applies_filter_and_transform(
     monkeypatch.setattr(datasets_module, "build_circuit", fake_build_circuit)
     monkeypatch.setattr(datasets_module, "CircuitHeteroDataConverter", FakeConverter)
 
+    def transform_graph(graph: HeteroData) -> HeteroData:
+        """Mark a graph as preprocessed."""
+        graph.transformed = torch.tensor([1])
+        return graph
+
     dataset = CircuitGraphDataset(
         tmp_path,
         table,
         {},
-        pre_filter=lambda graph: bool(graph["sample"].x.item() == 1.0),
-        pre_transform=lambda graph: graph,
+        pre_transform=transform_graph,
     )
 
-    assert len(dataset) == 1
-    assert dataset[0]["sample"].x.item() == 1.0
+    assert len(dataset) == 2
+    assert dataset[0]["sample"].x.item() == 0.0
+    assert dataset[1]["sample"].x.item() == 1.0
+    assert dataset[0].transformed.item() == 1
+    assert dataset[1].transformed.item() == 1
 
 
-def test_graph_cache_tracks_inputs_and_reuses_matching_graphs(
+def test_graph_cache_rebuilds_when_table_row_count_changes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Reuse only graphs built from the same ordered inputs and settings."""
+    """Check reuse for the same IDs and rebuilding when a new ID is missing."""
     table = _sample_table(2)
     built: list[Path] = []
 
     def fake_build(spice: Path, gds: Path, radius: float) -> HeteroData:
+        """Record each requested SPICE path and return a numbered graph."""
         built.append(spice)
         graph = HeteroData()
         graph["sample"].x = torch.tensor([[len(built)]], dtype=torch.float)
         return graph
 
     class FakeConverter:
+        """Pass test graphs through the converter interface."""
+
         def __init__(self, *args: object, **kwargs: object) -> None:
+            """Accept converter configuration."""
             pass
 
         def convert(self, circuit: HeteroData) -> HeteroData:
+            """Return the input graph unchanged."""
             return circuit
 
     monkeypatch.setattr(datasets_module, "build_circuit", fake_build)
     monkeypatch.setattr(datasets_module, "CircuitHeteroDataConverter", FakeConverter)
 
-    legacy = tmp_path / "processed"
-    legacy.mkdir()
-    torch.save(HeteroData(), legacy / "data_0.pt")
-    first = CircuitGraphDataset(tmp_path, table, {"nfet": 0})
-    same = CircuitGraphDataset(tmp_path, table.copy(), {"nfet": 0})
-    assert first.processed_dir == same.processed_dir
+    first = CircuitGraphDataset(tmp_path, table, {"nfet": 0}, force_reload=False)
     assert len(built) == 2
-    assert same[0]["sample"].x.item() == 1
+    same_size = CircuitGraphDataset(
+        tmp_path, table.copy(), {"nfet": 0}, force_reload=False
+    )
+    assert len(built) == 2
+    assert len(same_size) == 2
+    assert same_size[0]["sample"].x.item() == 1
 
-    changed = table.copy()
-    changed.at[0, "pex_score"] = [[0, 0, 42.0]] * 3
-    changed_targets = CircuitGraphDataset(tmp_path, changed, {"nfet": 0})
-    changed_order = CircuitGraphDataset(tmp_path, table.iloc[::-1], {"nfet": 0})
-    changed_radius = CircuitGraphDataset(
-        tmp_path, table, {"nfet": 0}, proximity_radius_um=12
+    larger_table = _sample_table(3)
+    larger = CircuitGraphDataset(
+        tmp_path, larger_table, {"nfet": 0}, force_reload=False
     )
-    changed_vocab = CircuitGraphDataset(tmp_path, table, {"nfet": 1})
-    changed_mask = CircuitGraphDataset(
-        tmp_path, table, {"nfet": 0}, include_masks=False
-    )
-    changed_tag = CircuitGraphDataset(tmp_path, table, {"nfet": 0}, cache_tag="next")
-    assert (
-        len(
-            {
-                first.processed_dir,
-                changed_targets.processed_dir,
-                changed_order.processed_dir,
-                changed_radius.processed_dir,
-                changed_vocab.processed_dir,
-                changed_mask.processed_dir,
-                changed_tag.processed_dir,
-            }
-        )
-        == 7
-    )
-    assert len(built) == 14
-    assert changed_targets[0].y[0, 0].item() == pytest.approx(np.log10(42))
+    assert len(built) == 5
+    assert len(first) == 2
+    assert len(larger) == 3
 
 
 def test_graph_dataset_length_does_not_scan_for_each_sample(
@@ -284,24 +282,28 @@ def test_graph_dataset_length_does_not_scan_for_each_sample(
     """Accessing cached graphs must not rescan the processed directory."""
 
     def fake_build(*args: object) -> HeteroData:
+        """Return a minimal graph for the access test."""
         graph = HeteroData()
         graph["sample"].x = torch.zeros(1, 1)
         return graph
 
     class FakeConverter:
+        """Pass test graphs through the converter interface."""
+
         def __init__(self, *args: object, **kwargs: object) -> None:
+            """Accept converter configuration."""
             pass
 
         def convert(self, circuit: HeteroData) -> HeteroData:
+            """Return the input graph unchanged."""
             return circuit
 
     monkeypatch.setattr(datasets_module, "build_circuit", fake_build)
     monkeypatch.setattr(datasets_module, "CircuitHeteroDataConverter", FakeConverter)
-    dataset = CircuitGraphDataset(
-        tmp_path, _sample_table(2), {}, pre_filter=lambda graph: True
-    )
+    dataset = CircuitGraphDataset(tmp_path, _sample_table(2), {})
 
     def fail_glob(*args: object, **kwargs: object) -> None:
+        """Fail if graph access scans a directory with ``Path.glob``."""
         raise AssertionError("Per-sample directory scan")
 
     monkeypatch.setattr(Path, "glob", fail_glob)
@@ -313,10 +315,11 @@ def test_graph_dataset_length_does_not_scan_for_each_sample(
 def test_incomplete_graph_cache_is_rebuilt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A failed build must never publish an incomplete graph cache."""
+    """Check that a later build succeeds after an interrupted build."""
     built = 0
 
     def fake_build(*args: object) -> HeteroData:
+        """Interrupt the second build call, then return minimal graphs."""
         nonlocal built
         built += 1
         if built == 2:
@@ -326,10 +329,14 @@ def test_incomplete_graph_cache_is_rebuilt(
         return graph
 
     class FakeConverter:
+        """Pass test graphs through the converter interface."""
+
         def __init__(self, *args: object, **kwargs: object) -> None:
+            """Accept converter configuration."""
             pass
 
         def convert(self, circuit: HeteroData) -> HeteroData:
+            """Return the input graph unchanged."""
             return circuit
 
     monkeypatch.setattr(datasets_module, "build_circuit", fake_build)
@@ -352,7 +359,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
     """Load the summary table and initialize train, validation, and test sets."""
     table = _sample_table()
     captured: list[pd.DataFrame] = []
-    cache_dirs: list[object] = []
+    reload_settings: list[object] = []
     parquet_paths: list[Path] = []
 
     def fake_read_parquet(path: str | Path) -> pd.DataFrame:
@@ -381,9 +388,9 @@ def test_osiris_dataset_initializes_three_split_datasets(
             components_model_vocab: dict[str, int],
             **kwargs: object,
         ):
-            """Store the table passed for one split."""
+            """Store the split table, root, vocabulary, and reload setting."""
             captured.append(split_table)
-            cache_dirs.append(kwargs["cache_dir"])
+            reload_settings.append(kwargs["force_reload"])
             self.table = split_table
             self.root = root
             self.components_model_vocab = components_model_vocab
@@ -403,7 +410,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
         validation_fraction=0.25,
         split_seed=7,
         validation_seed=11,
-        cache_dir=str(tmp_path / "graph_cache"),
+        force_reload=True,
     )
 
     assert [len(split) for split in captured] == [12, 4, 4]
@@ -414,11 +421,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
     assert dataset.train.root == str(tmp_path / "osiris" / "train")
     assert dataset.validation.root == str(tmp_path / "osiris" / "val")
     assert dataset.test.root == str(tmp_path / "osiris" / "test")
-    assert cache_dirs == [
-        str(tmp_path / "graph_cache" / "train"),
-        str(tmp_path / "graph_cache" / "val"),
-        str(tmp_path / "graph_cache" / "test"),
-    ]
+    assert reload_settings == [True, True, True]
 
 
 def test_pex_target_keeps_only_the_pex_value_of_each_band() -> None:
