@@ -9,7 +9,13 @@ from typing import Any
 from klayout import db
 
 from ams_gfn.data.enum import DeviceType, Orientation
-from ams_gfn.utils.logging import get_logger
+from ams_gfn.utils.logging import (
+    get_logger,
+    rank_zero_debug,
+    rank_zero_error,
+    rank_zero_exception,
+    rank_zero_warning,
+)
 
 logger: Logger = get_logger(__name__)
 
@@ -29,9 +35,9 @@ def _classify_osiris_gds_cell(cell_name: str) -> tuple[DeviceType | None, int]:
     nf_match = re.search(r"_X(\d+)_Y(\d+)_", upper)
     sub_nf = 2 * int(nf_match.group(1)) * int(nf_match.group(2)) if nf_match else 1
 
-    if "NMOS" in upper:
+    if "NMOS" in upper or "NFET" in upper:
         return DeviceType.NFET, sub_nf
-    if "PMOS" in upper:
+    if "PMOS" in upper or "PFET" in upper:
         return DeviceType.PFET, sub_nf
     if "CAP" in upper:
         return DeviceType.CAPACITOR, 1
@@ -97,7 +103,9 @@ def _extract_net_geometry(
     l2n.extract_netlist()
     top_circuit = l2n.netlist().circuit_by_name(top_cell.name)
     if not top_circuit:
-        logger.warning("No extracted KLayout circuit found for cell %s", top_cell.name)
+        rank_zero_warning(
+            logger, "No extracted KLayout circuit found for cell %s", top_cell.name
+        )
         return {}
     net_geom: dict[str, Any] = {}
     for net in top_circuit.each_net():
@@ -119,7 +127,7 @@ def _extract_net_geometry(
             "span_y": bbox.height() * dbu if not bbox.empty() else 0.0,
             "region": combined_region,
         }
-    logger.debug("Extracted routing geometry for %d nets", len(net_geom))
+    rank_zero_debug(logger, "Extracted routing geometry for %d nets", len(net_geom))
     return net_geom
 
 
@@ -140,32 +148,51 @@ def _extract_gds_devices(
     """
     devices: list[dict[str, Any]] = []
     unrecognized_cells = 0
-    for instance in top_cell.each_inst():
-        cell_name = instance.cell.name
-        type_id, sub_nf = _classify_osiris_gds_cell(cell_name)
-        if type_id is None:
-            unrecognized_cells += 1
-            continue
-        box = instance.bbox()
-        devices.append(
-            {
-                "cell_name": cell_name,
-                "type_id": type_id,
-                "sub_nf": sub_nf,
-                "cx": box.center().x * dbu - chip_cx,
-                "cy": box.center().y * dbu - chip_cy,
-                "w": box.width() * dbu,
-                "h": box.height() * dbu,
-                "orientation": Orientation.from_layout(
-                    instance.trans.angle,
-                    instance.trans.is_mirror(),
-                ),
-                "bbox": box,
-            }
-        )
+
+    def _walk(cell: Any, parent_trans: db.Trans) -> None:
+        nonlocal unrecognized_cells
+        for instance in cell.each_inst():
+            child_cell = instance.cell
+            cell_name = child_cell.name
+            type_id, sub_nf = _classify_osiris_gds_cell(cell_name)
+
+            # Iterate over each placement in case the instance is a KLayout array
+            transforms = (
+                list(instance.each_trans())
+                if instance.is_regular_array()
+                else [instance.trans]
+            )
+            for inst_trans in transforms:
+                combined_trans = parent_trans * inst_trans
+                if type_id is not None:
+                    box = child_cell.bbox().transformed(combined_trans)
+                    devices.append(
+                        {
+                            "cell_name": cell_name,
+                            "type_id": type_id,
+                            "sub_nf": sub_nf,
+                            "cx": box.center().x * dbu - chip_cx,
+                            "cy": box.center().y * dbu - chip_cy,
+                            "w": box.width() * dbu,
+                            "h": box.height() * dbu,
+                            "orientation": Orientation.from_layout(
+                                combined_trans.angle,
+                                combined_trans.is_mirror(),
+                            ),
+                            "bbox": box,
+                        }
+                    )
+                elif child_cell.child_instances() > 0:
+                    _walk(child_cell, combined_trans)
+                else:
+                    unrecognized_cells += 1
+
+    _walk(top_cell, db.Trans())
     if unrecognized_cells:
-        logger.debug("Skipped %d unrecognized GDSII cells", unrecognized_cells)
-    logger.debug("Extracted %d recognized GDSII devices", len(devices))
+        rank_zero_debug(
+            logger, "Skipped %d unrecognized GDSII leaf cells", unrecognized_cells
+        )
+    rank_zero_debug(logger, "Extracted %d recognized GDSII devices", len(devices))
     return devices
 
 
@@ -186,14 +213,14 @@ def parse_gdsii(gds_path: Path) -> tuple:
     gds_path = Path(gds_path)
     if not gds_path.is_file():
         msg = f"GDSII file does not exist: {gds_path}"
-        logger.error(msg)
+        rank_zero_error(logger, msg)
         raise FileNotFoundError(msg)
-    logger.info("Reading GDSII file: %s", gds_path)
+    rank_zero_debug(logger, "Reading GDSII file: %s", gds_path)
     layout = db.Layout()
     try:
         layout.read(str(gds_path))
     except Exception:
-        logger.exception("Failed to read GDSII file: %s", gds_path)
+        rank_zero_exception(logger, "Failed to read GDSII file: %s", gds_path)
         raise
     top_cell = layout.top_cell()
     dbu = layout.dbu
@@ -211,7 +238,8 @@ def parse_gdsii(gds_path: Path) -> tuple:
     l2n, reg_metals, reg_vias = _build_layout_netlist(layout, top_cell, layers)
     net_geom = _extract_net_geometry(l2n, top_cell, reg_metals, reg_vias, dbu)
     gds_devices = _extract_gds_devices(top_cell, dbu, chip_cx, chip_cy)
-    logger.info(
+    rank_zero_debug(
+        logger,
         "Parsed GDSII file %s: devices=%d, routed_nets=%d, dbu=%s",
         gds_path,
         len(gds_devices),
