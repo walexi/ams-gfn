@@ -1,5 +1,5 @@
 """Reusable model components."""
 
-from ams_gfn.models.surrogate import PEXGNN, evaluate_surrogate, train_surrogate
+from ams_gfn.models.pex_gnn import PEXGNN
 
-__all__ = ["PEXGNN", "evaluate_surrogate", "train_surrogate"]
+__all__ = ["PEXGNN"]
