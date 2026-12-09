@@ -12,5 +12,3 @@ proximity_radius_um : 15
 limit: null # for debugging purposes
 # missing_value_policy: 
 include_masks: True
-cache_dir: null # Optional parent directory for processed graph caches
-cache_tag: "2" # Change after modifying source files or preprocessing code
