@@ -142,15 +142,16 @@ For each finished placement:
 becomes infinite in float32 once `beta * energy` goes above ~88 (for example
 `beta = -10` with an energy of `-10` gives `exp(100)`).
 
-OSIRIS' `schematic2layout` does not take absolute positions: it takes **moves**
-(`dx, dy` in nm) of each tile from the original layout. `OsirisRouter` matches
-GDS tiles to SPICE components, translates each component's tile group from the
-baseline, snaps Y moves to the PDK's M2 track pitch, and submits the full move
-vector once per candidate. It then runs LVS and rejects routing failures.
-Rotation is disabled because this OSIRIS reroute interface only translates
-tiles. ALIGN can still reject geometrically invalid placements (for example,
-when the global router finds no path); those samples receive the configured
-unroutable penalty.
+`OsirisRouter` writes each tile's position and orientation into ALIGN's
+`3_pnr/__placer_dump__.json`, snapped to the routing tracks (M1 pitch in x, M2
+pitch in y), then restarts OSIRIS at `--flow_start=3_pnr:route`. It does not use
+`--transformation`, which shifts the geometry inside each tile but leaves the
+tiles where they are.
+
+OSIRIS exits with 0 even when nets are shorted or open, so the router reads
+ALIGN's `.errors` report and rejects a layout with more shorts or more opens than
+the baseline (OSIRIS' own baselines can have opens). Those samples receive the
+configured unroutable penalty. LVS is an optional extra check (`require_lvs`).
 
 ## Using a real circuit
 
@@ -208,12 +209,12 @@ SkyWater `sky130A` Magic technology directory. It has been installed at
 `PDK_ROOT` to `<osiris_root>/1_input/pdk` so Magic loads that technology. If
 you recreate the OSIRIS checkout elsewhere, install the same PDK there too.
 For a routing smoke test without LVS, pass `proxy.router.require_lvs=false`;
-this uses schematic2layout output without LVS validation and must not be used
-for production reward collection.
+this checks only ALIGN's shorts and opens, so it must not be used for production
+reward collection.
 
-A smoke run has confirmed baseline generation and no-op routing/LVS work. Some
-sampled placements can still be rejected by OSIRIS PNR (for example, when a pin
-lands off its legal grid); these receive `unroutable_energy` and are not scored
+A smoke run has confirmed baseline generation works. Some
+sampled placements can still be rejected (more shorts or opens than the
+baseline); these receive `unroutable_energy` and are not scored
 by PEXGNN.
 
 | File | What it sets |

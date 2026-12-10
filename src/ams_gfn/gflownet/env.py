@@ -93,8 +93,8 @@ class PlacementEnv(GFlowNetEnv):
         circuit_name: Name of the circuit.
         height: Number of grid rows (H).
         width: Number of grid columns (W).
-        cell_um: Physical size of one cell in micrometres. Choose a multiple
-            of the OSIRIS router's 0.1 um move quantum.
+        cell_um: Physical size of one cell in micrometres. The OSIRIS
+            router snaps positions to its own routing tracks.
         spacing: Minimum spacing between components in cells (delta_DRC).
         orientations: The orientations the policy can choose from, as
             ``OrientationType`` (from ``ams_gfn.data.enum``), names or ints.
@@ -654,8 +654,8 @@ class PlacementEnv(GFlowNetEnv):
         when working from proxy tensors.
 
         ``target_x_um`` and ``target_y_um`` are chip-centred, with Y pointing
-        up. ``OsirisRouter`` compares them with matched baseline GDS tile groups
-        and translates them into OSIRIS' per-tile offsets.
+        up. ``OsirisRouter`` snaps them to the routing tracks and gives them to
+        ALIGN as tile positions.
         """
         if placements is None:
             placements = self.placements(state)

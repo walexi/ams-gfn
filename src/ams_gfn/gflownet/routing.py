@@ -1,5 +1,6 @@
 """Route complete placements through OSIRIS before surrogate scoring."""
 
+import itertools
 import json
 import os
 import shutil
@@ -12,12 +13,23 @@ from typing import Any, Protocol
 
 from torch import Tensor
 
-from ams_gfn.data.builders.circuit import _choose_gds_devices
-from ams_gfn.data.parsers.gdsii import parse_gdsii
+from ams_gfn.data.enum import OrientationType
 from ams_gfn.data.types import Circuit
 from ams_gfn.utils.logging import get_logger, rank_zero_info, rank_zero_warning
 
 logger = get_logger(__name__)
+
+# ALIGN writes the placement it hands to the router here.
+PLACER_DUMP = Path("3_pnr/__placer_dump__.json")
+LAYERS_FILE = Path("3_pnr/inputs/layers.json")
+
+# ALIGN's (sX, sY) mirror signs. It has no 90-degree rotations.
+ORIENTATION_SIGNS = {
+    OrientationType.R0: (1, 1),
+    OrientationType.MY: (-1, 1),
+    OrientationType.MX: (1, -1),
+    OrientationType.R180: (-1, -1),
+}
 
 
 @dataclass
@@ -59,13 +71,15 @@ class LayoutScorer(Protocol):
 
 
 class OsirisRouter:
-    """Run OSIRIS ``schematic2layout`` and LVS in an isolated template copy.
+    """Route placements with OSIRIS ``schematic2layout`` in a template copy.
 
-    The template must be a prepared OSIRIS working directory containing its
-    circuit netlist, ``.const.json`` and baseline GDS. ``baseline_gds`` is the
-    path to that GDS relative to the template. GDS tiles matched to one SPICE
-    component are translated together, preserving their internal geometry.
-    OSIRIS' ``process_cell`` traversal order is used as the tile index order.
+    The template must be a prepared OSIRIS working directory: netlist,
+    ``.const.json``, baseline GDS and ``.errors`` report, and ALIGN's
+    ``3_pnr`` intermediates. ``baseline_gds`` is relative to the template.
+
+    The tile positions are written into ALIGN's placer dump and OSIRIS is
+    restarted at ``3_pnr:route``. ``--transformation`` is not used: it shifts the
+    geometry inside each tile but leaves the tiles where they are.
     """
 
     def __init__(
@@ -78,11 +92,10 @@ class OsirisRouter:
         tools_bin_dir: str | Path | None = None,
         pdk_dir: str | Path,
         schematic2layout: str = "schematic2layout",
-        move_nm: int = 100,
         timeout_seconds: int = 600,
         require_lvs: bool = True,
     ) -> None:
-        """Validate OSIRIS paths and map flattened GDS tiles to components."""
+        """Validate OSIRIS paths and map components to ALIGN instances."""
         self.circuit = circuit
         self.template_dir = Path(template_dir).expanduser().resolve()
         self.baseline_gds = Path(baseline_gds)
@@ -117,14 +130,18 @@ class OsirisRouter:
             raise FileNotFoundError(
                 f"Baseline GDS not found: {self.template_dir / self.baseline_gds}"
             )
+        if not (self.template_dir / PLACER_DUMP).is_file():
+            raise FileNotFoundError(
+                f"ALIGN placer dump not found: {self.template_dir / PLACER_DUMP}"
+            )
         if not lvs_script.is_file():
             raise FileNotFoundError(
                 f"OSIRIS reroute LVS script not found: {lvs_script}"
             )
         if not self.pdk_dir.is_dir():
             raise FileNotFoundError(f"OSIRIS PDK directory not found: {self.pdk_dir}")
-        if move_nm <= 0 or timeout_seconds <= 0:
-            raise ValueError("move_nm and timeout_seconds must be positive")
+        if timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be positive")
         self.require_lvs = require_lvs
         if self.require_lvs:
             missing_tools = [
@@ -138,125 +155,225 @@ class OsirisRouter:
                     f"{', '.join(missing_tools)}. Load/install these tools, or set "
                     "proxy.router.require_lvs=false for a routing smoke test only."
                 )
-        layer_file = self.template_dir / "3_pnr/inputs/layers.json"
+        self.lvs_script = lvs_script
+        self.timeout_seconds = timeout_seconds
+        # Tiles must sit on the vertical (M1) and horizontal (M2) routing tracks.
+        self.pitch_nm = self._track_pitch()
+        self.layout_name = self.baseline_gds.stem
+        self.errors_file = self.baseline_gds.with_suffix(".errors")
+        baseline_errors = self._count_errors(self.template_dir)
+        if baseline_errors is None:
+            raise FileNotFoundError(
+                "OSIRIS baseline error report not found: "
+                f"{self.template_dir / self.errors_file}"
+            )
+        self.baseline_errors = baseline_errors
+        self._read_tiles(json.loads((self.template_dir / PLACER_DUMP).read_text()))
+
+    def _track_pitch(self) -> tuple[int, int]:
+        layer_file = self.template_dir / LAYERS_FILE
         if not layer_file.is_file():
             raise FileNotFoundError(
                 f"OSIRIS routing layer grid not found: {layer_file}"
             )
-        layer_data = json.loads(layer_file.read_text(encoding="utf-8"))
-        m2_layers = [
-            layer
-            for layer in layer_data.get("Abstraction", [])
-            if layer.get("Layer") == "M2"
-        ]
-        if not m2_layers or int(m2_layers[0].get("Pitch", 0)) <= 0:
-            raise ValueError(f"OSIRIS layer data has no valid M2 pitch: {layer_file}")
-        self.m2_pin_pitch_nm = int(m2_layers[0]["Pitch"])
-        self.lvs_script = lvs_script
-        self.move_nm = move_nm
-        self.timeout_seconds = timeout_seconds
+        layers = json.loads(layer_file.read_text(encoding="utf-8"))
+        pitch = {
+            layer.get("Layer"): int(layer.get("Pitch") or 0)
+            for layer in layers.get("Abstraction", [])
+        }
+        if pitch.get("M1", 0) <= 0 or pitch.get("M2", 0) <= 0:
+            raise ValueError(f"OSIRIS layer data has no M1/M2 pitch: {layer_file}")
+        return pitch["M1"], pitch["M2"]
 
-        devices, net_geometry, _ = parse_gdsii(self.template_dir / self.baseline_gds)
-        self.tiles_by_component: dict[str, list[int]] = {}
-        used_tiles: set[int] = set()
-        for component in circuit.components:
-            matches = _choose_gds_devices(component, devices, net_geometry, used_tiles)
-            if not matches:
-                raise ValueError(
-                    f"No OSIRIS GDS tile matched component {component.name}"
-                )
-            self.tiles_by_component[component.name] = [index for index, _ in matches]
-        if len(used_tiles) != len(devices):
-            raise ValueError(
-                "OSIRIS baseline has unassigned GDS tiles; refusing to route an "
-                "ambiguous SPICE-to-tile mapping"
+    def _count_errors(self, work_dir: Path) -> tuple[int, int] | None:
+        """``(shorts, opens)`` found by ALIGN, or ``None`` without a report."""
+        path = work_dir / self.errors_file
+        if not path.is_file():
+            return None
+        lines = path.read_text(encoding="utf-8").splitlines()
+        return (
+            sum(line.startswith("SHORT") for line in lines),
+            sum(line.startswith("OPEN") for line in lines),
+        )
+
+    def _layout_module(self, dump: list[Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        """The baseline's alternative in a placer dump, and its only module."""
+        alternatives = dict(dump[2])
+        if self.layout_name not in alternatives:
+            raise ValueError(f"ALIGN placer dump has no layout {self.layout_name}")
+        alternative = alternatives[self.layout_name]
+        if len(alternative["modules"]) != 1:
+            raise ValueError("Hierarchical ALIGN placements are not supported")
+        return alternative, alternative["modules"][0]
+
+    def _read_tiles(self, dump: list[Any]) -> None:
+        alternative, module = self._layout_module(dump)
+        sizes = {
+            leaf["concrete_name"]: (
+                leaf["bbox"][2] - leaf["bbox"][0],
+                leaf["bbox"][3] - leaf["bbox"][1],
             )
-        self.devices = devices
+            for leaf in alternative["leaves"]
+        }
+        tiles = {
+            instance["instance_name"].upper(): sizes[instance["concrete_template_name"]]
+            for instance in module["instances"]
+        }
+        # ALIGN calls component M0 "X_M0".
+        self.instance_names = {
+            component.name: f"X_{component.name}".upper()
+            for component in self.circuit.components
+        }
+        if set(self.instance_names.values()) != set(tiles):
+            raise ValueError(
+                "ALIGN instances do not match the circuit's components: "
+                f"{sorted(set(self.instance_names.values()) ^ set(tiles))}"
+            )
+        self.tile_size_nm = {
+            name: tiles[instance] for name, instance in self.instance_names.items()
+        }
+        for component in self.circuit.components:
+            w, h = self.tile_size_nm[component.name]
+            if component.bw is None or component.bh is None:
+                continue
+            if abs(component.bw * 1000 - w) > 1 or abs(component.bh * 1000 - h) > 1:
+                rank_zero_warning(
+                    logger,
+                    "%s is %.2fx%.2f um in the circuit but %.2fx%.2f um in the "
+                    "OSIRIS template; its placements may overlap",
+                    component.name,
+                    component.bw,
+                    component.bh,
+                    w / 1000,
+                    h / 1000,
+                )
 
-    def _tile_offsets(self, placement: dict[str, Any]) -> list[tuple[int, int]]:
+    def _tile_rects(
+        self, placement: dict[str, Any]
+    ) -> dict[str, tuple[int, int, int, int]]:
+        """On-track ``(left, bottom, right, top)`` in nm, starting at the origin."""
         records = {item["name"]: item for item in placement.get("components", [])}
-        offsets: list[tuple[int, int] | None] = [None] * len(self.devices)
-        for component_name, tile_indices in self.tiles_by_component.items():
-            record = records.get(component_name)
-            if record is None:
-                raise ValueError(f"Placement is missing component {component_name}")
+        missing = sorted(set(self.tile_size_nm) - set(records))
+        if missing:
+            raise ValueError(f"Placement is missing components {missing}")
+        corners = {}
+        for name, (w, h) in self.tile_size_nm.items():
+            record = records[name]
             if "target_x_um" not in record or "target_y_um" not in record:
                 raise ValueError(
                     "Placement must include target_x_um and target_y_um; "
                     "use PlacementEnv.to_placement_dict()"
                 )
-            left = min(
-                self.devices[index]["cx"] - self.devices[index]["w"] / 2
-                for index in tile_indices
+            corners[name] = (
+                round((record["target_x_um"] * 1000 - w / 2) / self.pitch_nm[0]),
+                round((record["target_y_um"] * 1000 - h / 2) / self.pitch_nm[1]),
             )
-            right = max(
-                self.devices[index]["cx"] + self.devices[index]["w"] / 2
-                for index in tile_indices
-            )
-            bottom = min(
-                self.devices[index]["cy"] - self.devices[index]["h"] / 2
-                for index in tile_indices
-            )
-            top = max(
-                self.devices[index]["cy"] + self.devices[index]["h"] / 2
-                for index in tile_indices
-            )
-            dx = round((float(record["target_x_um"]) - (left + right) / 2) * 1000)
-            dy = round((float(record["target_y_um"]) - (bottom + top) / 2) * 1000)
-            dx = round(dx / self.move_nm) * self.move_nm
-            # ALIGN checks M2 pin centers against the PDK track pitch during LEF
-            # generation; a generic 100 nm move can put an otherwise valid pin off-grid.
-            dy = round(dy / self.m2_pin_pitch_nm) * self.m2_pin_pitch_nm
-            for index in tile_indices:
-                offsets[index] = (dx, dy)
-        if any(offset is None for offset in offsets):
-            missing = [index for index, offset in enumerate(offsets) if offset is None]
-            raise ValueError(f"No SPICE component matched OSIRIS GDS tiles {missing}")
-        return [offset for offset in offsets if offset is not None]
+        x0 = min(x for x, _ in corners.values())
+        y0 = min(y for _, y in corners.values())
+        rects = {}
+        for name, (x, y) in corners.items():
+            left, bottom = (x - x0) * self.pitch_nm[0], (y - y0) * self.pitch_nm[1]
+            w, h = self.tile_size_nm[name]
+            rects[name] = (left, bottom, left + w, bottom + h)
+        return rects
+
+    def _place(
+        self,
+        dump: list[Any],
+        placement: dict[str, Any],
+        rects: dict[str, tuple[int, int, int, int]],
+    ) -> None:
+        """Write the placement into an ALIGN placer dump."""
+        _, module = self._layout_module(dump)
+        instances = {i["instance_name"].upper(): i for i in module["instances"]}
+        orientations = {
+            item["name"]: OrientationType[item.get("orientation", "R0")]
+            for item in placement["components"]
+        }
+        for name, (left, bottom, right, top) in rects.items():
+            if orientations[name] not in ORIENTATION_SIGNS:
+                raise ValueError(f"ALIGN cannot place {name} as {orientations[name]!r}")
+            sx, sy = ORIENTATION_SIGNS[orientations[name]]
+            # A mirrored tile extends left of / below its origin.
+            instances[self.instance_names[name]]["transformation"] = {
+                "oX": left if sx > 0 else right,
+                "oY": bottom if sy > 0 else top,
+                "sX": sx,
+                "sY": sy,
+            }
+        px, py = self.pitch_nm
+        module["bbox"] = [
+            0,
+            0,
+            -(-max(r[2] for r in rects.values()) // px) * px,
+            -(-max(r[3] for r in rects.values()) // py) * py,
+        ]
 
     def route(self, placement: dict[str, Any]) -> RoutedLayout | None:
-        """Route one placement, optionally requiring LVS validation."""
-        offsets = self._tile_offsets(placement)
-        transformation = "".join(f"{dx},{dy};" for dx, dy in offsets)
+        """Route one placement; ``None`` if it is worse than the baseline.
+
+        OSIRIS exits with 0 even when nets are shorted or open, so a layout is
+        rejected if ALIGN reports more shorts or more opens than in the baseline
+        (OSIRIS' own baselines can have opens). LVS is optional on top of that.
+        """
+        rects = self._tile_rects(placement)
+        for (a, ra), (b, rb) in itertools.combinations(rects.items(), 2):
+            if ra[0] < rb[2] and rb[0] < ra[2] and ra[1] < rb[3] and rb[1] < ra[3]:
+                rank_zero_warning(logger, "Cannot route: %s and %s overlap", a, b)
+                return None
         workspace = tempfile.TemporaryDirectory(prefix="ams_gfn_osiris_")
         work_dir = Path(workspace.name) / self.template_dir.name
         shutil.copytree(self.template_dir, work_dir)
         routed_gds = work_dir / self.baseline_gds
+        # So that a run without output is never mistaken for the baseline.
+        routed_gds.unlink()
+        (work_dir / self.errors_file).unlink()
 
-        tile_indices = [
-            index for index, offset in enumerate(offsets) if offset != (0, 0)
-        ] or [0]
+        dump_path = work_dir / PLACER_DUMP
+        dump = json.loads(dump_path.read_text(encoding="utf-8"))
+        self._place(dump, placement, rects)
+        dump_path.write_text(json.dumps(dump), encoding="utf-8")
         try:
-            for tile_index in tile_indices:
-                result = subprocess.run(
-                    [
-                        self.schematic2layout,
-                        str(work_dir),
-                        "-p",
-                        str(self.pdk_dir),
-                        "-w",
-                        str(work_dir),
-                        "--cell_to_move",
-                        str(tile_index),
-                        f"--transformation={transformation}",
-                        "--flow_start=4_reroute",
-                    ],
-                    cwd=self.osiris_root,
-                    capture_output=True,
-                    text=True,
-                    timeout=self.timeout_seconds,
-                    check=False,
-                    env=self.command_env,
+            result = subprocess.run(
+                [
+                    self.schematic2layout,
+                    str(work_dir),
+                    "-p",
+                    str(self.pdk_dir),
+                    "-w",
+                    str(work_dir),
+                    "--flow_start=3_pnr:route",
+                ],
+                cwd=self.osiris_root,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout_seconds,
+                check=False,
+                env=self.command_env,
+            )
+            if result.returncode != 0:
+                rank_zero_warning(
+                    logger,
+                    "OSIRIS routing failed: %s",
+                    result.stderr.strip() or result.stdout.strip(),
                 )
-                if result.returncode != 0:
-                    rank_zero_warning(
-                        logger,
-                        "OSIRIS routing failed for tile %d: %s",
-                        tile_index,
-                        result.stderr.strip() or result.stdout.strip(),
-                    )
-                    workspace.cleanup()
-                    return None
+                workspace.cleanup()
+                return None
+            errors = self._count_errors(work_dir)
+            baseline = self.baseline_errors
+            if errors is None or not routed_gds.is_file():
+                rank_zero_warning(logger, "OSIRIS did not produce %s", routed_gds)
+                workspace.cleanup()
+                return None
+            if any(new > old for new, old in zip(errors, baseline, strict=True)):
+                rank_zero_warning(
+                    logger,
+                    "OSIRIS layout has %d shorts and %d opens (baseline: %d and %d)",
+                    *errors,
+                    *baseline,
+                )
+                workspace.cleanup()
+                return None
 
             if self.require_lvs:
                 lvs = subprocess.run(
@@ -290,11 +407,6 @@ class OsirisRouter:
                     "Skipping LVS for %s; use this only for pipeline smoke tests",
                     placement.get("circuit", "<unknown>"),
                 )
-            if not routed_gds.is_file():
-                rank_zero_warning(logger, "OSIRIS did not produce %s", routed_gds)
-                workspace.cleanup()
-                return None
-
             rank_zero_info(
                 logger,
                 "OSIRIS routed %s (LVS required: %s)",

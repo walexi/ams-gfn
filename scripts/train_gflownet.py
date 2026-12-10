@@ -298,7 +298,6 @@ def _build_proxy(cfg: DictConfig, circuit, spice_path: Path, gds_path: Path, voc
         pdk_dir=pdk_dir,
         tools_bin_dir=tools_bin_dir,
         schematic2layout=str(router_config.schematic2layout),
-        move_nm=int(router_config.move_nm),
         timeout_seconds=int(router_config.timeout_seconds),
         require_lvs=bool(router_config.require_lvs),
     )

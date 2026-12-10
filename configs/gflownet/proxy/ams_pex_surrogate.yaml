@@ -14,7 +14,6 @@ router:
   baseline_gds: null # Used only with a custom prepared template_dir.
   pdk_dir: ${proxy.router.osiris_root}/0_install/pdk/SKY130_PDK
   schematic2layout: ${proxy.router.osiris_root}/schematic2layout/schematic2layout
-  move_nm: 100
   timeout_seconds: 600
   require_lvs: false
   tools_bin_dir: /home/mila/o/onabolao/scratch/amsgfn/osiris/tools/bin

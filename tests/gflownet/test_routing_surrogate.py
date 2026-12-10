@@ -1,7 +1,9 @@
 """Tests for OSIRIS routing and PEXGNN checkpoint inference adapters."""
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 import torch
@@ -68,47 +70,161 @@ def test_pexgnn_scorer_restores_directory_checkpoint_and_batches_layouts(
     assert torch.isfinite(predictions).all()
 
 
-def test_osiris_router_maps_group_offsets_and_checks_lvs(
-    tmp_path: Path,
-    monkeypatch,
-) -> None:
-    """Translate all matched tiles and return a workspace only after LVS passes."""
+def _router(tmp_path: Path, **kwargs) -> OsirisRouter:
+    """Router on a fake template with two tiles, M1 (860x420 nm) and M2 (same)."""
     template = tmp_path / "template"
-    template.mkdir()
-    (template / "base.gds").write_bytes(b"baseline")
-    layers_dir = template / "3_pnr/inputs"
-    layers_dir.mkdir(parents=True)
-    (layers_dir / "layers.json").write_text(
-        '{"ScaleFactor": 1, "Abstraction": [{"Layer": "M2", "Pitch": 420}]}',
+    (template / "3_pnr/inputs").mkdir(parents=True)
+    (template / "BASE_0.gds").write_bytes(b"baseline")
+    (template / "BASE_0.errors").write_text("OPEN a\n", encoding="utf-8")
+    (template / "3_pnr/inputs/layers.json").write_text(
+        json.dumps(
+            {
+                "Abstraction": [
+                    {"Layer": "M1", "Pitch": 430},
+                    {"Layer": "M2", "Pitch": 420},
+                ]
+            }
+        ),
         encoding="utf-8",
     )
-    osiris_root = tmp_path / "osiris"
-    lvs_script = osiris_root / "2_flow/5_reroute/2_reroute_lvs.sh"
+    origin = {"oX": 0, "oY": 0, "sX": 1, "sY": 1}
+    module = {
+        "bbox": [0, 0, 860, 420],
+        "instances": [
+            {
+                "instance_name": f"X_{name}",
+                "concrete_template_name": "TILE",
+                "transformation": origin,
+            }
+            for name in ("M1", "M2")
+        ],
+    }
+    leaves = [{"concrete_name": "TILE", "bbox": [0, 0, 860, 420]}]
+    alternative = {"modules": [module], "leaves": leaves}
+    (template / "3_pnr/__placer_dump__.json").write_text(
+        json.dumps(["BASE", {}, [["BASE_0", alternative]], {}]), encoding="utf-8"
+    )
+    lvs_script = tmp_path / "osiris/2_flow/5_reroute/2_reroute_lvs.sh"
     lvs_script.parent.mkdir(parents=True)
-    lvs_script.write_text("", encoding="utf-8")
-    pdk_dir = tmp_path / "pdk"
-    pdk_dir.mkdir()
+    lvs_script.touch()
+    (tmp_path / "pdk").mkdir()
     executable = tmp_path / "schematic2layout"
-    executable.write_text("", encoding="utf-8")
-    devices = [
-        {"cx": -1.0, "cy": 0.0, "w": 2.0, "h": 1.0},
-        {"cx": 1.0, "cy": 0.0, "w": 2.0, "h": 1.0},
-    ]
-    monkeypatch.setattr(
-        routing_module,
-        "parse_gdsii",
-        lambda *args: (devices, {}, (0.0, 0.0, 0.001)),
+    executable.touch()
+    options = {"require_lvs": False, **kwargs}
+    circuit: Any = SimpleNamespace(
+        components=[
+            SimpleNamespace(name=name, bw=0.86, bh=0.42) for name in ("M1", "M2")
+        ]
+    )
+    return OsirisRouter(
+        circuit,
+        template_dir=template,
+        baseline_gds="BASE_0.gds",
+        osiris_root=tmp_path / "osiris",
+        pdk_dir=tmp_path / "pdk",
+        schematic2layout=str(executable),
+        **options,
     )
 
-    def select_all(component, candidates, net_geometry, used_tiles):
-        matches = []
-        for index, tile in enumerate(candidates):
-            if index not in used_tiles:
-                used_tiles.add(index)
-                matches.append((index, tile))
-        return matches
 
-    monkeypatch.setattr(routing_module, "_choose_gds_devices", select_all)
+def _placement(x: float = 2.0, y: float = 1.0, orientation: str = "R0") -> dict:
+    """M1 centred on the origin, M2 centred on ``(x, y)`` um."""
+    m1 = {"name": "M1", "target_x_um": 0.0, "target_y_um": 0.0, "orientation": "R0"}
+    m2 = {"name": "M2", "target_x_um": x, "target_y_um": y, "orientation": orientation}
+    return {"circuit": "test", "components": [m1, m2]}
+
+
+def _fake_osiris(monkeypatch, errors: str | None, returncode: int = 0) -> list:
+    """Fake ``schematic2layout``: write ``errors`` and record each call."""
+    calls: list = []
+
+    def run(command, **kwargs):
+        if command[0] == "bash":
+            calls.append((command, None))
+            return SimpleNamespace(returncode=0, stdout="LVS clean", stderr="")
+        work_dir = Path(command[1])
+        assert not (work_dir / "BASE_0.gds").exists()
+        calls.append(
+            (command, json.loads((work_dir / "3_pnr/__placer_dump__.json").read_text()))
+        )
+        if errors is not None:
+            (work_dir / "BASE_0.gds").write_bytes(b"routed")
+            (work_dir / "BASE_0.errors").write_text(errors, encoding="utf-8")
+        return SimpleNamespace(returncode=returncode, stdout="", stderr="")
+
+    monkeypatch.setattr(routing_module.subprocess, "run", run)
+    return calls
+
+
+def test_osiris_router_writes_tile_positions(tmp_path: Path, monkeypatch) -> None:
+    """Tiles are written on-track in the placer dump and only routing is rerun."""
+    router = _router(tmp_path)
+    calls = _fake_osiris(monkeypatch, "OPEN b\n")
+
+    routed = router.route(_placement(x=2.0, y=1.0, orientation="MY"))
+
+    assert isinstance(routed, RoutedLayout)
+    assert routed.gds_path.read_bytes() == b"routed"
+    routed.cleanup()
+    assert len(calls) == 1
+    command, dump = calls[0]
+    assert "--flow_start=3_pnr:route" in command
+    assert not any("--transformation" in argument for argument in command)
+    module = dump[2][0][1]["modules"][0]
+    m1, m2 = (i["transformation"] for i in module["instances"])
+    # M1's corner (-430, -210) snaps to (-1, 0) tracks (round half to even).
+    # M2's corner (1570, 790) snaps to (4, 2) tracks. M1 then moves to x = 0.
+    assert m1 == {"oX": 0, "oY": 0, "sX": 1, "sY": 1}
+    # MY: the origin is the right edge of the tile.
+    assert m2 == {"oX": 5 * 430 + 860, "oY": 2 * 420, "sX": -1, "sY": 1}
+    assert module["bbox"] == [0, 0, 5 * 430 + 860, 2 * 420 + 420]
+
+
+@pytest.mark.parametrize(
+    ("errors", "returncode"),
+    [
+        ("OPEN a\nOPEN b\n", 0),  # one more open than the baseline
+        ("SHORT a\n", 0),  # one more short
+        (None, 0),  # no output
+        ("", 1),  # crash
+    ],
+)
+def test_osiris_router_rejects_bad_layouts(
+    tmp_path: Path, monkeypatch, errors: str | None, returncode: int
+) -> None:
+    """Crashes, missing outputs and layouts worse than the baseline are unroutable."""
+    router = _router(tmp_path)
+    _fake_osiris(monkeypatch, errors, returncode)
+
+    assert router.route(_placement()) is None
+
+
+def test_osiris_router_rejects_overlap_without_routing(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Overlapping tiles are never sent to OSIRIS."""
+    router = _router(tmp_path)
+    calls = _fake_osiris(monkeypatch, "")
+
+    assert router.route(_placement(x=0.1, y=0.0)) is None
+    assert calls == []
+
+
+def test_osiris_router_rejects_rotations_and_missing_components(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """ALIGN has no 90-degree rotations, and every component must be placed."""
+    router = _router(tmp_path)
+    _fake_osiris(monkeypatch, "")
+
+    with pytest.raises(ValueError, match="cannot place M2"):
+        router.route(_placement(orientation="R90"))
+    with pytest.raises(ValueError, match="missing components"):
+        router.route({"components": []})
+
+
+def test_osiris_router_runs_lvs_when_required(tmp_path: Path, monkeypatch) -> None:
+    """With ``require_lvs``, LVS runs after routing."""
     original_which = routing_module.shutil.which
     monkeypatch.setattr(
         routing_module.shutil,
@@ -119,52 +235,18 @@ def test_osiris_router_maps_group_offsets_and_checks_lvs(
             else original_which(command, path=path)
         ),
     )
-    subprocess_calls = []
+    router = _router(tmp_path, require_lvs=True)
+    calls = _fake_osiris(monkeypatch, "")
 
-    def fake_run(command, **kwargs):
-        subprocess_calls.append(command)
-        return SimpleNamespace(returncode=0, stdout="LVS clean", stderr="")
-
-    monkeypatch.setattr(routing_module.subprocess, "run", fake_run)
-    router = OsirisRouter(
-        SimpleNamespace(components=[SimpleNamespace(name="M1")]),
-        template_dir=template,
-        baseline_gds="base.gds",
-        osiris_root=osiris_root,
-        pdk_dir=pdk_dir,
-        schematic2layout=str(executable),
-    )
-
-    routed = router.route(
-        {
-            "circuit": "test",
-            "components": [{"name": "M1", "target_x_um": 2.0, "target_y_um": 1.22}],
-        }
-    )
+    routed = router.route(_placement())
 
     assert isinstance(routed, RoutedLayout)
-    route_calls = [
-        command for command in subprocess_calls if command[0] == str(executable)
-    ]
-    assert len(route_calls) == 2
-    assert "--transformation=2000,1260;2000,1260;" in route_calls[0]
-    assert (routed.gds_path).is_file()
     routed.cleanup()
+    assert [command[0] for command, _ in calls] == [router.schematic2layout, "bash"]
 
 
 def test_osiris_router_reports_missing_lvs_tools(tmp_path: Path, monkeypatch) -> None:
     """Fail before training when required Magic and Netgen executables are absent."""
-    template = tmp_path / "template"
-    template.mkdir()
-    (template / "base.gds").touch()
-    osiris_root = tmp_path / "osiris"
-    lvs_script = osiris_root / "2_flow/5_reroute/2_reroute_lvs.sh"
-    lvs_script.parent.mkdir(parents=True)
-    lvs_script.touch()
-    pdk_dir = tmp_path / "pdk"
-    pdk_dir.mkdir()
-    schematic2layout = tmp_path / "schematic2layout"
-    schematic2layout.touch()
     original_which = routing_module.shutil.which
     monkeypatch.setattr(
         routing_module.shutil,
@@ -177,72 +259,4 @@ def test_osiris_router_reports_missing_lvs_tools(tmp_path: Path, monkeypatch) ->
     )
 
     with pytest.raises(FileNotFoundError, match="magic, netgen"):
-        OsirisRouter(
-            SimpleNamespace(components=[]),
-            template_dir=template,
-            baseline_gds="base.gds",
-            osiris_root=osiris_root,
-            pdk_dir=pdk_dir,
-            schematic2layout=str(schematic2layout),
-        )
-
-
-def test_osiris_router_can_skip_lvs_for_smoke_test(tmp_path: Path, monkeypatch) -> None:
-    """Return routed GDS in explicit smoke mode without invoking the LVS script."""
-    template = tmp_path / "template"
-    template.mkdir()
-    (template / "base.gds").touch()
-    layers_dir = template / "3_pnr/inputs"
-    layers_dir.mkdir(parents=True)
-    (layers_dir / "layers.json").write_text(
-        '{"ScaleFactor": 1, "Abstraction": [{"Layer": "M2", "Pitch": 420}]}',
-        encoding="utf-8",
-    )
-    osiris_root = tmp_path / "osiris"
-    lvs_script = osiris_root / "2_flow/5_reroute/2_reroute_lvs.sh"
-    lvs_script.parent.mkdir(parents=True)
-    lvs_script.touch()
-    pdk_dir = tmp_path / "pdk"
-    pdk_dir.mkdir()
-    executable = tmp_path / "schematic2layout"
-    executable.touch()
-    devices = [{"cx": 0.0, "cy": 0.0, "w": 2.0, "h": 1.0}]
-    monkeypatch.setattr(
-        routing_module, "parse_gdsii", lambda *args: (devices, {}, (0.0, 0.0, 0.001))
-    )
-
-    def select_single(component, candidates, geometry, used):
-        if 0 in used:
-            return []
-        used.add(0)
-        return [(0, candidates[0])]
-
-    monkeypatch.setattr(routing_module, "_choose_gds_devices", select_single)
-    calls = []
-
-    def fake_run(command, **kwargs):
-        calls.append(command)
-        (Path(command[1]) / "base.gds").touch()
-        return SimpleNamespace(returncode=0, stdout="", stderr="")
-
-    monkeypatch.setattr(routing_module.subprocess, "run", fake_run)
-    router = OsirisRouter(
-        SimpleNamespace(components=[SimpleNamespace(name="M1")]),
-        template_dir=template,
-        baseline_gds="base.gds",
-        osiris_root=osiris_root,
-        pdk_dir=pdk_dir,
-        schematic2layout=str(executable),
-        require_lvs=False,
-    )
-
-    routed = router.route(
-        {
-            "circuit": "test",
-            "components": [{"name": "M1", "target_x_um": 0.0, "target_y_um": 0.0}],
-        }
-    )
-
-    assert isinstance(routed, RoutedLayout)
-    assert len(calls) == 1
-    routed.cleanup()
+        _router(tmp_path, require_lvs=True)

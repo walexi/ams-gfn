@@ -2,12 +2,12 @@ _target_: ams_gfn.gflownet.env.PlacementEnv
 
 height: null  # Derived from the selected circuit and grid_margin_cells.
 width: null
-cell_um: 1.0  # 1 um is an integer multiple of OSIRIS' 0.1 um move quantum.
+cell_um: 1.0  # OsirisRouter snaps the tiles to the PDK's routing tracks.
 grid_margin_cells: 10
-# Minimum spacing between components, in cells.
+# Minimum spacing between components, in cells. At least 1, so that snapping to
+# the tracks cannot make tiles overlap.
 spacing: 1
-# schematic2layout's RL interface translates tiles but does not rotate them.
-# This single action is a no-op orientation that preserves each baseline tile.
+# The router can also place MX, MY and R180 (ALIGN has no 90-degree rotations).
 orientations: [R0]
 # Fixed placement order (P_B = 1) or learned order (uniform P_B over placed
 # components).
