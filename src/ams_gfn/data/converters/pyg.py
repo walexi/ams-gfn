@@ -271,11 +271,11 @@ class CircuitHeteroDataConverter:
         near_rows: list[list[FeatureValue]] = []
 
         for idx, comp in enumerate(circuit.components):
-            for neighbor_name in getattr(comp, "nearby_components", ()):
-                if neighbor_name not in comp_index_by_name:
+            neighbor = comp.near
+            if neighbor is not None:
+                if neighbor.name not in comp_index_by_name:
                     continue
-                n_idx = comp_index_by_name[neighbor_name]
-                neighbor = circuit.components[n_idx]
+                n_idx = comp_index_by_name[neighbor.name]
                 dist = (
                     hypot(comp.x - neighbor.x, comp.y - neighbor.y)
                     if comp.x is not None
