@@ -7,9 +7,9 @@ from unittest.mock import Mock
 
 import pytest
 import torch
-from lightning.pytorch.loggers import WandbLogger
 from torch import nn
 from torchmetrics import MeanAbsoluteError, MetricCollection
+from wandb.integration.lightning.fabric import WandbLogger
 
 from ams_gfn.training import trainer as trainer_module
 from ams_gfn.training.trainer import Trainer
@@ -141,7 +141,7 @@ def test_train_step_backpropagates_updates_metric_and_logs(monkeypatch) -> None:
     trainer.train_metric = cast(MetricCollection, FakeMetric())
     trainer.hparams = {"per_band_loss_weight": 0.1}
     trainer.global_step = 7
-    trainer._current_train_return = {}
+    trainer._current_train_return = torch.empty(0)
     model = Model()
     trainer.__dict__["model"] = model
 
@@ -312,7 +312,7 @@ def test_val_step_logs_per_band_loss(monkeypatch) -> None:
         lambda target, metrics, step=None: logged.append((target, metrics, step)),
     )
     trainer = object.__new__(Trainer)
-    trainer.fabric = object()
+    trainer.fabric = cast(trainer_module.L.Fabric, object())
     trainer.loss_fn = nn.MSELoss(reduction="none")
     trainer.valid_metric = cast(MetricCollection, FakeMetric())
     trainer.global_step = 11
@@ -383,7 +383,7 @@ def test_fit_uploads_best_or_all_checkpoints(
     trainer.current_epoch = 0
     trainer.global_step = 0
     trainer.should_stop = False
-    trainer.train_metric = object()
+    trainer.train_metric = cast(MetricCollection, object())
     trainer.best_early_stopping_metric = None
     trainer.early_stopping_bad_epochs = 0
     trainer.best_model_state = None
@@ -469,8 +469,9 @@ def test_validation_metric_keys_match_early_stopping_monitor() -> None:
     assert val_logs["val/mae_high"] == 3.0
 
 
+@pytest.mark.parametrize("as_string", [False, True])
 def test_log_checkpoint_artifact_delegates_to_wandb_utility(
-    monkeypatch, tmp_path: Path
+    monkeypatch, tmp_path: Path, as_string: bool
 ) -> None:
     """Pass run-specific checkpoint metadata to the shared W&B utility."""
     logged = []
@@ -500,10 +501,11 @@ def test_log_checkpoint_artifact_delegates_to_wandb_utility(
     trainer.wandb_run = cast(WandbLogger, FakeLogger())
     trainer.current_epoch = 3
 
-    trainer._log_checkpoint_artifact(checkpoint, aliases=["best"])
+    checkpoint_path = str(checkpoint) if as_string else checkpoint
+    trainer._log_checkpoint_artifact(checkpoint_path, aliases=["best"])
 
     args, kwargs = logged[0]
-    assert args == (trainer.wandb_run, checkpoint)
+    assert args == (trainer.wandb_run, checkpoint_path)
     assert kwargs == {
         "artifact_name": "ams-gfn-model",
         "artifact_type": "model",

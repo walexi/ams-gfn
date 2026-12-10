@@ -4,17 +4,17 @@ import logging
 import os
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import lightning as L
 import torch
 from hydra.utils import instantiate
-from lightning.fabric.loggers.csv_logs import CSVLogger
-from lightning.pytorch.loggers import WandbLogger
+from lightning.pytorch.loggers.csv_logs import CSVLogger
 from lightning_utilities import apply_to_collection
 from torch import nn
 from torchmetrics import MetricCollection
 from tqdm import tqdm
+from wandb.integration.lightning.fabric import WandbLogger
 
 from ams_gfn.utils.logging import get_logger, rank_zero_log
 from ams_gfn.utils.wandb import log_wandb_artifacts, log_wandb_metrics
@@ -280,7 +280,7 @@ class Trainer:
             artifact_type="model",
             aliases=aliases,
             metadata={
-                "checkpoint": checkpoint_path.name,
+                "checkpoint": Path(checkpoint_path).name,
                 "epoch": self.current_epoch,
             },
         )
@@ -405,7 +405,9 @@ class Trainer:
             # out = apply_to_collection(out, torch.Tensor, lambda x: x.detach())
 
         val_logs = self._collect_and_reset_metrics(self.valid_metric, prefix="val")
-        loss_totals = self.fabric.all_reduce(loss_totals, reduce_op="sum")
+        loss_totals = cast(
+            torch.Tensor, self.fabric.all_reduce(loss_totals, reduce_op="sum")
+        )
         if loss_totals[1].item() == 0:
             raise RuntimeError("Cannot calculate epoch loss without samples")
 

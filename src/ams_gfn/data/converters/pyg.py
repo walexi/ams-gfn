@@ -20,7 +20,7 @@ logger: Logger = get_logger(__name__)
 
 FeatureValue: TypeAlias = float | int | None
 FeatureInput: TypeAlias = Sequence[FeatureValue] | Sequence[Sequence[FeatureValue]]
-EdgeIndexInput: TypeAlias = list[list[float | int]]
+EdgeIndexInput: TypeAlias = Sequence[Sequence[float | int]]
 
 
 def _normalize_feature_rows(values: FeatureInput) -> list[list[FeatureValue]]:
@@ -232,11 +232,15 @@ class CircuitHeteroDataConverter:
         terminal_ids: list[int] = []
 
         for conn in circuit.pin_connections:
+            if conn.component is None:
+                raise ValueError("Pin connection has no component")
             if (
                 conn.component.name not in comp_index_by_name
                 or conn.pin.name not in net_index_by_name
             ):
                 continue
+            if conn.terminal is None:
+                raise ValueError("Pin connection has no terminal")
             fwd_src.append(comp_index_by_name[conn.component.name])
             fwd_dst.append(net_index_by_name[conn.pin.name])
             pin_rows.append([conn.x, conn.y])
