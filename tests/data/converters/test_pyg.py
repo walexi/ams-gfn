@@ -139,6 +139,23 @@ def test_convert_encodes_connection_terminal_types(sample_circuit: Circuit) -> N
     ]
 
 
+@pytest.mark.parametrize("missing_field", ["component", "terminal"])
+def test_convert_rejects_incomplete_pin_connections(
+    sample_circuit: Circuit, missing_field: str
+) -> None:
+    """Reject pin connections missing a component or terminal."""
+    original = sample_circuit.pin_connections[0]
+    connection = (
+        replace(original, component=None)
+        if missing_field == "component"
+        else replace(original, terminal=None)
+    )
+    circuit = replace(sample_circuit, pin_connections=(connection,))
+
+    with pytest.raises(ValueError, match=f"Pin connection has no {missing_field}"):
+        CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(circuit)
+
+
 def test_convert_creates_proximity_edges(sample_circuit: Circuit) -> None:
     """Represent each declared component proximity relationship as an edge."""
     graph = CircuitHeteroDataConverter(COMPONENTS_MODEL_VOCAB).convert(sample_circuit)

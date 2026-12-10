@@ -1,5 +1,6 @@
 """Tests for Hydra-based training-pipeline construction and logger wiring."""
 
+from types import SimpleNamespace
 from typing import cast
 
 from lightning.pytorch.loggers import WandbLogger
@@ -22,7 +23,10 @@ def test_build_constructs_and_connects_training_components(
         "batch_size": 16,
         "num_workers": 2,
     }
-    datasets = cast(factory_module.OsirisCircuitDataset, object())
+    datasets = cast(
+        factory_module.OsirisCircuitDataset,
+        SimpleNamespace(n_components=3),
+    )
     dataloaders = cast(
         dict[str, DataLoader],
         {"train": object(), "validation": object()},
@@ -61,11 +65,15 @@ def test_build_constructs_and_connects_training_components(
     assert bundle.trainer is trainer
     assert loader_calls == [(datasets, 16, 2)]
     assert instantiated == [
-        (data_config, (), {}),
-        (model_config, (), {}),
+        (data_config, (), {"_recursive_": False}),
+        (
+            model_config,
+            (),
+            {"num_component_models": 3, "_recursive_": False},
+        ),
         (
             training_config,
             (wandb_run,),
-            {},
+            {"_recursive_": False},
         ),
     ]

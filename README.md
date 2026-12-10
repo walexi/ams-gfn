@@ -66,13 +66,15 @@ Hydra configuration files are stored in `configs/`; pass additional overrides
 using the standard `key=value` syntax, for example:
 
 ```bash
-uv run python scripts/train_model.py logger=debug training.max_steps=20
+uv run python scripts/train_model.py logger=debug training.max_epochs=20
 ```
 
 The training factory instantiates the configured dataset and model, builds
 train/validation/test dataloaders, and creates the trainer. The trainer uses
 Lightning Fabric, Hydra-instantiated metrics/optimizer/scheduler configurations,
-and saves checkpoints to the configured `training.checkpoint_dir`.
+and saves epoch and best-model checkpoints under the current timestamped Hydra
+run. Training updates the combined aggregate/per-band loss once per batch, while
+validation reports per-batch loss plus epoch-level aggregate and per-band metrics.
 
 ### Data pipeline
 
@@ -232,7 +234,7 @@ ams-gfn/
 │   │   ├── debug.yaml              # Local CSV logging
 │   │   └── online.yaml             # Weights & Biases logging
 │   ├── model/
-│   │   └── proxy_gnn.yaml
+│   │   └── pex_gnn.yaml
 │   └── training/
 │       └── proxy_config.yaml        # Trainer, metrics, optimizer, scheduler
 ├── docs/                           # Development and publication documentation

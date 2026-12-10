@@ -1,11 +1,14 @@
 """Hydra entry point for constructing and running a configured training job."""
 
+import logging
+
 import hydra
-from omegaconf import DictConfig
+from lightning.pytorch import seed_everything
+from omegaconf import DictConfig, OmegaConf
 
 from ams_gfn.training import TrainingFactory
 from ams_gfn.utils import build_wandb_logger, get_logger
-from ams_gfn.utils.logging import rank_zero_info
+from ams_gfn.utils.logging import rank_zero_log
 
 logger = get_logger(__name__)
 
@@ -22,8 +25,27 @@ def run_pipeline(cfg: DictConfig) -> None:
         cfg: Composed Hydra configuration containing data, model, training,
             and logger groups.
     """
+    if cfg.logger.mode == "debug":
+        logging.getLogger("ams_gfn").setLevel(logging.DEBUG)
+
+    seed = cfg.get("seed")
+    if seed is not None:
+        seed_everything(int(seed), workers=True)
+
     experiment_logger = build_wandb_logger(cfg.logger)
+
+    if experiment_logger is not None:
+        experiment_logger.log_hyperparams(
+            {
+                "data": OmegaConf.to_container(cfg.data, resolve=True),
+                "model": OmegaConf.to_container(cfg.model, resolve=True),
+                "training": OmegaConf.to_container(cfg.training, resolve=True),
+                "seed": cfg.get("seed"),
+            }
+        )
+
     status = "success"
+    rank_zero_log(logger, logging.INFO, "Start building Training bundle...")
     try:
         bundle = TrainingFactory(
             data_config=cfg.data,
@@ -31,11 +53,11 @@ def run_pipeline(cfg: DictConfig) -> None:
             training_config=cfg.training,
             wandb_run=experiment_logger,
         ).build()
+        rank_zero_log(logger, logging.INFO, "Training bundle built successfully.")
 
-        rank_zero_info(logger, "Training bundle built successfully.")
-        rank_zero_info(logger, "Starting training")
+        rank_zero_log(logger, logging.INFO, "Starting training")
         bundle.trainer.fit(bundle.model, bundle.dataloaders)
-        rank_zero_info(logger, "Training completed")
+        rank_zero_log(logger, logging.INFO, "Training completed")
     except Exception:
         status = "failed"
         raise
@@ -44,7 +66,7 @@ def run_pipeline(cfg: DictConfig) -> None:
             experiment_logger.finalize(status)
 
 
-@hydra.main(version_base=None, config_path="configs", config_name="config")
+@hydra.main(version_base=None, config_path="../configs", config_name="config")
 def main(cfg: DictConfig) -> None:
     """Run the Hydra-configured training job.
 

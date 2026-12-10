@@ -103,11 +103,13 @@ the trainer.
 
 `Trainer` uses Lightning Fabric for distributed/device setup, builds metrics,
 optimizers, and schedulers from Hydra configurations, records hyperparameters
-with the selected logger, and emits training metrics. The entry point finalizes
-the logger after training. Checkpoints include model and optimizer state plus
-the current epoch and global step.
+with the selected logger, and emits batch and epoch metrics. The entry point
+finalizes the logger after training. Epoch checkpoints include model, optimizer,
+scheduler, epoch, and global-step state; `best_model.ckpt` contains the restored
+best model weights.
 
 The logger choice is composed from `configs/logger/`: `debug` writes locally
 with `CSVLogger`, while `online` uses Hydra to instantiate the configured
-Weights & Biases Fabric logger. The `data` and `model` configuration groups
+Weights & Biases Fabric logger. Training and validation can log per-batch loss
+and epoch-aggregated combined loss. The `data` and `model` configuration groups
 must provide valid targets and settings for a runnable experiment.

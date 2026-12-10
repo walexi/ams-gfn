@@ -1,5 +1,6 @@
 """Convert project circuit data into PyTorch Geometric representations."""
 
+import logging
 from logging import Logger
 from math import cos, hypot, log1p, radians, sin
 from typing import Sequence, TypeAlias, cast
@@ -9,14 +10,17 @@ from torch_geometric.data.hetero_data import HeteroData
 
 from ams_gfn.data.enum import CircuitStage, MissingValuePolicy
 from ams_gfn.data.types import Circuit
-from ams_gfn.utils.logging import get_logger
+from ams_gfn.utils.logging import (
+    get_logger,
+    rank_zero_log,
+)
 
 logger: Logger = get_logger(__name__)
 
 
 FeatureValue: TypeAlias = float | int | None
 FeatureInput: TypeAlias = Sequence[FeatureValue] | Sequence[Sequence[FeatureValue]]
-EdgeIndexInput: TypeAlias = list[list[float | int]]
+EdgeIndexInput: TypeAlias = Sequence[Sequence[float | int]]
 
 
 def _normalize_feature_rows(values: FeatureInput) -> list[list[FeatureValue]]:
@@ -44,38 +48,18 @@ def _edge_index_tensor(edge_index: EdgeIndexInput) -> torch.Tensor:
     return torch.tensor(edge_index, dtype=torch.long).reshape(2, -1)
 
 
+def _feature_tensor(rows: list[list[float | int]], num_features: int) -> torch.Tensor:
+    """Convert normalized feature rows into a 2D float32 tensor."""
+    return torch.tensor(rows, dtype=torch.float32).reshape(-1, num_features)
+
+
+def _mask_tensor(rows: list[list[bool]], num_features: int) -> torch.Tensor:
+    """Convert normalized boolean mask rows into a 2D bool tensor."""
+    return torch.tensor(rows, dtype=torch.bool).reshape(-1, num_features)
+
+
 class CircuitHeteroDataConverter:
-    """Convert placement-only or routed circuits into PyG HeteroData.
-
-    The converter preserves a stable feature order so downstream models can
-    use the same input schema for placement-only and routed circuits. Values
-    that are unavailable at the circuit stage are replaced according to
-    ``missing_value_policy`` and can be exposed through boolean mask tensors.
-
-    Feature schemas:
-
-    * ``component.x``: ``width``, ``length``, ``nf``, ``m``, ``log1p(value)``,
-      ``x``, ``y``, ``x_reflection``, ``bw``, ``bh``, ``split_count``,
-      ``sin(angle)``, and ``cos(angle)``. At placement, the first seven
-      features are not stage-masked; missing values still follow the configured
-      policy. The remaining features are routing/layout features.
-      Orientation angles are in degrees and are converted to radians for the
-      trigonometric features.
-    * ``net.x``: ``is_port``, ``li1``, ``met1``, ``met2``, ``met3``, ``met4``,
-      ``met5``, ``via_count``, ``span_x``, ``span_y``, ``log1p(r)``, and
-      ``log1p(c)``. ``is_port`` is not stage-masked at placement; missing
-      values still follow the configured policy. The remaining features are
-      routing features.
-    * ``("component", "connects_to", "net").edge_attr``:
-      connection ``x`` and ``y`` offsets. The same attributes are mirrored on
-      the reverse ``connected_by`` relation. ``terminal_id`` stores the
-      integer value of each :class:`TerminalType`.
-    * ``("component", "near", "component").edge_attr``: ``log1p`` of the
-      Euclidean distance between nearby component centres.
-
-    When ``include_masks`` is true, ``x_mask`` and ``edge_attr_mask`` tensors
-    use the same ordering as their corresponding feature tensors.
-    """
+    """Convert placement-only or routed circuits into PyG HeteroData."""
 
     def __init__(
         self,
@@ -84,13 +68,12 @@ class CircuitHeteroDataConverter:
         missing_value_policy: MissingValuePolicy = MissingValuePolicy.MASK,
         include_masks: bool = True,
     ) -> None:
-        """Initialize the converter's missing-value handling policy.
+        """Store the model vocabulary and missing-value handling options.
 
         Args:
-            components_model_vocab: Vocabulary for mapping component models to integers.
-            missing_value_policy: Strategy used when circuit features are absent.
-            include_masks: Whether to include feature-availability masks in the
-                resulting PyG data object.
+            components_model_vocab: Component model names mapped to vocabulary IDs.
+            missing_value_policy: How missing circuit features are represented.
+            include_masks: Whether to include feature-presence masks in the graph.
         """
         self.missing_value_policy = missing_value_policy
         self.include_masks = include_masks
@@ -102,33 +85,10 @@ class CircuitHeteroDataConverter:
         circuit_stage: CircuitStage,
         stage_indexes: list[int] | None = None,
     ) -> tuple[list[list[float | int]], list[list[bool]]]:
-        """Apply the missing-value policy to flat or row-based features.
-
-        Values are returned as rows so the result can be passed directly to a
-        tensor constructor. Missing values are replaced with ``0.0`` and marked
-        in the returned mask. During placement, ``stage_indexes`` is a list of
-        indexes that identifies a feature that is only available after routing
-        and is therefore masked even when its input value is not ``None``.
-        During routing, the same index is
-        left unchanged and only actual ``None`` values are masked.
-
-        Args:
-            values: A flat feature sequence or a sequence of feature rows.
-            missing_value_policy: Policy to apply to unavailable values.
-            circuit_stage: Physical-information stage represented by the values.
-            stage_indexes: Optional indexes of routing-only features in each row.
-
-        Returns:
-            A tuple containing normalized feature rows and a boolean missing-value
-            mask with the same shape.
-
-        Raises:
-            IndexError: If ``stage_index`` is outside any feature row.
-            ValueError: If the policy is ``ERROR`` and a value is unavailable.
-            TypeError: If ``values`` is not a flat or nested sequence.
-        """
         rows = _normalize_feature_rows(values)
-        logger.debug(
+        rank_zero_log(
+            logger,
+            logging.DEBUG,
             "Masking %d feature row(s) for stage=%s with policy=%s",
             len(rows),
             circuit_stage.value,
@@ -142,7 +102,7 @@ class CircuitHeteroDataConverter:
                             f"stage_index={index} is outside a feature row of "
                             f"length {len(row)}"
                         )
-        elif rows:
+        elif rows and stage_indexes is None:
             stage_indexes = list(range(len(rows[0])))
         else:
             stage_indexes = []
@@ -160,7 +120,9 @@ class CircuitHeteroDataConverter:
                 )
                 is_missing = value is None or is_stage_missing
                 if is_missing and self.missing_value_policy is MissingValuePolicy.ERROR:
-                    logger.error(
+                    rank_zero_log(
+                        logger,
+                        logging.ERROR,
                         "Missing feature at index %d for circuit stage %s",
                         index,
                         circuit_stage.value,
@@ -177,238 +139,169 @@ class CircuitHeteroDataConverter:
         return masked_rows, masks
 
     def convert(self, circuit: Circuit) -> HeteroData:
-        """Convert one Circuit into a heterogeneous graph.
-
-        The output contains component and net node stores, forward and reverse
-        component-net relations, and component proximity relations. Feature
-        ordering is defined in the class docstring and must remain stable for
-        trained downstream models.
-        """
-        logger.info(
+        """Convert one Circuit into a heterogeneous graph."""
+        rank_zero_log(
+            logger,
+            logging.DEBUG,
             "Converting circuit %s to PyG HeteroData: stage=%s, components=%d, "
             "nets=%d, pin_connections=%d",
-            circuit.name or "<unnamed>",
+            circuit.name,
             circuit.stage.value,
             len(circuit.components),
             len(circuit.nets),
             len(circuit.pin_connections),
         )
-        if not circuit.components and not circuit.nets:
-            logger.warning(
-                "Converting an empty circuit %s", circuit.name or "<unnamed>"
+        data = HeteroData()
+        data.name = circuit.name
+
+        # 1. Component nodes (13 features; indices 7..12 are routing/layout-only)
+        comp_index_by_name: dict[str, int] = {}
+        comp_rows: list[list[FeatureValue]] = []
+        comp_device_types: list[int] = []
+        comp_models: list[int] = []
+
+        for idx, comp in enumerate(circuit.components):
+            comp_index_by_name[comp.name] = idx
+            comp_device_types.append(int(comp.device_type))
+            comp_models.append(self.components_model_vocab.get(comp.model, 0))
+
+            angle_rad = radians(comp.orientation.angle) if comp.orientation else None
+            comp_rows.append(
+                [
+                    comp.width,
+                    comp.length,
+                    comp.nf,
+                    comp.m,
+                    log1p(comp.value) if comp.value is not None else None,
+                    comp.x,
+                    comp.y,
+                    float(comp.orientation.x_reflection) if comp.orientation else None,
+                    comp.bw,
+                    comp.bh,
+                    comp.split_count,
+                    sin(angle_rad) if angle_rad is not None else None,
+                    cos(angle_rad) if angle_rad is not None else None,
+                ]
             )
-        component_name_to_id = {c.name: i for i, c in enumerate(circuit.components)}
-        net_name_to_id = {n.name: i for i, n in enumerate(circuit.nets)}
 
-        components_features_input: list[list[FeatureValue]] = [
-            [
-                c.width,
-                c.length,
-                c.nf,
-                c.m,
-                log1p(c.value),
-                c.x,
-                c.y,
-                (
-                    float(c.orientation.x_reflection)
-                    if c.orientation is not None
-                    else None
-                ),
-                c.bw,
-                c.bh,
-                c.split_count,
-                sin(radians(c.orientation.angle))
-                if c.orientation is not None
-                else None,
-                cos(radians(c.orientation.angle))
-                if c.orientation is not None
-                else None,
-            ]
-            for c in circuit.components
-        ]
-
-        components_features, components_features_mask = self._mask_missing_values(
-            components_features_input,
-            circuit.stage,
-            [],
+        comp_x, comp_mask = self._mask_missing_values(
+            comp_rows, circuit.stage, stage_indexes=[]
         )
-        components_device_type = [c.device_type.value for c in circuit.components]
-        components_model = [
-            self.components_model_vocab.get(c.model, 0) for c in circuit.components
-        ]
-        net_features_input: list[list[FeatureValue]] = [
-            [
-                net.is_port,
-                net.li1,
-                net.met1,
-                net.met2,
-                net.met3,
-                net.met4,
-                net.met5,
-                net.via_count,
-                net.span_x,
-                net.span_y,
-                log1p(net.r) if net.r is not None else None,
-                log1p(net.c) if net.c is not None else None,
-            ]
-            for net in circuit.nets
-        ]
-
-        net_features, net_features_mask = self._mask_missing_values(
-            net_features_input,
-            circuit.stage,
-            list(range(1, len(net_features_input[0]))) if net_features_input else [],
+        data["component"].x = _feature_tensor(comp_x, num_features=13)
+        data["component"].device_type = torch.tensor(
+            comp_device_types, dtype=torch.long
         )
-        components_to_nets_edge_index = list(
-            map(
-                list,
-                zip(
-                    *(
-                        (
-                            component_name_to_id[pin_connection.component.name],
-                            net_name_to_id[pin_connection.pin.name],
-                        )
-                        for pin_connection in circuit.pin_connections
-                        if pin_connection.component is not None
-                    )
-                ),
+        data["component"].model = torch.tensor(comp_models, dtype=torch.long)
+        if self.include_masks:
+            data["component"].x_mask = _mask_tensor(comp_mask, num_features=13)
+
+        # 2. Net nodes (12 features; indices 1..11 are routing-only)
+        net_index_by_name: dict[str, int] = {}
+        net_rows: list[list[FeatureValue]] = []
+
+        for idx, net in enumerate(circuit.nets):
+            net_index_by_name[net.name] = idx
+            net_rows.append(
+                [
+                    float(net.is_port) if net.is_port is not None else None,
+                    net.li1,
+                    net.met1,
+                    net.met2,
+                    net.met3,
+                    net.met4,
+                    net.met5,
+                    net.via_count,
+                    net.span_x,
+                    net.span_y,
+                    log1p(net.r) if net.r is not None else None,
+                    log1p(net.c) if net.c is not None else None,
+                ]
             )
-        )
-        components_to_nets_edge_attr_input: list[list[float | None]] = [
-            [
-                pin_connection.x,
-                pin_connection.y,
-            ]
-            for pin_connection in circuit.pin_connections
-        ]
 
-        components_to_nets_edge_attr, components_to_nets_edge_attr_mask = (
-            self._mask_missing_values(
-                components_to_nets_edge_attr_input,
-                circuit.stage,
-            )
+        net_x, net_mask = self._mask_missing_values(
+            net_rows, circuit.stage, stage_indexes=list(range(1, 12))
         )
+        data["net"].x = _feature_tensor(net_x, num_features=12)
+        if self.include_masks:
+            data["net"].x_mask = _mask_tensor(net_mask, num_features=12)
 
-        component_near_component_edge_index = list(
-            map(
-                list,
-                zip(
-                    *(
-                        (
-                            component_name_to_id[component.name],
-                            component_name_to_id[component.near.name],
-                        )
-                        for component in circuit.components
-                        if component.near is not None
-                    )
-                ),
-            )
-        )
-        (
-            component_near_component_edge_index,
-            component_near_component_edge_index_mask,
-        ) = self._mask_missing_values(
-            component_near_component_edge_index, circuit.stage
-        )
+        # 3. Component <-> Net pin connections (2 features: dx, dy)
+        fwd_src: list[int] = []
+        fwd_dst: list[int] = []
+        pin_rows: list[list[FeatureValue]] = []
+        terminal_ids: list[int] = []
 
-        component_near_component_edge_attr_input: list[float | None] = [
-            (
-                log1p(
-                    hypot(
-                        (component.near.x or 0.0) - (component.x or 0.0),
-                        (component.near.y or 0.0) - (component.y or 0.0),
-                    )
-                )
-                if component.near is not None
-                else None
-            )
-            for component in circuit.components
-        ]
-        component_near_component_edge_attr, component_near_component_edge_attr_mask = (
-            self._mask_missing_values(
-                component_near_component_edge_attr_input,
-                circuit.stage,
-            )
-        )
+        for conn in circuit.pin_connections:
+            if conn.component is None:
+                raise ValueError("Pin connection has no component")
+            if (
+                conn.component.name not in comp_index_by_name
+                or conn.pin.name not in net_index_by_name
+            ):
+                continue
+            if conn.terminal is None:
+                raise ValueError("Pin connection has no terminal")
+            fwd_src.append(comp_index_by_name[conn.component.name])
+            fwd_dst.append(net_index_by_name[conn.pin.name])
+            pin_rows.append([conn.x, conn.y])
+            terminal_ids.append(int(conn.terminal))
 
-        circuit_graph = HeteroData()
+        pin_attr, pin_mask = self._mask_missing_values(pin_rows, circuit.stage)
+        pin_attr_tensor = _feature_tensor(pin_attr, num_features=2)
+        term_id_tensor = torch.tensor(terminal_ids, dtype=torch.long)
 
-        circuit_graph["component"].x = torch.tensor(
-            components_features, dtype=torch.float
+        data["component", "connects_to", "net"].edge_index = _edge_index_tensor(
+            [fwd_src, fwd_dst]
         )
-        circuit_graph["component"].device_type = torch.tensor(
-            components_device_type, dtype=torch.long
-        )
-        circuit_graph["component"].model = torch.tensor(
-            components_model, dtype=torch.long
-        )
-        circuit_graph["net"].x = torch.tensor(net_features, dtype=torch.float)
+        data["component", "connects_to", "net"].edge_attr = pin_attr_tensor
+        data["component", "connects_to", "net"].terminal_id = term_id_tensor
 
-        connection_edge_index = _edge_index_tensor(components_to_nets_edge_index)
-        connection_edge_attr = torch.tensor(
-            components_to_nets_edge_attr, dtype=torch.float
-        ).reshape(-1, 2)
-        connection_terminal_id = torch.tensor(
-            [pin_connection.terminal for pin_connection in circuit.pin_connections],
-            dtype=torch.long,
+        data["net", "connected_by", "component"].edge_index = _edge_index_tensor(
+            [fwd_dst, fwd_src]
         )
-        circuit_graph[
-            "component", "connects_to", "net"
-        ].edge_index = connection_edge_index
-        circuit_graph[
-            "component", "connects_to", "net"
-        ].edge_attr = connection_edge_attr
-        circuit_graph[
-            "component", "connects_to", "net"
-        ].terminal_id = connection_terminal_id
-        circuit_graph[
-            "net", "connected_by", "component"
-        ].edge_index = connection_edge_index.flip(0)
-        circuit_graph[
-            "net", "connected_by", "component"
-        ].edge_attr = connection_edge_attr
-        circuit_graph[
-            "net", "connected_by", "component"
-        ].terminal_id = connection_terminal_id
-
-        circuit_graph["component", "near", "component"].edge_index = _edge_index_tensor(
-            component_near_component_edge_index
-        )
-        circuit_graph["component", "near", "component"].edge_attr = torch.tensor(
-            component_near_component_edge_attr, dtype=torch.float
-        ).reshape(-1, 1)
+        data["net", "connected_by", "component"].edge_attr = pin_attr_tensor.clone()
+        data["net", "connected_by", "component"].terminal_id = term_id_tensor.clone()
 
         if self.include_masks:
-            circuit_graph["component"].x_mask = torch.tensor(
-                components_features_mask, dtype=torch.bool
-            )
-            circuit_graph["net"].x_mask = torch.tensor(
-                net_features_mask, dtype=torch.bool
-            )
-            circuit_graph[
-                "component", "connects_to", "net"
-            ].edge_attr_mask = torch.tensor(
-                components_to_nets_edge_attr_mask, dtype=torch.bool
-            )
-            circuit_graph[
-                "component", "near", "component"
-            ].edge_index_mask = torch.tensor(
-                component_near_component_edge_index_mask, dtype=torch.bool
-            )
-            circuit_graph[
-                "component", "near", "component"
-            ].edge_attr_mask = torch.tensor(
-                component_near_component_edge_attr_mask, dtype=torch.bool
-            )
-        logger.debug(
-            "Created PyG graph for %s: component_nodes=%d, net_nodes=%d, "
-            "connection_edges=%d, proximity_edges=%d",
-            circuit.name or "<unnamed>",
-            len(circuit.components),
-            len(circuit.nets),
-            len(circuit.pin_connections),
-            len(component_near_component_edge_index[0])
-            if component_near_component_edge_index
-            else 0,
+            pin_mask_tensor = _mask_tensor(pin_mask, num_features=2)
+            data["component", "connects_to", "net"].edge_attr_mask = pin_mask_tensor
+            data[
+                "net", "connected_by", "component"
+            ].edge_attr_mask = pin_mask_tensor.clone()
+
+        # 4. Component <-> Component proximity edges (1 feature: log1p(distance))
+        near_src: list[int] = []
+        near_dst: list[int] = []
+        near_rows: list[list[FeatureValue]] = []
+
+        for idx, comp in enumerate(circuit.components):
+            neighbor = comp.near
+            if neighbor is not None:
+                if neighbor.name not in comp_index_by_name:
+                    continue
+                n_idx = comp_index_by_name[neighbor.name]
+                dist = (
+                    hypot(comp.x - neighbor.x, comp.y - neighbor.y)
+                    if comp.x is not None
+                    and comp.y is not None
+                    and neighbor.x is not None
+                    and neighbor.y is not None
+                    else None
+                )
+                near_src.append(idx)
+                near_dst.append(n_idx)
+                near_rows.append([log1p(dist) if dist is not None else None])
+
+        near_attr, near_mask = self._mask_missing_values(near_rows, circuit.stage)
+        data["component", "near", "component"].edge_index = _edge_index_tensor(
+            [near_src, near_dst]
         )
-        return circuit_graph
+        data["component", "near", "component"].edge_attr = _feature_tensor(
+            near_attr, num_features=1
+        )
+        if self.include_masks:
+            data["component", "near", "component"].edge_attr_mask = _mask_tensor(
+                near_mask, num_features=1
+            )
+
+        return data

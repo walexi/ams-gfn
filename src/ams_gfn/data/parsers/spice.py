@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from ams_gfn.data.enum import CircuitStage, DeviceType
 from ams_gfn.data.types import Circuit, Component, Net, PinConnection
-from ams_gfn.utils.logging import get_logger
+from ams_gfn.utils.logging import get_logger, rank_zero_log
 
 logger = get_logger(__name__)
 
@@ -49,10 +50,20 @@ def parse_eng_value(value: str) -> float:
     try:
         number = float(number_text)
     except ValueError:
-        logger.warning("Could not parse SPICE engineering value %r; using 0.0", value)
+        rank_zero_log(
+            logger,
+            logging.WARNING,
+            "Could not parse SPICE engineering value %r; using 0.0",
+            value,
+        )
         return 0.0
     if suffix and suffix not in UNIT_SCALE:
-        logger.debug("Treating unknown SPICE suffix %r as unitless", suffix)
+        rank_zero_log(
+            logger,
+            logging.DEBUG,
+            "Treating unknown SPICE suffix %r as unitless",
+            suffix,
+        )
     return number * UNIT_SCALE.get(suffix, 1.0)
 
 
@@ -260,10 +271,12 @@ def parse_netlist(spice_path: Path) -> Circuit:
     path = Path(spice_path)
     if not path.is_file():
         message = f"Netlist file does not exist: {path}"
-        logger.error(message)
+        rank_zero_log(logger, logging.ERROR, message)
         raise FileNotFoundError(message)
 
-    logger.debug("Reading pre-layout SPICE netlist file: %s", path)
+    rank_zero_log(
+        logger, logging.DEBUG, "Reading pre-layout SPICE netlist file: %s", path
+    )
     components: list[Component] = []
     nets: set[Net] = set()
     pin_connections: list[PinConnection] = []
@@ -273,7 +286,9 @@ def parse_netlist(spice_path: Path) -> Circuit:
         with path.open() as file:
             raw_lines = file.readlines()
     except OSError:
-        logger.exception("Failed to read SPICE netlist file: %s", path)
+        rank_zero_log(
+            logger, logging.ERROR, "Failed to read SPICE netlist file: %s", path
+        )
         raise
 
     lines: list[str] = []
@@ -302,7 +317,9 @@ def parse_netlist(spice_path: Path) -> Circuit:
         try:
             component, component_nets = _extract_component(tokens)
         except ValueError:
-            logger.exception("Failed to parse SPICE component line: %s", line)
+            rank_zero_log(
+                logger, logging.ERROR, "Failed to parse SPICE component line: %s", line
+            )
             raise
         components.append(component)
         nets.update(component_nets)
@@ -314,7 +331,9 @@ def parse_netlist(spice_path: Path) -> Circuit:
         pin_connections=tuple(pin_connections),
         stage=CircuitStage.PLACEMENT,
     )
-    logger.info(
+    rank_zero_log(
+        logger,
+        logging.DEBUG,
         "Parsed SPICE circuit %s: components=%d, nets=%d, pin_connections=%d",
         circuit.name or "<unnamed>",
         len(circuit.components),
