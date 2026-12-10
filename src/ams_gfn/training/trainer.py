@@ -2,7 +2,6 @@
 
 import os
 from collections.abc import Iterable
-from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -67,7 +66,11 @@ class Trainer:
         self._current_train_return: torch.Tensor = torch.empty(0)
         self._current_val_return: torch.Tensor = torch.empty(0)
 
-        metric_collection = instantiate(self.hparams["metrics"])
+        metric_config = self.hparams.get("metrics")
+        if metric_config is None:
+            raise ValueError("Metrics configuration is missing in hparams")
+
+        metric_collection = instantiate(metric_config)
         # assert metric collecion is instance of torch metrics
         assert isinstance(metric_collection, MetricCollection), (
             "metric_collection must be an instance of MetricCollection"
@@ -94,33 +97,47 @@ class Trainer:
         Returns:
             A mapping with ``optim`` and ``scheduler`` entries.
         """
-        optimizer = instantiate(self.hparams["optimizer"])(params=model_parameters)
+        optim_config = self.hparams.get("optimizer")
+        sched_config = self.hparams.get("scheduler")
 
-        scheduler = instantiate(self.hparams["scheduler"])(optimizer)
+        if optim_config is None:
+            raise ValueError("Optimizer configuration is missing in hparams")
+        if sched_config is None:
+            raise ValueError("Scheduler configuration is missing in hparams")
+
+        optimizer = instantiate(optim_config)(params=model_parameters)
+        scheduler = instantiate(sched_config)(optimizer)
 
         return optimizer, scheduler
 
-    def _train_step(self, model, batch, batch_idx, loss_divisor: int = 1):
+    def _train_step(self, model, batch, batch_idx):
         """Run one gradient-updating batch and log its loss.
 
         Args:
             model: Model that produces predictions from ``batch``.
             batch: Training batch containing the target ``y``.
             batch_idx: Batch index within the current epoch.
-            loss_divisor: Number of microbatches in the accumulation window.
 
         Returns:
-            The differentiable loss tensor for this batch.
+            The detached loss tensor for this batch.
         """
         output = model(batch)
         per_band_loss = self._per_band_loss(output, batch.y)
-        loss = per_band_loss.mean()
-        self.fabric.backward(loss / loss_divisor)
+        aggregated_loss = self._aggregate_band_losses(output, batch.y)
+        loss = (
+            aggregated_loss
+            + self.hparams.get("per_band_loss_weight", 0) * per_band_loss.mean()
+        )
+        self.fabric.backward(loss)
         self.train_metric.update(output.detach(), batch.y)
         self._current_train_return = loss.detach()
         log_wandb_metrics(
             self.fabric,
-            self._format_band_losses(per_band_loss, prefix="train"),
+            {
+                "train/aggregated_loss": aggregated_loss.detach(),
+                "train/combined_loss": loss.detach(),
+                **self._format_band_losses(per_band_loss, prefix="train"),
+            },
             self.global_step,
         )
 
@@ -140,15 +157,23 @@ class Trainer:
         with torch.no_grad():
             output = model(batch)
             per_band_loss = self._per_band_loss(output, batch.y)
-            loss = per_band_loss.mean()
+            aggregated_loss = self._aggregate_band_losses(output, batch.y)
+            loss = (
+                aggregated_loss
+                + self.hparams.get("per_band_loss_weight", 0) * per_band_loss.mean()
+            )
             self._current_val_return = loss.detach()
             self.valid_metric.update(output, batch.y)
             log_wandb_metrics(
                 self.fabric,
-                self._format_band_losses(per_band_loss, prefix="val"),
+                {
+                    "val/aggregated_loss": aggregated_loss.detach(),
+                    "val/combined_loss": loss.detach(),
+                    **self._format_band_losses(per_band_loss, prefix="val"),
+                },
                 self.global_step,
             )
-        return loss
+        return loss.detach()
 
     def _test_step(self, model, batch, batch_idx):
         """Run inference for one test batch and update test metrics.
@@ -193,7 +218,10 @@ class Trainer:
         if not config or not config.get("enabled", True):
             return False
 
-        monitor = config["monitor"]
+        monitor = config.get("monitor")
+        if monitor is None:
+            raise ValueError("early_stopping.monitor must be specified")
+
         if monitor not in val_metrics:
             raise KeyError(
                 f"Early-stopping metric {monitor!r} is unavailable. "
@@ -240,18 +268,13 @@ class Trainer:
         self, checkpoint_path: str | Path, aliases: list[str]
     ) -> None:
         """Upload a checkpoint as a W&B model artifact on global rank zero."""
-        if self.log_model is False or not getattr(self.fabric, "is_global_zero", True):
-            return
-        experiment = getattr(self.wandb_run, "experiment", None)
-        if experiment is None or not hasattr(experiment, "log_artifact"):
+        if self.log_model is False:
             return
 
-        run_id = getattr(experiment, "id", None) or "run"
-        checkpoint_path = Path(checkpoint_path)
         log_wandb_artifacts(
             self.wandb_run,
             checkpoint_path,
-            artifact_name=f"ams-gfn-model-{run_id}",
+            artifact_name="ams-gfn-model",
             artifact_type="model",
             aliases=aliases,
             metadata={
@@ -267,8 +290,14 @@ class Trainer:
         elementwise_loss = self.loss_fn(output, target)
         if elementwise_loss.ndim < 2:
             return elementwise_loss.mean().reshape(1)
-        sample_dimensions = tuple(range(elementwise_loss.ndim - 1))
-        return elementwise_loss.mean(dim=sample_dimensions)
+        return elementwise_loss.mean(dim=0)
+
+    def _aggregate_band_losses(
+        self, output: torch.Tensor, target: torch.Tensor
+    ) -> torch.Tensor:
+        """Compute the loss aggregated across all bands."""
+        loss = self.loss_fn(output.mean(dim=-1), target.mean(dim=-1))
+        return loss.mean()
 
     @staticmethod
     def _format_band_losses(
@@ -318,48 +347,32 @@ class Trainer:
             total=len(train_loader),
             desc=f"Epoch {self.current_epoch}",
         )
-        accumulation_steps = int(self.hparams.get("grad_accum_steps", 1))
-        if accumulation_steps < 1:
-            raise ValueError("grad_accum_steps must be a positive integer")
-        total_batches = len(train_loader)
-
+        loss_totals = torch.zeros(2, dtype=torch.float64, device=self.fabric.device)
         for batch_idx, batch in enumerate(iterable):
             # Stop when training ends or this epoch reaches its batch limit.
             if self.should_stop:
                 break
-
-            window_start = (batch_idx // accumulation_steps) * accumulation_steps
-            window_size = min(accumulation_steps, total_batches - window_start)
-            should_optim_step = (
-                batch_idx + 1
-            ) % accumulation_steps == 0 or batch_idx + 1 == total_batches
-            if should_optim_step:
-                optimizer.step(
-                    partial(
-                        self._train_step,
-                        model=model,
-                        batch=batch,
-                        batch_idx=batch_idx,
-                        loss_divisor=window_size,
-                    )
-                )
-
-                optimizer.zero_grad()
-
-            else:
-                self._train_step(
-                    model=model,
-                    batch=batch,
-                    batch_idx=batch_idx,
-                    loss_divisor=window_size,
-                )
-
-            # this guard ensures, we only step the scheduler once per global step
-            if should_optim_step:
+            batch_size = batch.y.shape[0]
+            optimizer.zero_grad()
+            loss = self._train_step(model, batch, batch_idx)
+            optimizer.step()
+            if not isinstance(scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
                 self._scheduler_step(scheduler)
+            self.global_step += 1
+            loss_totals[0] += loss.detach().to(torch.float64) * batch_size
+            loss_totals[1] += batch_size
 
-            # only increase global step if optimizer stepped
-            self.global_step += int(should_optim_step)
+        train_logs = self._collect_and_reset_metrics(self.train_metric, prefix="train")
+        # sample-weighted combined loss for the epoch
+        loss_totals = self.fabric.all_reduce(loss_totals, reduce_op="sum")
+        if loss_totals[1].item() == 0:
+            raise RuntimeError("Cannot calculate epoch loss without samples")
+
+        epoch_loss = (loss_totals[0] / loss_totals[1]).item()
+        train_logs["train/combined_loss_epoch"] = epoch_loss
+
+        # updated_val_metric = self._format_wandb(val_metric_epoch, "val")
+        log_wandb_metrics(self.fabric, train_logs, self.global_step)
 
     def _val_loop(self, model, val_loader) -> dict[str, float]:
         """The validation loop running a single validation epoch.
@@ -375,18 +388,27 @@ class Trainer:
         iterable = self._progbar_wrapper(
             val_loader, total=len(val_loader), desc="Validation"
         )
-
+        loss_totals = torch.zeros(2, dtype=torch.float64, device=self.fabric.device)
         for batch_idx, batch in enumerate(iterable):
             # Stop when training ends or this epoch reaches its batch limit.
             if self.should_stop:
                 break
 
-            self._val_step(model, batch, batch_idx)
+            loss = self._val_step(model, batch, batch_idx)
+            batch_size = batch.y.shape[0]
+            loss_totals[0] += loss.detach().to(torch.float64) * batch_size
+            loss_totals[1] += batch_size
 
             # avoid gradients in stored/accumulated values -> prevents potential OOM
             # out = apply_to_collection(out, torch.Tensor, lambda x: x.detach())
 
         val_logs = self._collect_and_reset_metrics(self.valid_metric, prefix="val")
+        loss_totals = self.fabric.all_reduce(loss_totals, reduce_op="sum")
+        if loss_totals[1].item() == 0:
+            raise RuntimeError("Cannot calculate epoch loss without samples")
+
+        epoch_loss = (loss_totals[0] / loss_totals[1]).item()
+        val_logs["val/combined_loss_epoch"] = epoch_loss
 
         log_wandb_metrics(self.fabric, val_logs, self.global_step)
         if self._update_early_stopping(val_logs):
@@ -402,19 +424,16 @@ class Trainer:
         Args:
             model: Trained model to evaluate.
             test_loader: Test batches.
-            ckpt_path: Optional checkpoint directory to restore before testing.
+            ckpt_path: Optional checkpoint file from which to restore model
+                weights. If omitted, the model's current weights are used.
 
         Returns:
             Predictions stacked across all test batches.
         """
         model.eval()
-        state = {"model": model}
-        if ckpt_path is not None and os.path.isdir(ckpt_path):
-            latest_checkpoint_path = self.get_latest_checkpoint(
-                self.hparams["checkpoint_dir"]
-            )
-            if latest_checkpoint_path is not None:
-                self.load(state, latest_checkpoint_path)
+
+        if ckpt_path is not None:
+            self.fabric.load(ckpt_path, {"model": model})
 
         iterable = self._progbar_wrapper(
             test_loader, total=len(test_loader), desc="Testing"
@@ -440,7 +459,10 @@ class Trainer:
             model: Model to optimize and evaluate.
             dataloaders: Mapping with ``train`` and ``validation`` loaders and,
                 when configured, a ``test`` loader.
-            ckpt_path: Optional checkpoint directory from which to resume.
+            ckpt_path: Optional full-state checkpoint file or directory of
+                ``epoch-*.ckpt`` files from which to resume. If omitted, the
+                configured checkpoint directory is searched only when
+                ``resume_from_checkpoint`` is enabled.
 
         Returns:
             Test predictions when the configured test loop runs, otherwise
@@ -448,52 +470,69 @@ class Trainer:
         """
         self.fabric.launch()
 
-        if self.hparams["test"] and "test" not in dataloaders:
+        if "train" not in dataloaders or "validation" not in dataloaders:
+            raise ValueError(
+                "Both 'train' and 'validation' dataloaders must be provided."
+            )
+
+        if self.hparams.get("test") and "test" not in dataloaders:
             rank_zero_warning("Test data is missing, ignoring config: test: True")
 
-        run_test_loop = "test" in dataloaders and self.hparams["test"]
+        run_test_loop = "test" in dataloaders and self.hparams.get("test")
         max_epochs = self.hparams.get("max_epochs", 150)
 
         optimizer, scheduler = self._configure_optimizers(model.parameters())
         train_loader, val_loader = self.fabric.setup_dataloaders(
             dataloaders["train"],
             dataloaders["validation"],
-            use_distributed_sampler=self.hparams["use_distributed_sampler"],
+            use_distributed_sampler=self.hparams.get("use_distributed_sampler", False),
         )
         if run_test_loop:
             test_loader = self.fabric.setup_dataloaders(dataloaders["test"])
+            if test_loader is None:
+                raise RuntimeError("Failed to setup test dataloader")
+
         model, optimizer = self.fabric.setup(model, optimizer)
 
         state = {"model": model, "optim": optimizer, "scheduler": scheduler}
 
-        if ckpt_path is not None and os.path.isdir(ckpt_path):
-            latest_checkpoint_path = self.get_latest_checkpoint(
-                self.hparams["checkpoint_dir"]
-            )
-            if latest_checkpoint_path is not None:
-                self.load(state, latest_checkpoint_path)
-                # check if we even need to train here
-                if self.current_epoch >= max_epochs:
-                    self.should_stop = True
+        checkpoint_path = None
+        if ckpt_path is not None:
+            checkpoint = Path(ckpt_path)
+            if checkpoint.is_dir():
+                checkpoint_path = self.get_latest_checkpoint(str(checkpoint))
+                if checkpoint_path is None:
+                    raise FileNotFoundError(
+                        f"No epoch checkpoint found in {checkpoint}"
+                    )
+            elif checkpoint.is_file():
+                checkpoint_path = str(checkpoint)
+            else:
+                raise FileNotFoundError(f"Checkpoint path not found: {checkpoint}")
+        elif (
+            self.hparams.get("resume_from_checkpoint", False)
+            and self.hparams.get("checkpoint_dir") is not None
+        ):
+            checkpoint_path = self.get_latest_checkpoint(self.hparams["checkpoint_dir"])
+
+        if checkpoint_path is not None:
+            self.load(state, checkpoint_path)
+            rank_zero_info(f"Resumed from checkpoint: {checkpoint_path}")
+            if self.current_epoch >= max_epochs:
+                self.should_stop = True
+                rank_zero_info(
+                    "Training has already reached the maximum number of epochs."
+                )
 
         all_models = getattr(self, "log_model", False) == "all"
         last_saved_epoch: int | None = None
-        for i in range(max_epochs):
+        while not self.should_stop and self.current_epoch < max_epochs:
             self._train_loop(model, (optimizer, scheduler), train_loader)
-            train_logs = self._collect_and_reset_metrics(
-                self.train_metric, prefix="train"
-            )
-            # updated_val_metric = self._format_wandb(val_metric_epoch, "val")
-            log_wandb_metrics(self.fabric, train_logs, self.global_step)
 
-            validation_logs = None
-            if (self.current_epoch + 1) % self.hparams["validation_frequency"] == 0:
-                validation_logs = self._val_loop(model, val_loader)
+            validation_logs = self._val_loop(model, val_loader)
 
-            if validation_logs is not None and isinstance(
-                scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau
-            ):
-                monitor = self.hparams.get("scheduler_monitor", "val/loss")
+            if isinstance(scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
+                monitor = self.hparams.get("scheduler_monitor", "val/mae")
                 if monitor not in validation_logs:
                     raise KeyError(
                         f"Scheduler metric {monitor!r} is unavailable. "
@@ -505,7 +544,7 @@ class Trainer:
             if all_models:
                 self.save(state)
                 epoch_checkpoint = os.path.join(
-                    self.hparams["checkpoint_dir"],
+                    self.hparams.get("checkpoint_dir", "."),
                     f"epoch-{self.current_epoch:04d}.ckpt",
                 )
                 self._log_checkpoint_artifact(
@@ -521,7 +560,7 @@ class Trainer:
         if self.best_model_state is not None:
             model.load_state_dict(self.best_model_state)
             best_checkpoint = os.path.join(
-                self.hparams["checkpoint_dir"], "best_model.ckpt"
+                self.hparams.get("checkpoint_dir", "."), "best_model.ckpt"
             )
             self.fabric.save(best_checkpoint, {"model": model})
             if self.log_model is True or self.log_model == "all":
@@ -577,7 +616,7 @@ class Trainer:
 
         state.update(global_step=self.global_step, current_epoch=self.current_epoch)
         save_path = os.path.join(
-            self.hparams["checkpoint_dir"],
+            self.hparams.get("checkpoint_dir", "."),
             f"epoch-{self.current_epoch:04d}.ckpt",
         )
         self.fabric.save(
@@ -588,7 +627,7 @@ class Trainer:
 
     @staticmethod
     def get_latest_checkpoint(checkpoint_dir: str) -> str | None:
-        """Return the lexicographically latest file in a checkpoint directory.
+        """Return the latest full-state epoch checkpoint in a directory.
 
         Args:
             checkpoint_dir: Directory to search for checkpoint files.
@@ -600,9 +639,9 @@ class Trainer:
         if not os.path.isdir(checkpoint_dir):
             return None
 
-        items = sorted(os.listdir(checkpoint_dir))
+        items = sorted(Path(checkpoint_dir).glob("epoch-*.ckpt"))
 
         if not items:
             return None
 
-        return os.path.join(checkpoint_dir, items[-1])
+        return str(items[-1])
