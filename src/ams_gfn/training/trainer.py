@@ -1,5 +1,6 @@
 """Train, validate, and test models using Lightning Fabric and PyG loaders."""
 
+import logging
 import os
 from collections.abc import Iterable
 from pathlib import Path
@@ -15,7 +16,7 @@ from torch import nn
 from torchmetrics import MetricCollection
 from tqdm import tqdm
 
-from ams_gfn.utils.logging import get_logger, rank_zero_info, rank_zero_warning
+from ams_gfn.utils.logging import get_logger, rank_zero_log
 from ams_gfn.utils.wandb import log_wandb_artifacts, log_wandb_metrics
 
 logger = get_logger(__name__)
@@ -249,8 +250,9 @@ class Trainer:
         patience = int(config["patience"])
         if self.early_stopping_bad_epochs >= patience:
             self.should_stop = True
-            rank_zero_info(
+            rank_zero_log(
                 logger,
+                logging.INFO,
                 "Early stopping: %s did not improve for %d validation checks",
                 monitor,
                 patience,
@@ -452,17 +454,13 @@ class Trainer:
 
         return predictions
 
-    def fit(self, model: nn.Module, dataloaders: dict, ckpt_path: str | None = None):
+    def fit(self, model: nn.Module, dataloaders: dict):
         """Launch Fabric and run the configured training lifecycle.
 
         Args:
             model: Model to optimize and evaluate.
             dataloaders: Mapping with ``train`` and ``validation`` loaders and,
                 when configured, a ``test`` loader.
-            ckpt_path: Optional full-state checkpoint file or directory of
-                ``epoch-*.ckpt`` files from which to resume. If omitted, the
-                configured checkpoint directory is searched only when
-                ``resume_from_checkpoint`` is enabled.
 
         Returns:
             Test predictions when the configured test loop runs, otherwise
@@ -476,7 +474,11 @@ class Trainer:
             )
 
         if self.hparams.get("test") and "test" not in dataloaders:
-            rank_zero_warning("Test data is missing, ignoring config: test: True")
+            rank_zero_log(
+                logger,
+                logging.WARNING,
+                "Test data is missing, ignoring config: test: True",
+            )
 
         run_test_loop = "test" in dataloaders and self.hparams.get("test")
         max_epochs = self.hparams.get("max_epochs", 150)
@@ -497,8 +499,8 @@ class Trainer:
         state = {"model": model, "optim": optimizer, "scheduler": scheduler}
 
         checkpoint_path = None
-        if ckpt_path is not None:
-            checkpoint = Path(ckpt_path)
+        if self.hparams.get("ckpt_path") is not None:
+            checkpoint = Path(self.hparams["ckpt_path"])
             if checkpoint.is_dir():
                 checkpoint_path = self.get_latest_checkpoint(str(checkpoint))
                 if checkpoint_path is None:
@@ -511,18 +513,31 @@ class Trainer:
                 raise FileNotFoundError(f"Checkpoint path not found: {checkpoint}")
         elif (
             self.hparams.get("resume_from_checkpoint", False)
-            and self.hparams.get("checkpoint_dir") is not None
+            and self.hparams.get("resume_checkpoint_dir") is not None
         ):
-            checkpoint_path = self.get_latest_checkpoint(self.hparams["checkpoint_dir"])
+            checkpoint_path = self.get_latest_checkpoint_from_runs(
+                self.hparams["resume_checkpoint_dir"],
+                current_checkpoint_dir=self.hparams.get("checkpoint_dir"),
+            )
 
         if checkpoint_path is not None:
             self.load(state, checkpoint_path)
-            rank_zero_info(f"Resumed from checkpoint: {checkpoint_path}")
+            rank_zero_log(
+                logger, logging.INFO, "Resumed from checkpoint: %s", checkpoint_path
+            )
             if self.current_epoch >= max_epochs:
                 self.should_stop = True
-                rank_zero_info(
-                    "Training has already reached the maximum number of epochs."
+                rank_zero_log(
+                    logger,
+                    logging.INFO,
+                    "Training has already reached the maximum number of epochs.",
                 )
+        else:
+            rank_zero_log(
+                logger,
+                logging.INFO,
+                "No checkpoint found, starting training from scratch.",
+            )
 
         all_models = getattr(self, "log_model", False) == "all"
         last_saved_epoch: int | None = None
@@ -565,7 +580,7 @@ class Trainer:
             self.fabric.save(best_checkpoint, {"model": model})
             if self.log_model is True or self.log_model == "all":
                 self._log_checkpoint_artifact(best_checkpoint, aliases=["best"])
-        rank_zero_info(logger, "Training/Validation completed")
+        rank_zero_log(logger, logging.INFO, "Training/Validation completed")
 
         if run_test_loop:
             return self.predict(model, test_loader)
@@ -597,7 +612,7 @@ class Trainer:
             state = {}
 
         remainder = self.fabric.load(path, state)
-        rank_zero_info(logger, f"State restored from {path}")
+        rank_zero_log(logger, logging.INFO, f"State restored from {path}")
         self.global_step = remainder.pop("global_step")
         self.current_epoch = remainder.pop("current_epoch")
 
@@ -623,7 +638,7 @@ class Trainer:
             save_path,
             state,
         )
-        rank_zero_info(logger, f"State persisted to {save_path}")
+        rank_zero_log(logger, logging.INFO, f"State persisted to {save_path}")
 
     @staticmethod
     def get_latest_checkpoint(checkpoint_dir: str) -> str | None:
@@ -645,3 +660,28 @@ class Trainer:
             return None
 
         return str(items[-1])
+
+    @staticmethod
+    def get_latest_checkpoint_from_runs(
+        resume_checkpoint_dir: str,
+        *,
+        current_checkpoint_dir: str | None = None,
+    ) -> str | None:
+        """Find the newest epoch checkpoint in a previous Hydra run directory."""
+        root = Path(resume_checkpoint_dir).expanduser()
+        if not root.is_dir():
+            return None
+
+        current_dir = (
+            Path(current_checkpoint_dir).expanduser().resolve()
+            if current_checkpoint_dir is not None
+            else None
+        )
+        checkpoints = [
+            path
+            for path in root.glob("*/checkpoints/epoch-*.ckpt")
+            if current_dir is None or path.parent.resolve() != current_dir
+        ]
+        if not checkpoints:
+            return None
+        return str(max(checkpoints, key=lambda path: path.stat().st_mtime_ns))
