@@ -1,6 +1,5 @@
 #!/bin/bash
 #SBATCH --job-name=ams-gfn-train
-#SBATCH --partition=unkillable
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --gres=gpu:1

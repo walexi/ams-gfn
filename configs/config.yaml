@@ -1,6 +1,6 @@
 defaults:
   - data: osiris_dataset
-  - logger: debug
+  - logger: online
   - training: proxy_config
   - model: pex_gnn
   - override hydra/job_logging: colorlog

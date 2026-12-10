@@ -14,4 +14,4 @@ missing_value_policy: mask # one of: mask, zero, error
 include_masks: True
 # Rebuild processed graphs even when files for all row IDs already exist.
 # Set to true after changing source data or preprocessing settings.
-force_reload: false
+force_reload: True
