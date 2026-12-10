@@ -134,14 +134,21 @@ def _placement(x: float = 2.0, y: float = 1.0, orientation: str = "R0") -> dict:
     return {"circuit": "test", "components": [m1, m2]}
 
 
-def _fake_osiris(monkeypatch, errors: str | None, returncode: int = 0) -> list:
-    """Fake ``schematic2layout``: write ``errors`` and record each call."""
+def _fake_osiris(
+    monkeypatch,
+    errors: str | None,
+    returncode: int = 0,
+    lvs_report: str | None = None,
+) -> list:
+    """Fake OSIRIS: write ``errors`` and ``lvs_report``, record each call."""
     calls: list = []
 
     def run(command, **kwargs):
         if command[0] == "bash":
             calls.append((command, None))
-            return SimpleNamespace(returncode=0, stdout="LVS clean", stderr="")
+            if lvs_report is not None:
+                (Path(command[2]) / "comp.out").write_text(lvs_report)
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
         work_dir = Path(command[1])
         assert not (work_dir / "BASE_0.gds").exists()
         calls.append(
@@ -223,8 +230,18 @@ def test_osiris_router_rejects_rotations_and_missing_components(
         router.route({"components": []})
 
 
-def test_osiris_router_runs_lvs_when_required(tmp_path: Path, monkeypatch) -> None:
-    """With ``require_lvs``, LVS runs after routing."""
+@pytest.mark.parametrize(
+    ("lvs_report", "valid"),
+    [
+        ("Circuits match uniquely.", True),
+        ("Netlists do not match.", False),
+        (None, False),  # Magic or Netgen did not run
+    ],
+)
+def test_osiris_router_lets_lvs_decide(
+    tmp_path: Path, monkeypatch, lvs_report: str | None, valid: bool
+) -> None:
+    """With ``require_lvs``, LVS decides, even if ALIGN reports more opens."""
     original_which = routing_module.shutil.which
     monkeypatch.setattr(
         routing_module.shutil,
@@ -236,12 +253,13 @@ def test_osiris_router_runs_lvs_when_required(tmp_path: Path, monkeypatch) -> No
         ),
     )
     router = _router(tmp_path, require_lvs=True)
-    calls = _fake_osiris(monkeypatch, "")
+    calls = _fake_osiris(monkeypatch, "OPEN a\nOPEN b\n", lvs_report=lvs_report)
 
     routed = router.route(_placement())
 
-    assert isinstance(routed, RoutedLayout)
-    routed.cleanup()
+    assert (routed is not None) == valid
+    if routed is not None:
+        routed.cleanup()
     assert [command[0] for command, _ in calls] == [router.schematic2layout, "bash"]
 
 

@@ -310,11 +310,13 @@ class OsirisRouter:
         ]
 
     def route(self, placement: dict[str, Any]) -> RoutedLayout | None:
-        """Route one placement; ``None`` if it is worse than the baseline.
+        """Route one placement; ``None`` if the result is not a valid layout.
 
-        OSIRIS exits with 0 even when nets are shorted or open, so a layout is
-        rejected if ALIGN reports more shorts or more opens than in the baseline
-        (OSIRIS' own baselines can have opens). LVS is optional on top of that.
+        OSIRIS exits with 0 even when nets are shorted or open, so the result is
+        checked. With ``require_lvs``, LVS decides. Without it, a layout is
+        rejected if ALIGN reports more shorts or more opens than in the baseline.
+        That is only a rough check: ALIGN reports opens in layouts that pass LVS
+        (the baselines included), and misses some that do not.
         """
         rects = self._tile_rects(placement)
         for (a, ra), (b, rb) in itertools.combinations(rects.items(), 2):
@@ -365,7 +367,9 @@ class OsirisRouter:
                 rank_zero_warning(logger, "OSIRIS did not produce %s", routed_gds)
                 workspace.cleanup()
                 return None
-            if any(new > old for new, old in zip(errors, baseline, strict=True)):
+            if not self.require_lvs and any(
+                new > old for new, old in zip(errors, baseline, strict=True)
+            ):
                 rank_zero_warning(
                     logger,
                     "OSIRIS layout has %d shorts and %d opens (baseline: %d and %d)",
@@ -376,6 +380,9 @@ class OsirisRouter:
                 return None
 
             if self.require_lvs:
+                # Netgen's report, missing if Magic or Netgen did not run.
+                report = work_dir / "comp.out"
+                report.unlink(missing_ok=True)
                 lvs = subprocess.run(
                     ["bash", str(self.lvs_script), str(work_dir)],
                     cwd=self.osiris_root,
@@ -386,12 +393,17 @@ class OsirisRouter:
                     env=self.command_env,
                 )
                 lvs_output = f"{lvs.stdout}\n{lvs.stderr}"
-                if lvs.returncode != 0 or any(
-                    message in lvs_output
-                    for message in (
-                        "Netlists do not match",
-                        "Top level cell failed pin matching",
+                if (
+                    lvs.returncode != 0
+                    or any(
+                        message in lvs_output
+                        for message in (
+                            "Netlists do not match",
+                            "Top level cell failed pin matching",
+                        )
                     )
+                    or not report.is_file()
+                    or "Circuits match" not in report.read_text(errors="replace")
                 ):
                     rank_zero_warning(
                         logger,

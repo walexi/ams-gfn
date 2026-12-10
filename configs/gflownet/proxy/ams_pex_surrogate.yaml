@@ -15,5 +15,5 @@ router:
   pdk_dir: ${proxy.router.osiris_root}/0_install/pdk/SKY130_PDK
   schematic2layout: ${proxy.router.osiris_root}/schematic2layout/schematic2layout
   timeout_seconds: 600
-  require_lvs: false
+  require_lvs: true
   tools_bin_dir: /home/mila/o/onabolao/scratch/amsgfn/osiris/tools/bin
