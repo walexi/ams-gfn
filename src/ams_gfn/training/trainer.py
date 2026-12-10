@@ -4,7 +4,7 @@ import logging
 import os
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import lightning as L
 import torch
@@ -284,6 +284,9 @@ class Trainer:
                 "epoch": self.current_epoch,
             },
         )
+        rank_zero_log(
+            logger, logging.INFO, "Logged checkpoint artifact: %s", checkpoint_path
+        )
 
     def _per_band_loss(
         self, output: torch.Tensor, target: torch.Tensor
@@ -405,9 +408,7 @@ class Trainer:
             # out = apply_to_collection(out, torch.Tensor, lambda x: x.detach())
 
         val_logs = self._collect_and_reset_metrics(self.valid_metric, prefix="val")
-        loss_totals = cast(
-            torch.Tensor, self.fabric.all_reduce(loss_totals, reduce_op="sum")
-        )
+        loss_totals = self.fabric.all_reduce(loss_totals, reduce_op="sum")
         if loss_totals[1].item() == 0:
             raise RuntimeError("Cannot calculate epoch loss without samples")
 
