@@ -10,6 +10,8 @@ per_band_loss_weight: 0.1 # Weight of mean per-band MSE in the combined loss.
 batch_size: 256           # Good fit for small circuit graphs (~10–50 nodes/graph)
 
 resume_from_checkpoint: False
+ckpt_path: null
+resume_checkpoint_dir: ${oc.env:SCRATCH,/tmp}/ams_gfn/runs/hydra/train_model # Search prior timestamped runs here.
 checkpoint_dir: ${hydra:runtime.output_dir}/checkpoints
 test: True
 validation_frequency: 1   # Validate every epoch
