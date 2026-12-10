@@ -39,3 +39,4 @@ outputs/
 
 # Slurm output
 *.out
+*.err
