@@ -15,6 +15,7 @@ from ams_gfn.data.enum import (
     TerminalType,
 )
 from ams_gfn.data.parsers import parse_gdsii, parse_netlist
+from ams_gfn.data.target_scaler import TargetScaler
 from ams_gfn.data.types import (
     Circuit,
     Component,
@@ -39,4 +40,5 @@ __all__ = [
     "parse_gdsii",
     "parse_netlist",
     "create_dataloaders",
+    "TargetScaler",
 ]
