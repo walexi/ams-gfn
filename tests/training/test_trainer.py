@@ -408,7 +408,7 @@ def test_fit_uploads_best_or_all_checkpoints(
         ),
     )
     monkeypatch.setattr(trainer_module, "log_wandb_metrics", lambda *args: None)
-    monkeypatch.setattr(trainer_module, "rank_zero_info", lambda *args: None)
+    monkeypatch.setattr(trainer_module, "rank_zero_log", lambda *args: None)
 
     model = nn.Linear(1, 1)
     trainer.fit(model, {"train": [], "validation": []})
@@ -564,7 +564,10 @@ def test_fit_resumes_from_checkpoint_file_or_latest_epoch(
         "test": False,
         "max_epochs": 1,
         "use_distributed_sampler": False,
+        "resume_from_checkpoint": True,
+        "resume_checkpoint_dir": str(checkpoint_dir),
         "checkpoint_dir": str(checkpoint_dir),
+        "ckpt_path": str(checkpoint_path),
     }
     trainer.current_epoch = 0
     trainer.global_step = 0
@@ -584,12 +587,11 @@ def test_fit_resumes_from_checkpoint_file_or_latest_epoch(
 
     monkeypatch.setattr(Trainer, "load", fake_load)
     monkeypatch.setattr(Trainer, "save", lambda self, state: None)
-    monkeypatch.setattr(trainer_module, "rank_zero_info", lambda *args: None)
+    monkeypatch.setattr(trainer_module, "rank_zero_log", lambda *args: None)
 
     trainer.fit(
         nn.Linear(1, 1),
         {"train": [], "validation": []},
-        ckpt_path=str(checkpoint_path),
     )
 
     expected = latest if checkpoint_source == "directory" else earlier
@@ -604,3 +606,67 @@ def test_get_latest_checkpoint_ignores_model_only_file(tmp_path: Path) -> None:
     (tmp_path / "best_model.ckpt").touch()
 
     assert Trainer.get_latest_checkpoint(str(tmp_path)) == str(latest)
+
+
+def test_fit_resumes_latest_checkpoint_from_previous_run(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """Resume the newest prior run while keeping the current run's path separate."""
+    run_root = tmp_path / "runs"
+    previous_run = run_root / "2026-12-09_10-00-00" / "checkpoints"
+    latest_run = run_root / "2026-12-09_11-00-00" / "checkpoints"
+    current_run = run_root / "2026-12-09_12-00-00" / "checkpoints"
+    for checkpoint_dir in (previous_run, latest_run, current_run):
+        checkpoint_dir.mkdir(parents=True)
+    previous_checkpoint = previous_run / "epoch-0010.ckpt"
+    latest_checkpoint = latest_run / "epoch-0015.ckpt"
+    current_checkpoint = current_run / "epoch-0099.ckpt"
+    for checkpoint in (previous_checkpoint, latest_checkpoint, current_checkpoint):
+        checkpoint.touch()
+
+    loaded_paths = []
+
+    class FakeFabric:
+        def launch(self):
+            pass
+
+        def setup_dataloaders(self, *loaders, **kwargs):
+            return loaders
+
+        def setup(self, model, optimizer):
+            return model, optimizer
+
+    trainer = object.__new__(Trainer)
+    trainer.fabric = cast(trainer_module.L.Fabric, FakeFabric())
+    trainer.hparams = {
+        "test": False,
+        "max_epochs": 20,
+        "use_distributed_sampler": False,
+        "resume_from_checkpoint": True,
+        "resume_checkpoint_dir": str(run_root),
+        "checkpoint_dir": str(current_run),
+    }
+    trainer.current_epoch = 0
+    trainer.global_step = 0
+    trainer.should_stop = False
+    trainer.log_model = False
+    trainer.best_model_state = None
+
+    monkeypatch.setattr(
+        Trainer,
+        "_configure_optimizers",
+        lambda self, parameters: (object(), object()),
+    )
+
+    def fake_load(self, state, path):
+        loaded_paths.append(path)
+        self.current_epoch = 20
+
+    monkeypatch.setattr(Trainer, "load", fake_load)
+    monkeypatch.setattr(Trainer, "save", lambda self, state: None)
+    monkeypatch.setattr(trainer_module, "rank_zero_log", lambda *args: None)
+
+    trainer.fit(nn.Linear(1, 1), {"train": [], "validation": []})
+
+    assert loaded_paths == [str(latest_checkpoint)]
+    assert trainer.hparams["checkpoint_dir"] == str(current_run)
