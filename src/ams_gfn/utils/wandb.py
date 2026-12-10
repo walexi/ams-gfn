@@ -78,11 +78,9 @@ def log_wandb_artifacts(
     if experiment is None or not hasattr(experiment, "log_artifact"):
         return
 
-    run_id = getattr(experiment, "id", None) or "run"
-
     file_path = Path(file_path)
     artifact = wandb.Artifact(
-        name=f"{artifact_name}-{run_id}",
+        name=artifact_name,
         type=artifact_type,
         metadata=metadata,
     )
