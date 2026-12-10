@@ -6,7 +6,7 @@ num_workers: 2          # 4 workers per GPU is standard on Mila SLURM nodes (mat
 use_distributed_sampler: True
 
 max_epochs: 150           # Gives ReduceLROnPlateau enough epochs to decay 3–4 times
-grad_accum_steps: 1
+per_band_loss_weight: 0.1 # Weight of mean per-band MSE in the combined loss.
 batch_size: 256           # Good fit for small circuit graphs (~10–50 nodes/graph)
 
 checkpoint_dir: ${hydra:runtime.output_dir}/checkpoints
