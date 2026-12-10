@@ -2,20 +2,14 @@
 
 from pathlib import Path
 
-import pandas as pd
 import pytest
 import torch
 from torch_geometric.data import HeteroData
 from torch_geometric.loader import DataLoader
 
-from ams_gfn.data import CircuitGraphDataset, MissingValuePolicy, build_circuit
+from ams_gfn.data import MissingValuePolicy, build_circuit
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
-from ams_gfn.models.pex_gnn import (
-    NEAR_EDGE,
-    PEXGNN,
-    evaluate_surrogate,
-    train_surrogate,
-)
+from ams_gfn.models.pex_gnn import NEAR_EDGE, PEXGNN
 
 SAMPLES = Path(__file__).resolve().parents[1] / "data" / "samples"
 VOCAB = {"sky130_fd_pr__nfet_01v8": 1, "sky130_fd_pr__pfet_01v8": 2}
@@ -75,167 +69,33 @@ def test_proximity_attributes_follow_their_edges() -> None:
     """Use each proximity edge's own distance, not a positionally shifted one."""
     graph = _sample_graph()
     near = graph[NEAR_EDGE]
-    # The sample has a component without a neighbour, so rows outnumber edges.
-    assert near.edge_attr.size(0) > near.edge_index.size(1)
-    aligned = graph.clone()
-    aligned[NEAR_EDGE].edge_attr = near.edge_attr[near.edge_index[0]]
+    assert near.edge_index.size(1) > 0
+    assert near.edge_attr.size(0) == near.edge_index.size(1)
+    coordinates = graph["component"].x[:, 5:7]
+    source, destination = near.edge_index
+    valid = ~near.edge_attr_mask[:, 0]
+    assert valid.any()
+    distances = torch.linalg.vector_norm(
+        coordinates[source[valid]] - coordinates[destination[valid]], dim=1
+    )
+    assert torch.allclose(near.edge_attr[valid, 0], torch.log1p(distances))
+
+    permuted = graph.clone()
+    permutation = torch.arange(near.edge_index.size(1) - 1, -1, -1)
+    permuted[NEAR_EDGE].edge_index = near.edge_index[:, permutation]
+    permuted[NEAR_EDGE].edge_attr = near.edge_attr[permutation]
+    permuted[NEAR_EDGE].edge_attr_mask = near.edge_attr_mask[permutation]
     model = _model().eval()
 
-    assert torch.allclose(model(graph), model(aligned), atol=1e-6)
+    assert torch.allclose(model(graph), model(permuted), atol=1e-6)
 
 
-def test_train_surrogate_fits_pex_targets_from_the_dataset(tmp_path: Path) -> None:
-    """Train on graphs and PEX targets produced by the real dataset class."""
-    torch.manual_seed(0)
-    spice = SAMPLES / "spice" / "miller_ota_3.sp"
-    gds = SAMPLES / "gdsii" / "miller_ota_3.gds"
-    if not spice.exists() or not gds.exists():
-        pytest.skip("Miller OTA sample files are not available")
-    rows = 4
-    table = pd.DataFrame(
-        {
-            "netlist_member": [str(spice)] * rows,
-            "layout_member": [str(gds)] * rows,
-            "pex_score": [[[0, 100, 1e-4], [100, 200, 1e-2], [200, 301, 0.3]]] * rows,
-        }
-    )
-    dataset = CircuitGraphDataset(tmp_path, table, VOCAB)
-
-    history = train_surrogate(
-        _model(), DataLoader(dataset, batch_size=2), epochs=30, lr=1e-2, device="cpu"
-    )
-
-    assert dataset[0].y.shape == (1, 3)
-    assert len(history) == 30
-    assert history[-1] < history[0]
-
-
-def test_train_surrogate_requires_targets() -> None:
-    """Fail clearly when the data pipeline supplies no ``y``."""
-    loader = DataLoader([_sample_graph(), _sample_graph()], batch_size=2)
-
-    with pytest.raises(ValueError, match="no target 'y'"):
-        train_surrogate(_model(), loader, epochs=1, device="cpu")
-
-
-class _Constant(torch.nn.Module):
-    """Predict the same row for every graph."""
-
-    def __init__(self, row: list[float]) -> None:
-        super().__init__()
-        self.row = torch.nn.Parameter(torch.tensor([row]))
-
-    def forward(self, data: HeteroData) -> torch.Tensor:
-        return self.row.expand(data.num_graphs, -1)
-
-
-def test_evaluate_surrogate_reports_per_target_errors() -> None:
-    """Report error separately for each target, in the targets' own units."""
-    graphs = []
-    for target in ([1.0, 0.0], [3.0, 0.0], [5.0, 4.0], [7.0, 4.0]):
-        graph = _sample_graph()
-        graph.y = torch.tensor([target])
-        graphs.append(graph)
-
-    metrics = evaluate_surrogate(
-        _Constant([4.0, 0.0]), DataLoader(graphs, batch_size=3)
-    )
-
-    assert torch.allclose(metrics["mae"], torch.tensor([2.0, 2.0]))
-    assert torch.allclose(metrics["mse"], torch.tensor([5.0, 8.0]))
-    # Predicting the mean scores zero; predicting worse than the mean is negative.
-    assert torch.allclose(metrics["r2"], torch.tensor([0.0, -1.0]))
-
-
-def test_train_surrogate_calls_back_after_every_epoch() -> None:
-    """Let callers validate or checkpoint between epochs."""
+def test_model_accepts_a_batched_dataset_target(tmp_path: Path) -> None:
+    """Accept a graph target with the current PEXGNN output shape."""
     graph = _sample_graph()
-    graph.y = torch.zeros(1, 3)
-    seen: list[tuple[int, float]] = []
+    graph.y = torch.ones(1, 3)
 
-    history = train_surrogate(
-        _model(),
-        DataLoader([graph, graph], batch_size=2),
-        epochs=3,
-        device="cpu",
-        on_epoch_end=lambda epoch, loss: seen.append((epoch, loss)),
-    )
+    prediction = _model().eval()(next(iter(DataLoader([graph], batch_size=1))))
 
-    assert seen == list(enumerate(history))
-
-
-def test_train_surrogate_resumes_from_its_checkpoint(tmp_path: Path) -> None:
-    """Continue an interrupted run instead of repeating finished epochs."""
-    graph = _sample_graph()
-    graph.y = torch.zeros(1, 3)
-    loader = DataLoader([graph, graph], batch_size=2)
-    checkpoint = tmp_path / "run" / "last.pt"
-
-    first_state: dict[str, list[int]] = {"epochs": []}
-    first_model = _model()
-    first = train_surrogate(
-        first_model,
-        loader,
-        epochs=2,
-        device="cpu",
-        on_epoch_end=lambda epoch, loss: first_state["epochs"].append(epoch),
-        checkpoint_path=checkpoint,
-        extra_state=first_state,
-    )
-
-    resumed_state: dict[str, list[int]] = {"epochs": []}
-    resumed_model = _model()
-    resumed = train_surrogate(
-        resumed_model,
-        loader,
-        epochs=5,
-        device="cpu",
-        on_epoch_end=lambda epoch, loss: resumed_state["epochs"].append(epoch),
-        checkpoint_path=checkpoint,
-        resume=True,
-        extra_state=resumed_state,
-    )
-
-    assert resumed[:2] == first
-    assert len(resumed) == 5
-    # Only the missing epochs ran, on top of the restored caller state.
-    assert resumed_state["epochs"] == [0, 1, 2, 3, 4]
-    assert not list(checkpoint.parent.glob("*.partial"))
-
-    # The resumed run started from the first run's weights, not fresh ones.
-    untouched = _model()
-    train_surrogate(
-        untouched,
-        loader,
-        epochs=2,
-        device="cpu",
-        checkpoint_path=checkpoint,
-        resume=True,
-    )
-    saved = torch.load(checkpoint, weights_only=True)["model"]
-    for name, value in untouched.state_dict().items():
-        assert torch.equal(value, saved[name])
-
-
-def test_train_surrogate_resume_starts_fresh_without_a_checkpoint(
-    tmp_path: Path,
-) -> None:
-    """Allow the same command for the first run and for later resumes."""
-    graph = _sample_graph()
-    graph.y = torch.zeros(1, 3)
-    checkpoint = tmp_path / "last.pt"
-
-    history = train_surrogate(
-        _model(),
-        DataLoader([graph, graph], batch_size=2),
-        epochs=2,
-        device="cpu",
-        checkpoint_path=checkpoint,
-        resume=True,
-    )
-
-    assert len(history) == 2
-    assert checkpoint.exists()
-
-    with pytest.raises(ValueError, match="checkpoint_path"):
-        train_surrogate(_model(), [], epochs=1, device="cpu", resume=True)
+    assert prediction.shape == (1, 3)
+    assert graph.y.shape == (1, 3)

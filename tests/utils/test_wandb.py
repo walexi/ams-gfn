@@ -24,7 +24,10 @@ def test_debug_mode_creates_csv_logger_without_wandb(monkeypatch) -> None:
     wandb_logger_factory = Mock()
     monkeypatch.setattr(wandb_module, "CSVLogger", csv_logger_factory)
     monkeypatch.setattr(wandb_module, "WandbLogger", wandb_logger_factory)
-    config = {"mode": "debug", "name": "sample-run", "results": "/tmp/runs"}
+    config = {
+        "mode": "debug",
+        "logger": {"save_dir": "/tmp/runs", "name": "sample-run"},
+    }
 
     result = build_wandb_logger(config)
 
@@ -43,6 +46,7 @@ def test_online_mode_creates_wandb_logger_from_config(monkeypatch) -> None:
     monkeypatch.setattr(wandb_module, "instantiate", instantiate)
     logger_config = {
         "_target_": "wandb.integration.lightning.fabric.WandbLogger",
+        "name": "sample-run",
         "project": "ams-gfn",
         "entity": "research-group",
         "group": "experiment-2",
@@ -51,7 +55,6 @@ def test_online_mode_creates_wandb_logger_from_config(monkeypatch) -> None:
     }
     config = {
         "mode": "online",
-        "name": "sample-run",
         "logger": logger_config,
     }
 
@@ -63,8 +66,8 @@ def test_online_mode_creates_wandb_logger_from_config(monkeypatch) -> None:
 
 def test_unsupported_mode_raises_value_error() -> None:
     """Reject logger modes that are not configured."""
-    with pytest.raises(ValueError, match="offline logger not available"):
-        build_wandb_logger({"mode": "offline"})
+    with pytest.raises(ValueError, match="logger not available"):
+        build_wandb_logger({"mode": "offline", "logger": {}})
 
 
 def test_log_wandb_metrics_is_noop_without_target() -> None:

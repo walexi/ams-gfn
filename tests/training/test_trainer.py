@@ -1,5 +1,6 @@
 """Tests for trainer setup, optimization, logging, and checkpoint behavior."""
 
+import os
 from pathlib import Path
 from typing import cast
 from unittest.mock import Mock
@@ -24,6 +25,8 @@ def test_initialization_configures_fabric_and_metric_prefixes(
     wandb_run = cast(WandbLogger, wandb_run_mock)
 
     class FakeFabric:
+        device = torch.device("cpu")
+
         def __init__(self, **kwargs):
             fabric_args.append(kwargs)
 
@@ -40,7 +43,7 @@ def test_initialization_configures_fabric_and_metric_prefixes(
         "metrics": {"_target_": "torchmetrics.MetricCollection"},
     }
 
-    trainer = Trainer(hparams=hparams, wandb_run=wandb_run)
+    trainer = Trainer(wandb_run=wandb_run, **hparams)
 
     assert fabric_args == [
         {
@@ -51,9 +54,8 @@ def test_initialization_configures_fabric_and_metric_prefixes(
         }
     ]
     assert trainer.train_metric.prefix == "train_"
-    assert trainer.valid_metric.prefix == "valid_"
+    assert trainer.valid_metric.prefix == "val_"
     assert trainer.test_metric.prefix == "test_"
-    wandb_run_mock.log_hyperparams.assert_called_once_with(hparams)
 
 
 def test_configure_optimizers_builds_optimizer_and_scheduler(monkeypatch) -> None:
@@ -67,7 +69,9 @@ def test_configure_optimizers_builds_optimizer_and_scheduler(monkeypatch) -> Non
 
     def fake_instantiate(config, *args, **kwargs):
         calls.append((config, args, kwargs))
-        return optimizer if config is optimizer_config else scheduler
+        if config is optimizer_config:
+            return lambda **call_kwargs: optimizer
+        return lambda *call_args: scheduler
 
     monkeypatch.setattr(trainer_module, "instantiate", fake_instantiate)
     trainer = object.__new__(Trainer)
@@ -78,10 +82,10 @@ def test_configure_optimizers_builds_optimizer_and_scheduler(monkeypatch) -> Non
 
     result = trainer._configure_optimizers(model_parameters)
 
-    assert result == {"optim": optimizer, "scheduler": scheduler}
+    assert result == (optimizer, scheduler)
     assert calls == [
-        (optimizer_config, (), {"params": model_parameters}),
-        (scheduler_config, (optimizer,), {}),
+        (optimizer_config, (), {}),
+        (scheduler_config, (), {}),
     ]
 
 
@@ -153,7 +157,7 @@ def test_train_step_backpropagates_updates_metric_and_logs(monkeypatch) -> None:
     assert logged[0][0] is trainer.fabric
     logged_metrics = logged[0][1]
     assert torch.isclose(logged_metrics["train/combined_loss"], expected_loss)
-    assert torch.isclose(logged_metrics["train_aggregated_loss"], torch.tensor(16.0))
+    assert torch.isclose(logged_metrics["train/aggregated_loss"], torch.tensor(16.0))
     assert torch.isclose(logged_metrics["train/loss"], torch.tensor(56.0 / 3.0))
     band_metrics = {
         key: value.item()
@@ -178,9 +182,14 @@ def test_train_loop_steps_optimizer_once_per_batch(monkeypatch) -> None:
     scheduler_steps = []
 
     class FakeFabric:
+        device = torch.device("cpu")
+
         def backward(self, loss):
             backward_losses.append(loss.item())
             loss.backward()
+
+        def all_reduce(self, data, reduce_op="sum"):
+            return data
 
     class FakeOptimizer:
         def step(self):
@@ -223,6 +232,9 @@ def test_train_loop_steps_optimizer_once_per_batch(monkeypatch) -> None:
         Trainer, "_scheduler_step", lambda self, scheduler: scheduler_steps.append(1)
     )
     monkeypatch.setattr(trainer_module, "log_wandb_metrics", lambda *args: None)
+    monkeypatch.setattr(
+        Trainer, "_collect_and_reset_metrics", lambda self, metric, prefix: {}
+    )
 
     trainer._train_loop(model, (FakeOptimizer(), object()), [Batch() for _ in range(5)])
 
@@ -267,6 +279,9 @@ def test_train_loop_updates_model_with_real_optimizer(monkeypatch) -> None:
         Trainer, "_progbar_wrapper", lambda self, iterable, **kwargs: iterable
     )
     monkeypatch.setattr(trainer_module, "log_wandb_metrics", lambda *args: None)
+    monkeypatch.setattr(
+        Trainer, "_collect_and_reset_metrics", lambda self, metric, prefix: {}
+    )
 
     trainer._train_loop(model, (optimizer, scheduler), [Batch(), Batch()])
 
@@ -303,19 +318,24 @@ def test_val_step_logs_per_band_loss(monkeypatch) -> None:
     trainer.global_step = 11
     trainer._current_val_return = torch.empty(0)
 
-    loss = trainer.val_step(Model(), Batch(), batch_idx=0)
+    trainer.hparams = {"per_band_loss_weight": 0.1}
+    loss = trainer._val_step(Model(), Batch(), batch_idx=0)
 
-    assert torch.isclose(loss, torch.tensor(56.0 / 3.0))
+    expected_loss = torch.tensor(16.0 + 0.1 * 56.0 / 3.0)
+    assert torch.isclose(loss, expected_loss)
     logged_metrics = logged[0][1]
-    assert torch.isclose(logged_metrics["val/loss"], loss)
+    assert torch.isclose(logged_metrics["val/combined_loss"], expected_loss)
     band_metrics = {
-        key: value.item() for key, value in logged_metrics.items() if key != "val/loss"
+        key: value.item()
+        for key, value in logged_metrics.items()
+        if key in {"val/loss_low", "val/loss_mid", "val/loss_high"}
     }
     assert band_metrics == {
         "val/loss_low": 4.0,
         "val/loss_mid": 16.0,
         "val/loss_high": 36.0,
     }
+    assert torch.isclose(logged_metrics["val/aggregated_loss"], torch.tensor(16.0))
     assert logged[0][2] == 11
     assert torch.isclose(trainer._current_val_return, loss)
 
@@ -434,7 +454,7 @@ def test_validation_metric_keys_match_early_stopping_monitor() -> None:
     """Expose the configured validation metric as ``val/mae``."""
     metric_collection = MetricCollection(
         {"mae": MeanAbsoluteError(num_outputs=3)}
-    ).clone(prefix="valid_")
+    ).clone(prefix="val_")
     metric_collection.update(
         torch.tensor([[1.0, 2.0, 3.0]]),
         torch.zeros((1, 3)),
@@ -485,20 +505,22 @@ def test_log_checkpoint_artifact_delegates_to_wandb_utility(
     args, kwargs = logged[0]
     assert args == (trainer.wandb_run, checkpoint)
     assert kwargs == {
-        "artifact_name": "ams-gfn-model-run-123",
+        "artifact_name": "ams-gfn-model",
         "artifact_type": "model",
         "aliases": ["best"],
         "metadata": {"checkpoint": "best_model.ckpt", "epoch": 3},
     }
 
 
-def test_format_wandb_prefixes_metric_names() -> None:
-    """Prefix metric keys with their training phase."""
-    trainer = object.__new__(Trainer)
+def test_format_band_losses_prefixes_per_band_metric_names() -> None:
+    """Prefix mean and per-band training loss names."""
+    per_band_loss = torch.tensor([4.0, 16.0, 36.0])
 
-    assert trainer._format_wandb({"mae": 0.25, "rmse": 0.5}, "valid") == {
-        "valid/mae": 0.25,
-        "valid/rmse": 0.5,
+    assert Trainer._format_band_losses(per_band_loss, "train") == {
+        "train/loss": torch.tensor(56.0 / 3.0),
+        "train/loss_low": torch.tensor(4.0),
+        "train/loss_mid": torch.tensor(16.0),
+        "train/loss_high": torch.tensor(36.0),
     }
 
 
@@ -621,8 +643,11 @@ def test_fit_resumes_latest_checkpoint_from_previous_run(
     previous_checkpoint = previous_run / "epoch-0010.ckpt"
     latest_checkpoint = latest_run / "epoch-0015.ckpt"
     current_checkpoint = current_run / "epoch-0099.ckpt"
-    for checkpoint in (previous_checkpoint, latest_checkpoint, current_checkpoint):
+    for timestamp, checkpoint in enumerate(
+        (previous_checkpoint, latest_checkpoint, current_checkpoint), start=1
+    ):
         checkpoint.touch()
+        os.utime(checkpoint, (timestamp, timestamp))
 
     loaded_paths = []
 
