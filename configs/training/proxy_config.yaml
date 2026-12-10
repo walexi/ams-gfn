@@ -9,6 +9,7 @@ max_epochs: 150           # Gives ReduceLROnPlateau enough epochs to decay 3–4
 per_band_loss_weight: 0.1 # Weight of mean per-band MSE in the combined loss.
 batch_size: 256           # Good fit for small circuit graphs (~10–50 nodes/graph)
 
+resume_from_checkpoint: False
 checkpoint_dir: ${hydra:runtime.output_dir}/checkpoints
 test: True
 validation_frequency: 1   # Validate every epoch
