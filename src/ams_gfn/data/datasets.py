@@ -1,5 +1,6 @@
 """PyG graph datasets and preprocessing utilities for OSIRIS circuit data."""
 
+import logging
 import os.path as osp
 from collections.abc import Callable
 from logging import Logger
@@ -18,13 +19,7 @@ from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
 from ams_gfn.data.enum import MissingValuePolicy
 from ams_gfn.utils import load_yaml
 from ams_gfn.utils.files import atomic_save, hash_filename
-from ams_gfn.utils.logging import (
-    get_logger,
-    rank_zero_debug,
-    rank_zero_exception,
-    rank_zero_info,
-    rank_zero_warning,
-)
+from ams_gfn.utils.logging import get_logger, rank_zero_log
 
 logger: Logger = get_logger(__name__)
 
@@ -88,7 +83,7 @@ class CircuitGraphDataset(Dataset):
         self.table = table.reset_index(drop=True).copy()
         self.components_model_vocab: dict[str, int] = components_model_vocab
         self.proximity_radius_um: float = proximity_radius_um
-        self.missing_value_policy: MissingValuePolicy = missing_value_policy
+        self.missing_value_policy = MissingValuePolicy(missing_value_policy)
         self.include_masks: bool = include_masks
         required_columns = {"id", "netlist_member", "layout_member", "pex_score"}
         missing_columns = required_columns.difference(self.table.columns)
@@ -119,8 +114,9 @@ class CircuitGraphDataset(Dataset):
 
     def process(self) -> None:
         """Build and save each row's graph, including log10 PEX scores when present."""
-        rank_zero_info(
+        rank_zero_log(
             logger,
+            logging.INFO,
             "Processing %d circuit rows into %s",
             len(self.table),
             self.processed_dir,
@@ -135,8 +131,9 @@ class CircuitGraphDataset(Dataset):
         for row_idx, row in enumerate(self.table.itertuples(index=False)):
             spice_file: Path = data_root / str(row.netlist_member)  # ty: ignore[missing-attribute]
             gdsii_file: Path = data_root / str(row.layout_member)  # ty: ignore[missing-attribute]
-            rank_zero_debug(
+            rank_zero_log(
                 logger,
+                logging.DEBUG,
                 "Processing row %d: SPICE=%s, GDSII=%s",
                 row_idx,
                 spice_file,
@@ -168,7 +165,9 @@ class CircuitGraphDataset(Dataset):
                     ).unsqueeze(0)
                     target = torch.log10(values.clamp(min=PEX_LOG10_FLOOR))
             except Exception:
-                rank_zero_exception(logger, "Failed to process dataset row %d", row_idx)
+                rank_zero_log(
+                    logger, logging.ERROR, "Failed to process dataset row %d", row_idx
+                )
                 raise
 
             if target is not None:
@@ -181,7 +180,9 @@ class CircuitGraphDataset(Dataset):
             atomic_save(circuit_graph, torch.save, path)
             processed_count += 1
 
-        rank_zero_info(logger, "Processed %d circuit graphs", processed_count)
+        rank_zero_log(
+            logger, logging.INFO, "Processed %d circuit graphs", processed_count
+        )
 
     def len(self) -> int:
         """Return the number of graph samples."""
@@ -189,7 +190,6 @@ class CircuitGraphDataset(Dataset):
 
     def get(self, idx: int) -> HeteroData:
         """Return one graph sample by integer index."""
-        rank_zero_debug(logger, "Loading processed graph at index %d", idx)
         filename = osp.join(
             self.processed_dir, f"{hash_filename(self.table.iloc[idx].id)}.pt"
         )
@@ -254,32 +254,40 @@ class OsirisCircuitDataset:
                 fewer than three rows remain, or required graph-processing
                 columns are missing.
         """
+        missing_value_policy = MissingValuePolicy(missing_value_policy)
         data_path = src.replace("$root", root)
         file_path = osp.join(data_path, summary_filename)
-        rank_zero_info(logger, "Loading OSIRIS summary table from %s", file_path)
+        rank_zero_log(
+            logger, logging.INFO, "Loading OSIRIS summary table from %s", file_path
+        )
         table = pd.read_parquet(file_path)
         # table drop nans or none
         table = table.dropna()
-        rank_zero_debug(logger, "Loaded OSIRIS summary with %d rows", len(table))
+        rank_zero_log(
+            logger, logging.DEBUG, "Loaded OSIRIS summary with %d rows", len(table)
+        )
         if "pex_score" in table.columns:
             unlabelled = table["pex_score"].isna()
             if unlabelled.any():
-                rank_zero_warning(
+                rank_zero_log(
                     logger,
+                    logging.WARNING,
                     "Dropping %d OSIRIS rows without a PEX score",
                     unlabelled.sum(),
                 )
                 table = table[~unlabelled].reset_index(drop=True)
-        rank_zero_info(
+        rank_zero_log(
             logger,
+            logging.INFO,
             "Loading component model vocabulary from %s",
             components_model_vocab_filename,
         )
         components_model_vocab = load_yaml(
             osp.join(data_path, components_model_vocab_filename)
         )
-        rank_zero_debug(
+        rank_zero_log(
             logger,
+            logging.DEBUG,
             "Loaded component model vocabulary with %d entries",
             len(components_model_vocab),
         )
@@ -326,8 +334,9 @@ class OsirisCircuitDataset:
             include_masks=include_masks,
             force_reload=force_reload,
         )
-        rank_zero_info(
+        rank_zero_log(
             logger,
+            logging.INFO,
             "Initialized OSIRIS splits: train=%d, validation=%d, test=%d",
             len(train_table),
             len(validation_table),
@@ -376,8 +385,11 @@ def _split_osiris_table(
     if not 0 < validation_fraction < 1:
         raise ValueError("validation_fraction must be between 0 and 1")
     if circuit_family is not None:
-        rank_zero_info(
-            logger, "Filtering OSIRIS table to circuit family %s", circuit_family
+        rank_zero_log(
+            logger,
+            logging.INFO,
+            "Filtering OSIRIS table to circuit family %s",
+            circuit_family,
         )
         table = table[table["circuit_family"] == circuit_family]
         table = table.reset_index(drop=True)
@@ -385,11 +397,17 @@ def _split_osiris_table(
             raise ValueError("At least three rows are required for three splits")
 
     if limit is not None:
-        rank_zero_info(
-            logger, "Limiting OSIRIS table to a %.2f fraction before splitting", limit
+        rank_zero_log(
+            logger,
+            logging.INFO,
+            "Limiting OSIRIS table to a %.2f fraction before splitting",
+            limit,
         )
         table, _ = train_test_split(
-            table, train_size=limit, stratify=table["circuit_family"], random_state=123
+            table,
+            train_size=limit,
+            stratify=table["circuit_family"],
+            random_state=split_seed,
         )
         table = table.reset_index(drop=True)
 
@@ -429,8 +447,9 @@ def _split_osiris_table(
     validation_table = validation_table.reset_index(drop=True)
     test_table = test_table.reset_index(drop=True)
 
-    rank_zero_debug(
+    rank_zero_log(
         logger,
+        logging.DEBUG,
         "OSIRIS split sizes: train=%d, validation=%d, test=%d",
         len(train_table),
         len(validation_table),
