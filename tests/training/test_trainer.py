@@ -100,7 +100,7 @@ def test_plateau_scheduler_only_steps_with_validation_metric() -> None:
 
 
 def test_train_step_backpropagates_updates_metric_and_logs(monkeypatch) -> None:
-    """Compute loss, update metrics, and log the detached training loss."""
+    """Backpropagate and log the combined, aggregate and per-band losses."""
     metric_updates = []
     logged = []
     backward_calls = []
@@ -135,26 +135,30 @@ def test_train_step_backpropagates_updates_metric_and_logs(monkeypatch) -> None:
     trainer.fabric = cast(trainer_module.L.Fabric, FakeFabric())
     trainer.loss_fn = nn.MSELoss(reduction="none")
     trainer.train_metric = cast(MetricCollection, FakeMetric())
+    trainer.hparams = {"per_band_loss_weight": 0.1}
     trainer.global_step = 7
     trainer._current_train_return = {}
     model = Model()
     trainer.__dict__["model"] = model
 
-    loss = trainer.train_step(model, Batch(), batch_idx=0)
+    loss = trainer._train_step(model, Batch(), batch_idx=0)
 
-    assert torch.isclose(loss, torch.tensor(56.0 / 3.0))
+    expected_loss = torch.tensor(16.0 + 0.1 * 56.0 / 3.0)
+    assert torch.isclose(loss, expected_loss)
     assert len(backward_calls) == 1
-    assert torch.isclose(torch.tensor(backward_calls[0]), torch.tensor(56.0 / 3.0))
+    assert torch.isclose(torch.tensor(backward_calls[0]), expected_loss)
     assert metric_updates[0][0].tolist() == [[2.0, 4.0, 6.0]]
     assert metric_updates[0][1].tolist() == [[0.0, 0.0, 0.0]]
     assert model.weight.grad is not None
     assert logged[0][0] is trainer.fabric
     logged_metrics = logged[0][1]
-    assert torch.isclose(logged_metrics["train/loss"], loss)
+    assert torch.isclose(logged_metrics["train/combined_loss"], expected_loss)
+    assert torch.isclose(logged_metrics["train_aggregated_loss"], torch.tensor(16.0))
+    assert torch.isclose(logged_metrics["train/loss"], torch.tensor(56.0 / 3.0))
     band_metrics = {
         key: value.item()
         for key, value in logged_metrics.items()
-        if key != "train/loss"
+        if key in {"train/loss_low", "train/loss_mid", "train/loss_high"}
     }
     assert band_metrics == {
         "train/loss_low": 4.0,
@@ -162,16 +166,16 @@ def test_train_step_backpropagates_updates_metric_and_logs(monkeypatch) -> None:
         "train/loss_high": 36.0,
     }
     assert logged[0][2] == 7
+    assert len(logged) == 1
     assert isinstance(trainer._current_train_return, torch.Tensor)
     assert not trainer._current_train_return.requires_grad
 
 
-def test_train_loop_accumulates_microbatches_and_flushes_partial_window(
-    monkeypatch,
-) -> None:
-    """Accumulate two batches per step and flush the last single batch."""
+def test_train_loop_steps_optimizer_once_per_batch(monkeypatch) -> None:
+    """Clear gradients and update the optimizer once for every training batch."""
     backward_losses = []
-    optimizer_steps = []
+    optimizer_gradients = []
+    scheduler_steps = []
 
     class FakeFabric:
         def backward(self, loss):
@@ -179,12 +183,11 @@ def test_train_loop_accumulates_microbatches_and_flushes_partial_window(
             loss.backward()
 
     class FakeOptimizer:
-        def step(self, closure):
-            closure()
-            optimizer_steps.append(1)
+        def step(self):
+            optimizer_gradients.append(model.weight.grad.item())
 
         def zero_grad(self):
-            pass
+            model.weight.grad = None
 
     class FakeMetric:
         def update(self, predictions, targets):
@@ -204,7 +207,7 @@ def test_train_loop_accumulates_microbatches_and_flushes_partial_window(
 
     trainer = object.__new__(Trainer)
     trainer.fabric = cast(trainer_module.L.Fabric, FakeFabric())
-    trainer.hparams = {"grad_accum_steps": 2}
+    trainer.hparams = {}
     trainer.global_step = 0
     trainer.current_epoch = 0
     trainer.should_stop = False
@@ -214,16 +217,62 @@ def test_train_loop_accumulates_microbatches_and_flushes_partial_window(
     model = Model()
 
     monkeypatch.setattr(
-        Trainer, "progbar_wrapper", lambda self, iterable, **kwargs: iterable
+        Trainer, "_progbar_wrapper", lambda self, iterable, **kwargs: iterable
     )
-    monkeypatch.setattr(Trainer, "_scheduler_step", lambda self, scheduler: None)
+    monkeypatch.setattr(
+        Trainer, "_scheduler_step", lambda self, scheduler: scheduler_steps.append(1)
+    )
     monkeypatch.setattr(trainer_module, "log_wandb_metrics", lambda *args: None)
 
-    trainer.train_loop(model, (FakeOptimizer(), object()), [Batch() for _ in range(5)])
+    trainer._train_loop(model, (FakeOptimizer(), object()), [Batch() for _ in range(5)])
 
-    assert optimizer_steps == [1, 1, 1]
-    assert trainer.global_step == 3
-    assert backward_losses == [0.5, 0.5, 0.5, 0.5, 1.0]
+    assert optimizer_gradients == [-2.0] * 5
+    assert scheduler_steps == [1] * 5
+    assert trainer.global_step == 5
+    assert backward_losses == [1.0] * 5
+
+
+def test_train_loop_updates_model_with_real_optimizer(monkeypatch) -> None:
+    """Update model parameters once per batch with a PyTorch optimizer."""
+
+    class Batch:
+        x = torch.tensor([[1.0]])
+        y = torch.tensor([[1.0]])
+
+    class Model(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.weight = nn.Parameter(torch.tensor([[0.0]]))
+
+        def forward(self, batch):
+            return batch.x @ self.weight
+
+    class FakeMetric:
+        def update(self, predictions, targets):
+            pass
+
+    trainer = object.__new__(Trainer)
+    trainer.fabric = trainer_module.L.Fabric(accelerator="cpu")
+    trainer.hparams = {}
+    trainer.global_step = 0
+    trainer.current_epoch = 0
+    trainer.should_stop = False
+    trainer.train_metric = cast(MetricCollection, FakeMetric())
+    trainer.loss_fn = nn.MSELoss(reduction="none")
+    model = Model()
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+    scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=10)
+
+    monkeypatch.setattr(
+        Trainer, "_progbar_wrapper", lambda self, iterable, **kwargs: iterable
+    )
+    monkeypatch.setattr(trainer_module, "log_wandb_metrics", lambda *args: None)
+
+    trainer._train_loop(model, (optimizer, scheduler), [Batch(), Batch()])
+
+    assert model.weight.item() == pytest.approx(0.36)
+    assert trainer.global_step == 2
+    assert scheduler.last_epoch == 2
 
 
 def test_val_step_logs_per_band_loss(monkeypatch) -> None:
@@ -481,3 +530,77 @@ def test_save_and_load_round_trip_checkpoint(tmp_path: Path) -> None:
     assert torch.equal(restored_model.bias, model.bias)
     assert trainer.global_step == 12
     assert trainer.current_epoch == 3
+
+
+@pytest.mark.parametrize("checkpoint_source", ["file", "directory"])
+def test_fit_resumes_from_checkpoint_file_or_latest_epoch(
+    monkeypatch, tmp_path: Path, checkpoint_source: str
+) -> None:
+    """Resume from a file or select the latest full-state epoch file in a directory."""
+    checkpoint_dir = tmp_path / "checkpoints"
+    checkpoint_dir.mkdir()
+    earlier = checkpoint_dir / "epoch-0002.ckpt"
+    latest = checkpoint_dir / "epoch-0010.ckpt"
+    best_model = checkpoint_dir / "best_model.ckpt"
+    for path in (earlier, latest, best_model):
+        path.touch()
+
+    checkpoint_path = earlier if checkpoint_source == "file" else checkpoint_dir
+    loaded_paths = []
+
+    class FakeFabric:
+        def launch(self):
+            pass
+
+        def setup_dataloaders(self, *loaders, **kwargs):
+            return loaders
+
+        def setup(self, model, optimizer):
+            return model, optimizer
+
+    trainer = object.__new__(Trainer)
+    trainer.fabric = cast(trainer_module.L.Fabric, FakeFabric())
+    trainer.hparams = {
+        "test": False,
+        "max_epochs": 1,
+        "use_distributed_sampler": False,
+        "checkpoint_dir": str(checkpoint_dir),
+    }
+    trainer.current_epoch = 0
+    trainer.global_step = 0
+    trainer.should_stop = False
+    trainer.log_model = False
+    trainer.best_model_state = None
+
+    monkeypatch.setattr(
+        Trainer,
+        "_configure_optimizers",
+        lambda self, parameters: (object(), object()),
+    )
+
+    def fake_load(self, state, path):
+        loaded_paths.append(path)
+        self.current_epoch = 1
+
+    monkeypatch.setattr(Trainer, "load", fake_load)
+    monkeypatch.setattr(Trainer, "save", lambda self, state: None)
+    monkeypatch.setattr(trainer_module, "rank_zero_info", lambda *args: None)
+
+    trainer.fit(
+        nn.Linear(1, 1),
+        {"train": [], "validation": []},
+        ckpt_path=str(checkpoint_path),
+    )
+
+    expected = latest if checkpoint_source == "directory" else earlier
+    assert loaded_paths == [str(expected)]
+
+
+def test_get_latest_checkpoint_ignores_model_only_file(tmp_path: Path) -> None:
+    """Select the newest resumable epoch checkpoint, not best_model.ckpt."""
+    (tmp_path / "epoch-0002.ckpt").touch()
+    latest = tmp_path / "epoch-0010.ckpt"
+    latest.touch()
+    (tmp_path / "best_model.ckpt").touch()
+
+    assert Trainer.get_latest_checkpoint(str(tmp_path)) == str(latest)
