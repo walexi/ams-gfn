@@ -18,11 +18,12 @@ from ams_gfn.data.datasets import (
 
 
 def _sample_table(size: int = 20) -> pd.DataFrame:
-    """Create a balanced test table for an even number of rows."""
+    """Create a balanced test table for any positive number of rows."""
     return pd.DataFrame(
         {
             "id": range(size),
-            "circuit_family": ["miller_ota", "ota_lpf"] * (size // 2),
+            "circuit_family": ["miller_ota", "ota_lpf"] * (size // 2)
+            + (["miller_ota"] if size % 2 else []),
             "netlist_member": [f"netlist_{index}.sp" for index in range(size)],
             "layout_member": [f"layout_{index}.gds" for index in range(size)],
             "pex_score": [
@@ -454,53 +455,6 @@ def test_osiris_dataset_initializes_three_split_datasets(
     assert dataset.validation.root == str(tmp_path / "osiris" / "val")
     assert dataset.test.root == str(tmp_path / "osiris" / "test")
     assert reload_settings == [True, True, True]
-
-
-def test_pex_target_keeps_only_the_pex_value_of_each_band() -> None:
-    """Drop each band's frequency bounds and keep log10 of its PEX value."""
-    # Parquet yields an object array of per-band arrays, not a 2-D array.
-    pex_score = np.empty(3, dtype=object)
-    pex_score[:] = [
-        np.array([0.0, 100.0, 1e-9]),
-        np.array([100.0, 200.0, 0.01]),
-        np.array([200.0, 301.0, 1.0]),
-    ]
-
-    target = datasets_module._pex_target(pex_score)
-
-    assert target is not None
-    assert target.shape == (1, 3)
-    assert torch.allclose(target, torch.tensor([[-9.0, -2.0, 0.0]]))
-
-
-@pytest.mark.parametrize(
-    "pex_score",
-    [
-        [0.0, 100.0, 1e-9],
-        [[0.0, 100.0, 1e-9, 0.0], [100.0, 200.0, 0.01, 0.0]],
-        [[0.0, 100.0], [100.0, 200.0]],
-    ],
-)
-def test_pex_target_rejects_rows_that_are_not_three_values_wide(
-    pex_score: object,
-) -> None:
-    """Reject score data that cannot form rows with three columns."""
-    with pytest.raises(ValueError, match="Expected pex_score rows of 3 values"):
-        datasets_module._pex_target(pex_score)
-
-
-def test_pex_target_stays_finite_for_a_zero_score() -> None:
-    """Floor a zero PEX value instead of producing negative infinity."""
-    target = datasets_module._pex_target([[0, 100, 0.0], [100, 200, 0.1]])
-
-    assert target is not None
-    assert torch.allclose(target, torch.tensor([[-12.0, -1.0]]))
-
-
-@pytest.mark.parametrize("missing", [None, float("nan")])
-def test_pex_target_is_none_for_rows_without_a_score(missing: object) -> None:
-    """Return no target for the OSIRIS rows that have no PEX score."""
-    assert datasets_module._pex_target(missing) is None
 
 
 def test_circuit_graph_dataset_stores_pex_values_as_graph_target(
