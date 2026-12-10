@@ -110,6 +110,38 @@ def test_split_osiris_table_rejects_invalid_fractions(
         )
 
 
+@pytest.mark.parametrize("policy", ["mask", "zero", "error"])
+def test_circuit_graph_dataset_normalizes_missing_value_policy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, policy: str
+) -> None:
+    """Convert YAML policy strings to MissingValuePolicy enum values."""
+    monkeypatch.setattr(CircuitGraphDataset, "process", lambda self: None)
+
+    dataset = CircuitGraphDataset(
+        tmp_path,
+        _sample_table(2),
+        {},
+        missing_value_policy=policy,
+        force_reload=False,
+    )
+
+    expected = getattr(datasets_module.MissingValuePolicy, policy.upper())
+    assert dataset.missing_value_policy is expected
+
+
+def test_circuit_graph_dataset_rejects_invalid_missing_value_policy(
+    tmp_path: Path,
+) -> None:
+    """Reject an unknown missing-value policy string."""
+    with pytest.raises(ValueError, match="invalid"):
+        CircuitGraphDataset(
+            tmp_path,
+            _sample_table(2),
+            {},
+            missing_value_policy="invalid",
+        )
+
+
 @pytest.mark.parametrize(
     "column",
     ["netlist_member", "layout_member", "pex_score"],
