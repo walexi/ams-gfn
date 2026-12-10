@@ -84,30 +84,6 @@ def _has_project_handler(
 
 
 @rank_zero_only
-def rank_zero_info(logger, *args, **kwargs):
-    """Log an informational message on rank zero."""
-    logger.info(*args, **kwargs)
-
-
-@rank_zero_only
-def rank_zero_debug(logger, *args, **kwargs):
-    """Log a debug message on rank zero."""
-    logger.debug(*args, **kwargs)
-
-
-@rank_zero_only
-def rank_zero_warning(logger, *args, **kwargs):
-    """Log a warning message on rank zero."""
-    logger.warning(*args, **kwargs)
-
-
-@rank_zero_only
-def rank_zero_error(logger, *args, **kwargs):
-    """Log an error message on rank zero."""
-    logger.error(*args, **kwargs)
-
-
-@rank_zero_only
-def rank_zero_exception(logger, *args, **kwargs):
-    """Log an exception with traceback on rank zero."""
-    logger.exception(*args, **kwargs)
+def rank_zero_log(logger, level: int = logging.INFO, *args, **kwargs):
+    """Log a message on rank zero with the specified level."""
+    logger.log(level, *args, **kwargs)

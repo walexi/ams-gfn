@@ -1,5 +1,6 @@
 """Convert project circuit data into PyTorch Geometric representations."""
 
+import logging
 from logging import Logger
 from math import cos, hypot, log1p, radians, sin
 from typing import Sequence, TypeAlias, cast
@@ -11,8 +12,7 @@ from ams_gfn.data.enum import CircuitStage, MissingValuePolicy
 from ams_gfn.data.types import Circuit
 from ams_gfn.utils.logging import (
     get_logger,
-    rank_zero_debug,
-    rank_zero_error,
+    rank_zero_log,
 )
 
 logger: Logger = get_logger(__name__)
@@ -86,8 +86,9 @@ class CircuitHeteroDataConverter:
         stage_indexes: list[int] | None = None,
     ) -> tuple[list[list[float | int]], list[list[bool]]]:
         rows = _normalize_feature_rows(values)
-        rank_zero_debug(
+        rank_zero_log(
             logger,
+            logging.DEBUG,
             "Masking %d feature row(s) for stage=%s with policy=%s",
             len(rows),
             circuit_stage.value,
@@ -119,8 +120,9 @@ class CircuitHeteroDataConverter:
                 )
                 is_missing = value is None or is_stage_missing
                 if is_missing and self.missing_value_policy is MissingValuePolicy.ERROR:
-                    rank_zero_error(
+                    rank_zero_log(
                         logger,
+                        logging.ERROR,
                         "Missing feature at index %d for circuit stage %s",
                         index,
                         circuit_stage.value,
@@ -138,8 +140,9 @@ class CircuitHeteroDataConverter:
 
     def convert(self, circuit: Circuit) -> HeteroData:
         """Convert one Circuit into a heterogeneous graph."""
-        rank_zero_debug(
+        rank_zero_log(
             logger,
+            logging.DEBUG,
             "Converting circuit %s to PyG HeteroData: stage=%s, components=%d, "
             "nets=%d, pin_connections=%d",
             circuit.name,

@@ -8,7 +8,7 @@ from omegaconf import DictConfig, OmegaConf
 
 from ams_gfn.training import TrainingFactory
 from ams_gfn.utils import build_wandb_logger, get_logger
-from ams_gfn.utils.logging import rank_zero_info
+from ams_gfn.utils.logging import rank_zero_log
 
 logger = get_logger(__name__)
 
@@ -45,7 +45,7 @@ def run_pipeline(cfg: DictConfig) -> None:
         )
 
     status = "success"
-    rank_zero_info(logger, "Start building Training bundle...")
+    rank_zero_log(logger, logging.INFO, "Start building Training bundle...")
     try:
         bundle = TrainingFactory(
             data_config=cfg.data,
@@ -53,11 +53,11 @@ def run_pipeline(cfg: DictConfig) -> None:
             training_config=cfg.training,
             wandb_run=experiment_logger,
         ).build()
-        rank_zero_info(logger, "Training bundle built successfully.")
+        rank_zero_log(logger, logging.INFO, "Training bundle built successfully.")
 
-        rank_zero_info(logger, "Starting training")
+        rank_zero_log(logger, logging.INFO, "Starting training")
         bundle.trainer.fit(bundle.model, bundle.dataloaders)
-        rank_zero_info(logger, "Training completed")
+        rank_zero_log(logger, logging.INFO, "Training completed")
     except Exception:
         status = "failed"
         raise

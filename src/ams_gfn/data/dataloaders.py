@@ -1,14 +1,13 @@
 """Provide PyTorch data loaders for circuit and graph datasets."""
 
+import logging
 from logging import Logger
 
 from torch_geometric.loader import DataLoader
 
 from ams_gfn.utils.logging import (
     get_logger,
-    rank_zero_debug,
-    rank_zero_error,
-    rank_zero_info,
+    rank_zero_log,
 )
 
 logger: Logger = get_logger(__name__)
@@ -21,8 +20,9 @@ def create_dataloaders(
     num_workers: int = 0,
 ) -> dict[str, DataLoader]:
     """Create train, validation, and test data loaders for a dataset bundle."""
-    rank_zero_info(
+    rank_zero_log(
         logger,
+        logging.INFO,
         "Creating data loaders: train=%d, validation=%d, test=%d, "
         "batch_size=%d, num_workers=%d",
         len(dataset_bundle.train),
@@ -32,11 +32,19 @@ def create_dataloaders(
         num_workers,
     )
     if batch_size <= 0:
-        rank_zero_error(logger, "batch_size must be positive; received %d", batch_size)
+        rank_zero_log(
+            logger,
+            logging.ERROR,
+            "batch_size must be positive; received %d",
+            batch_size,
+        )
         raise ValueError("batch_size must be positive")
     if num_workers < 0:
-        rank_zero_error(
-            logger, "num_workers cannot be negative; received %d", num_workers
+        rank_zero_log(
+            logger,
+            logging.ERROR,
+            "num_workers cannot be negative; received %d",
+            num_workers,
         )
         raise ValueError("num_workers cannot be negative")
 
@@ -60,5 +68,7 @@ def create_dataloaders(
             num_workers=num_workers,
         ),
     }
-    rank_zero_debug(logger, "Created data loaders with keys: %s", tuple(loaders))
+    rank_zero_log(
+        logger, logging.DEBUG, "Created data loaders with keys: %s", tuple(loaders)
+    )
     return loaders
