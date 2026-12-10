@@ -17,12 +17,12 @@ uv run python scripts/train_model.py logger=online
 Additional settings can be overridden with Hydra's `key=value` syntax:
 
 ```bash
-uv run python scripts/train_model.py logger=debug training.max_steps=20
+uv run python scripts/train_model.py logger=debug training.max_epochs=20
 ```
 
 The configured data and model groups must define valid Hydra targets and paths
 for the selected dataset and model. The default configuration names
-`data=osiris_dataset`, `model=proxy_gnn`, and `training=proxy_config`.
+`data=osiris_dataset`, `model=pex_gnn`, and `training=proxy_config`.
 
 ## Logger configuration
 
@@ -44,6 +44,13 @@ contains Lightning Fabric settings, metric definitions, optimizer and
 scheduler Hydra targets, loop limits, checkpoint directory, and test options.
 Metrics, optimizers, and schedulers are instantiated by `Trainer`; model and
 dataset instances are constructed by `TrainingFactory`.
+
+Each invocation writes to a timestamped Hydra run directory. With
+`training.resume_from_checkpoint: true`, the trainer searches
+`training.resume_checkpoint_dir` for the newest `epoch-*.ckpt` from a previous
+run. Set `training.ckpt_path` to an explicit checkpoint file or directory to
+override automatic discovery. New epoch and best-model checkpoints are saved
+under the current run's `checkpoint_dir`.
 
 Record command-line overrides with experiment artifacts. At minimum, preserve
 the selected configuration, random seed, Git commit, Python version, data
@@ -71,19 +78,20 @@ three graph-processing columns is absent.
 
 `components_model_vocab_filename` is required and identifies a YAML mapping
 from component model names to integer vocabulary indices. The file is resolved
-relative to `src`.
+relative to `src`. `missing_value_policy` accepts `mask`, `zero`, or `error`;
+`include_masks` controls whether missing-value masks are stored in graphs.
 
 The dataset API uses `test_fraction`, `validation_fraction`, `split_seed`, and
-`validation_seed` to create reproducible splits. The optional `limit` and
+`validation_seed` to create reproducible splits. Variants sharing
+`netlist_member` stay in the same partition. The optional `limit` and
 `circuit_family` settings are useful for debugging or selecting a subset of
-OSIRIS.
+OSIRIS; keep the split seeds fixed when comparing runs.
 
-Circuit graphs are stored under each split's `processed/` directory. PyG
-rebuilds a split when its processed manifest is missing; the manifest name
-includes the table row count, so changing that count triggers processing. Set
-`data.force_reload: true` to rebuild even when a matching row-count manifest
-exists. Reuse is based on row count, not table contents or preprocessing
-settings, so use forced reload when those change without changing the count.
+Circuit graphs are stored under each split's `processed/` directory. Each graph
+file is named from a hash of its table row ID, so an ID missing from disk triggers
+processing for that row. Set `data.force_reload: true` to rebuild every split;
+with it false, existing ID-keyed graph files can be reused. An ID does not encode
+source-file or preprocessing changes, so use forced reload when those change.
 
 Per-circuit parsing and conversion messages are logged at DEBUG. The training
 script enables project DEBUG logging when `logger: debug` is selected. In other
