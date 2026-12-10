@@ -15,6 +15,7 @@ from torch_geometric.data import Dataset
 from torch_geometric.data.hetero_data import HeteroData
 
 from ams_gfn.data.builders.circuit import build_circuit
+from ams_gfn.data.constants import PEX_LOG10_FLOOR
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
 from ams_gfn.data.enum import MissingValuePolicy
 from ams_gfn.utils import load_yaml
@@ -26,11 +27,6 @@ logger: Logger = get_logger(__name__)
 CircuitFamily: TypeAlias = Literal[
     "ahuja_ota", "five_transistors_ota", "miller_ota", "ota_ff", "ota_lpf"
 ]
-
-
-# PEX values span roughly 1e-10 to 1, so targets are stored as log10. The floor
-# keeps a zero score finite; it sits below the smallest value in OSIRIS (3e-10).
-PEX_LOG10_FLOOR = 1e-12
 
 
 class CircuitGraphDataset(Dataset):
