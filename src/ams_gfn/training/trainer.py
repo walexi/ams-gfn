@@ -408,7 +408,9 @@ class Trainer:
             # out = apply_to_collection(out, torch.Tensor, lambda x: x.detach())
 
         val_logs = self._collect_and_reset_metrics(self.valid_metric, prefix="val")
-        loss_totals = self.fabric.all_reduce(loss_totals, reduce_op="sum")
+        reduced_loss_totals = self.fabric.all_reduce(loss_totals, reduce_op="sum")
+        assert isinstance(reduced_loss_totals, torch.Tensor)
+        loss_totals = reduced_loss_totals
         if loss_totals[1].item() == 0:
             raise RuntimeError("Cannot calculate epoch loss without samples")
 
