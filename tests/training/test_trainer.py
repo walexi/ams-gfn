@@ -108,6 +108,8 @@ def test_predict_unscales_to_pex_and_logs_targets_with_predictions(monkeypatch) 
     trainer.hparams = {"scale_target": True}
     metric = FakeMetric()
     trainer.test_metric = cast(MetricCollection, metric)
+    log_metric = FakeMetric()
+    trainer.test_log_metric = cast(MetricCollection, log_metric)
     trainer.global_step = 7
 
     predictions = trainer.predict(Model(), [batch])
@@ -117,6 +119,8 @@ def test_predict_unscales_to_pex_and_logs_targets_with_predictions(monkeypatch) 
     assert torch.allclose(predictions, expected_predictions)
     assert torch.allclose(metric.predictions, expected_predictions)
     assert torch.allclose(metric.targets, expected_targets)
+    assert torch.allclose(log_metric.predictions, expected_log_predictions)
+    assert torch.allclose(log_metric.targets, expected_log_targets)
     assert table_data[0] == [
         "sample_index",
         "target_low",
