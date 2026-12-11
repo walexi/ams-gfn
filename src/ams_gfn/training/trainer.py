@@ -89,6 +89,9 @@ class Trainer:
         self.test_metric = metric_collection.clone(prefix="test_").to(
             self.fabric.device
         )
+        self.test_log_metric = metric_collection.clone(prefix="test_log1p_").to(
+            self.fabric.device
+        )
 
         self.loss_fn = nn.MSELoss(reduction="none")
 
@@ -209,11 +212,13 @@ class Trainer:
                 output = self.scaler.unscale(output)
                 y = self.scaler.unscale(y)
 
-            output = torch.expm1(output)
-            y = torch.expm1(y)
-            self.test_metric.update(output, y)
+        self.test_log_metric.update(output, y)
 
-        return output, y
+        output_raw = torch.expm1(output)
+        y_raw = torch.expm1(y)
+        self.test_metric.update(output_raw, y_raw)
+
+        return output_raw, y_raw
 
     def _collect_and_reset_metrics(
         self, metric_collection: MetricCollection, prefix: str
@@ -480,8 +485,11 @@ class Trainer:
         all_predictions = torch.cat(outputs, dim=0)
         all_targets = torch.cat(targets, dim=0)
 
-        test_logs = self._collect_and_reset_metrics(self.test_metric, prefix="test")
-        log_wandb_metrics(self.fabric, test_logs)
+        log1p_metrics = self._collect_and_reset_metrics(
+            self.test_log_metric, prefix="test_log1p"
+        )
+        raw_metrics = self._collect_and_reset_metrics(self.test_metric, prefix="test")
+        log_wandb_metrics(self.fabric, {**log1p_metrics, **raw_metrics})
         if self.fabric.is_global_zero and isinstance(self.wandb_run, WandbLogger):
             columns: list[str | int] = [
                 "sample_index",

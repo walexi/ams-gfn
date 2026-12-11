@@ -154,11 +154,14 @@ The lowest logged validation MAE values were `0.01883`, `0.01445`, and
 `0.01402` for weights `0`, `0.2`, and `0.5`, respectively. These validation
 metrics are in unstandardized `log1p` target space.
 
-The table gives final test metrics reported by W&B. The follow-up's test
-predictions and targets are inverse-transformed with `expm1`, so those metrics
-are in original PEX RMSE units (volts). The previous experiment's metrics were
-computed in `log10` target space. Because their units and target transforms
-differ, absolute values across the two setups are not directly comparable.
+The table gives final test metrics reported by W&B. In the follow-up, test
+predictions and targets have target standardization reversed and then use
+`expm1`, so the metrics are in original PEX RMSE units (volts). The previous
+experiment had no target standardization, but its test metrics were computed
+directly on `log10`-transformed values. The metrics therefore use different
+target domains and their absolute values are not directly comparable.
+Here, “unscaled” in the previous-run labels means no mean/std target scaler was
+applied; it does not mean the metrics were measured in volts.
 
 | Setup | Weight | Test MAE, overall | Low / mid / high | Test RMSE, overall | Low / mid / high |
 | --- | ---: | ---: | ---: | ---: | ---: |
