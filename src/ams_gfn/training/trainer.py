@@ -499,9 +499,7 @@ class Trainer:
                 )
             ]
             table = wandb.Table(columns=columns, data=cast(Any, table_data))
-            self.wandb_run.experiment.log(
-                {"test/predictions": table}, step=self.global_step
-            )
+            self.wandb_run.experiment.log({"test/predictions": table})
 
         return all_predictions
 

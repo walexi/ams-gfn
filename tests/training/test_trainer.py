@@ -132,7 +132,7 @@ def test_predict_unscales_to_pex_and_logs_targets_with_predictions(monkeypatch) 
     ):
         expected_row.extend((target, prediction))
     assert table_data[1][0] == pytest.approx(expected_row)
-    experiment.log.assert_called_once_with({"test/predictions": table}, step=7)
+    experiment.log.assert_called_once_with({"test/predictions": table})
 
 
 def test_configure_optimizers_builds_optimizer_and_scheduler(monkeypatch) -> None:
