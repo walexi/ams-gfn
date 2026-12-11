@@ -47,7 +47,11 @@ The summary uses `circuit_family` for stratified splitting and includes
 `netlist_member`, `layout_member`, and `pex_score` for graph processing.
 `CircuitGraphDataset` validates that the latter three columns exist. It takes
 column index 2 from each `pex_score` matrix as the graph-level `y` target:
-RMSE in volts for the low, mid, and high frequency bands.
+RMSE in volts for the low, mid, and high frequency bands. The dataset applies
+`log1p` to these values. By default, `OsirisCircuitDataset` fits a shared
+per-band `TargetScaler` on training targets only and standardizes the targets
+returned by all three splits. Set `data.scale_target: false` to disable this
+standardization while retaining the `log1p` transform.
 
 The circuit builder resolves each component terminal against the full net
 collection and creates one pin connection for each terminal whose net exists.
@@ -105,11 +109,14 @@ the trainer.
 optimizers, and schedulers from Hydra configurations, records hyperparameters
 with the selected logger, and emits batch and epoch metrics. The entry point
 finalizes the logger after training. Epoch checkpoints include model, optimizer,
-scheduler, epoch, and global-step state; `best_model.ckpt` contains the restored
-best model weights.
+scheduler, scaler, epoch, and global-step state; `best_model.ckpt` contains the
+restored best model weights and scaler state.
 
 The logger choice is composed from `configs/logger/`: `debug` writes locally
 with `CSVLogger`, while `online` uses Hydra to instantiate the configured
 Weights & Biases Fabric logger. Training and validation can log per-batch loss
-and epoch-aggregated combined loss. The `data` and `model` configuration groups
-must provide valid targets and settings for a runnable experiment.
+and epoch-aggregated combined loss. Losses use standardized `log1p` targets.
+Training and validation MAE/RMSE are reported after undoing standardization,
+still in `log1p` space. Test MAE/RMSE and the W&B `test/predictions` table use
+original PEX units after applying `expm1`. The `data` and `model` configuration
+groups must provide valid targets and settings for a runnable experiment.

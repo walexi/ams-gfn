@@ -8,7 +8,7 @@ from lightning.pytorch.loggers.csv_logs import CSVLogger
 from torch import nn
 from torch_geometric.loader import DataLoader
 
-from ams_gfn.data import OsirisCircuitDataset, create_dataloaders
+from ams_gfn.data import OsirisCircuitDataset, TargetScaler, create_dataloaders
 from ams_gfn.training.trainer import Trainer
 
 
@@ -27,6 +27,7 @@ class TrainingBundle:
     dataloaders: dict[str, DataLoader]
     model: nn.Module
     trainer: Trainer
+    target_scaler: TargetScaler | None = None
 
 
 class TrainingFactory:
@@ -88,4 +89,5 @@ class TrainingFactory:
             dataloaders=dataloaders,
             model=model,
             trainer=trainer,
+            target_scaler=datasets.scaler,
         )

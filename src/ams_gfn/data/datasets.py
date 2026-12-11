@@ -10,6 +10,7 @@ from typing import Any, Literal, TypeAlias
 import numpy as np
 import pandas as pd
 import torch
+import torch_geometric.transforms as T
 from sklearn.model_selection import train_test_split
 from torch_geometric.data import Dataset
 from torch_geometric.data.hetero_data import HeteroData
@@ -18,6 +19,7 @@ from ams_gfn.data.builders.circuit import build_circuit
 from ams_gfn.data.constants import PEX_LOG10_FLOOR
 from ams_gfn.data.converters.pyg import CircuitHeteroDataConverter
 from ams_gfn.data.enum import MissingValuePolicy
+from ams_gfn.data.target_scaler import TargetScaler
 from ams_gfn.utils import load_yaml
 from ams_gfn.utils.files import atomic_save, hash_filename
 from ams_gfn.utils.logging import get_logger, rank_zero_log
@@ -50,6 +52,8 @@ class CircuitGraphDataset(Dataset):
         transform: Callable[[HeteroData], Any] | None = None,
         pre_transform: Callable[[HeteroData], HeteroData] | None = None,
         force_reload: bool = True,
+        target_scaler: TargetScaler | None = None,
+        scale_target: bool = True,
     ) -> None:
         """Create graph samples from rows in ``table``.
 
@@ -71,6 +75,9 @@ class CircuitGraphDataset(Dataset):
             force_reload: Rebuild processed files instead of reusing them. When
                 false, reuse is based on the existence of files named by row ID;
                 changes to source data or settings are not detected.
+            target_scaler: Scaler for graph-level targets. If None, no scaling
+                is applied.
+            scale_target: Whether to scale the target using the provided target_scaler.
 
         Raises:
             ValueError: If any required graph-processing column is missing.
@@ -81,6 +88,13 @@ class CircuitGraphDataset(Dataset):
         self.proximity_radius_um: float = proximity_radius_um
         self.missing_value_policy = MissingValuePolicy(missing_value_policy)
         self.include_masks: bool = include_masks
+
+        if target_scaler is not None and not isinstance(target_scaler, TargetScaler):
+            raise TypeError("target_scaler must be a TargetScaler or None.")
+
+        self.target_scaler = target_scaler
+        self.scale_target = scale_target
+
         required_columns = {"id", "netlist_member", "layout_member", "pex_score"}
         missing_columns = required_columns.difference(self.table.columns)
         if missing_columns:
@@ -100,6 +114,24 @@ class CircuitGraphDataset(Dataset):
             pre_transform=pre_transform,
             force_reload=force_reload,
         )
+
+    def fit_target_scaler(self, targets: torch.Tensor) -> TargetScaler:
+        """Fit the target scaler using the targets from the training set.
+
+        Args:
+            targets (torch.Tensor): The target values from the training set,
+            expected to be a 2D tensor with 3 columns.
+
+        Returns:
+            TargetScaler: The fitted target scaler instance.
+        """
+        if targets.ndim != 2 or targets.shape[1] != 3:
+            raise ValueError("targets must be a 2-dimensional tensor with 3 columns.")
+
+        if self.target_scaler is None:
+            self.target_scaler = TargetScaler().fit(targets)
+            self.scale_target = True
+        return self.target_scaler
 
     @property
     def processed_file_names(self) -> list[str]:
@@ -159,7 +191,7 @@ class CircuitGraphDataset(Dataset):
                     values = torch.tensor(
                         pex_scores_arr[:, 2], dtype=torch.float
                     ).unsqueeze(0)
-                    target = torch.log10(values.clamp(min=PEX_LOG10_FLOOR))
+                    target = torch.log1p(values.clamp(min=PEX_LOG10_FLOOR))
             except Exception:
                 rank_zero_log(
                     logger, logging.ERROR, "Failed to process dataset row %d", row_idx
@@ -189,7 +221,11 @@ class CircuitGraphDataset(Dataset):
         filename = osp.join(
             self.processed_dir, f"{hash_filename(self.table.iloc[idx].id)}.pt"
         )
-        return torch.load(filename, weights_only=False)
+        graph = torch.load(filename, weights_only=False)
+
+        if self.target_scaler is not None and graph.y is not None and self.scale_target:
+            graph.y = self.target_scaler.scale(graph.y)
+        return graph
 
 
 class OsirisCircuitDataset:
@@ -219,6 +255,7 @@ class OsirisCircuitDataset:
         include_masks: bool = True,
         transform: Callable[[HeteroData], Any] | None = None,
         force_reload: bool = True,
+        scale_target: bool = True,
     ) -> None:
         """Load OSIRIS and initialize graph datasets for each split.
 
@@ -244,6 +281,7 @@ class OsirisCircuitDataset:
             transform: Lazy PyG transform applied to retrieved graphs.
             force_reload: Rebuild each split instead of reusing processed files.
                 When false, file existence is checked by row ID only.
+            scale_target: Whether to scale the target values using the target scaler.
 
         Raises:
             ValueError: If either split fraction is outside its valid range or
@@ -308,8 +346,15 @@ class OsirisCircuitDataset:
             proximity_radius_um=proximity_radius_um,
             missing_value_policy=missing_value_policy,
             include_masks=include_masks,
+            pre_transform=T.NormalizeFeatures(),
             force_reload=force_reload,
         )
+        if scale_target:
+            train_targets = torch.cat([graph.y for graph in self.train], dim=0)
+            scaler = self.train.fit_target_scaler(train_targets)
+        else:
+            scaler = None
+
         self.validation = CircuitGraphDataset(
             osp.join(data_path, "val"),
             validation_table,
@@ -318,7 +363,10 @@ class OsirisCircuitDataset:
             proximity_radius_um=proximity_radius_um,
             missing_value_policy=missing_value_policy,
             include_masks=include_masks,
+            pre_transform=T.NormalizeFeatures(),
             force_reload=force_reload,
+            target_scaler=scaler,
+            scale_target=scale_target,
         )
         self.test = CircuitGraphDataset(
             osp.join(data_path, "test"),
@@ -328,8 +376,14 @@ class OsirisCircuitDataset:
             proximity_radius_um=proximity_radius_um,
             missing_value_policy=missing_value_policy,
             include_masks=include_masks,
+            pre_transform=T.NormalizeFeatures(),
             force_reload=force_reload,
+            target_scaler=scaler,
+            scale_target=scale_target,
         )
+
+        self.scaler = scaler
+
         rank_zero_log(
             logger,
             logging.INFO,

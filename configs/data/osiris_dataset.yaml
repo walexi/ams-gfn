@@ -15,3 +15,4 @@ include_masks: True
 # Rebuild processed graphs even when files for all row IDs already exist.
 # Set to true after changing source data or preprocessing settings.
 force_reload: True
+scale_target: True

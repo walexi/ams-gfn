@@ -4,18 +4,19 @@ import logging
 import os
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import lightning as L
 import torch
+import wandb
 from hydra.utils import instantiate
 from lightning.pytorch.loggers.csv_logs import CSVLogger
-from lightning_utilities import apply_to_collection
 from torch import nn
 from torchmetrics import MetricCollection
 from tqdm import tqdm
 from wandb.integration.lightning.fabric import WandbLogger
 
+from ams_gfn.data import TargetScaler
 from ams_gfn.utils.logging import get_logger, rank_zero_log
 from ams_gfn.utils.wandb import log_wandb_artifacts, log_wandb_metrics
 
@@ -67,6 +68,8 @@ class Trainer:
         self._current_train_return: torch.Tensor = torch.empty(0)
         self._current_val_return: torch.Tensor = torch.empty(0)
 
+        self.scaler: TargetScaler | None = None
+
         metric_config = self.hparams.get("metrics")
         if metric_config is None:
             raise ValueError("Metrics configuration is missing in hparams")
@@ -84,6 +87,9 @@ class Trainer:
             self.fabric.device
         )
         self.test_metric = metric_collection.clone(prefix="test_").to(
+            self.fabric.device
+        )
+        self.test_log_metric = metric_collection.clone(prefix="test_log1p_").to(
             self.fabric.device
         )
 
@@ -130,7 +136,12 @@ class Trainer:
             + self.hparams.get("per_band_loss_weight", 0) * per_band_loss.mean()
         )
         self.fabric.backward(loss)
-        self.train_metric.update(output.detach(), batch.y)
+        output = output.detach()
+        y = batch.y
+        if self.hparams.get("scale_target", False) and self.scaler is not None:
+            output = self.scaler.unscale(output)
+            y = self.scaler.unscale(y)
+        self.train_metric.update(output, y)
         self._current_train_return = loss.detach()
         log_wandb_metrics(
             self.fabric,
@@ -157,6 +168,7 @@ class Trainer:
         """
         with torch.no_grad():
             output = model(batch)
+            # output is scaled, batch y is also scaled
             per_band_loss = self._per_band_loss(output, batch.y)
             aggregated_loss = self._aggregate_band_losses(output, batch.y)
             loss = (
@@ -164,7 +176,13 @@ class Trainer:
                 + self.hparams.get("per_band_loss_weight", 0) * per_band_loss.mean()
             )
             self._current_val_return = loss.detach()
-            self.valid_metric.update(output, batch.y)
+            # for metrics, unscale both
+            y = batch.y
+            output = output.detach()
+            if self.hparams.get("scale_target", False) and self.scaler is not None:
+                output = self.scaler.unscale(output)
+                y = self.scaler.unscale(y)
+            self.valid_metric.update(output, y)
             log_wandb_metrics(
                 self.fabric,
                 {
@@ -185,14 +203,22 @@ class Trainer:
             batch_idx: Batch index within the test loader.
 
         Returns:
-            The model output for the batch.
+            Original-unit predictions and targets for the batch.
         """
         with torch.no_grad():
-            output = model(batch)
-            output = output.detach()
-            self.test_metric.update(output, batch.y)
+            output = model(batch).detach()
+            y = batch.y.detach()
+            if self.hparams.get("scale_target", False) and self.scaler is not None:
+                output = self.scaler.unscale(output)
+                y = self.scaler.unscale(y)
 
-        return output
+        self.test_log_metric.update(output, y)
+
+        output_raw = torch.expm1(output)
+        y_raw = torch.expm1(y)
+        self.test_metric.update(output_raw, y_raw)
+
+        return output_raw, y_raw
 
     def _collect_and_reset_metrics(
         self, metric_collection: MetricCollection, prefix: str
@@ -440,32 +466,64 @@ class Trainer:
         model.eval()
 
         if ckpt_path is not None:
-            self.fabric.load(ckpt_path, {"model": model})
+            state = {"model": model}
+            if self.scaler is not None:
+                state["scaler"] = self.scaler
+            self.fabric.load(ckpt_path, state)
 
         iterable = self._progbar_wrapper(
             test_loader, total=len(test_loader), desc="Testing"
         )
         outputs = []
+        targets = []
 
         for batch_idx, batch in enumerate(iterable):
-            out = self._test_step(model, batch, batch_idx)
-            out = apply_to_collection(out, torch.Tensor, lambda x: x.detach())
-            outputs.append(out)
+            predictions, target = self._test_step(model, batch, batch_idx)
+            outputs.append(predictions)
+            targets.append(target)
 
-        predictions = torch.cat(outputs, dim=0)
+        all_predictions = torch.cat(outputs, dim=0)
+        all_targets = torch.cat(targets, dim=0)
 
-        test_logs = self._collect_and_reset_metrics(self.test_metric, prefix="test")
-        log_wandb_metrics(self.fabric, test_logs)
+        log1p_metrics = self._collect_and_reset_metrics(
+            self.test_log_metric, prefix="test_log1p"
+        )
+        raw_metrics = self._collect_and_reset_metrics(self.test_metric, prefix="test")
+        log_wandb_metrics(self.fabric, {**log1p_metrics, **raw_metrics})
+        if self.fabric.is_global_zero and isinstance(self.wandb_run, WandbLogger):
+            columns: list[str | int] = [
+                "sample_index",
+                "target_low",
+                "prediction_low",
+                "target_mid",
+                "prediction_mid",
+                "target_high",
+                "prediction_high",
+            ]
+            table_data: list[list[Any]] = [
+                [index, *sum(zip(target_row, prediction_row), ())]
+                for index, (target_row, prediction_row) in enumerate(
+                    zip(all_targets.cpu().tolist(), all_predictions.cpu().tolist())
+                )
+            ]
+            table = wandb.Table(columns=columns, data=cast(Any, table_data))
+            self.wandb_run.experiment.log({"test/predictions": table})
 
-        return predictions
+        return all_predictions
 
-    def fit(self, model: nn.Module, dataloaders: dict):
+    def fit(
+        self,
+        model: nn.Module,
+        dataloaders: dict,
+        target_scaler: TargetScaler | None = None,
+    ):
         """Launch Fabric and run the configured training lifecycle.
 
         Args:
             model: Model to optimize and evaluate.
             dataloaders: Mapping with ``train`` and ``validation`` loaders and,
                 when configured, a ``test`` loader.
+            target_scaler: Fitted scaler shared by the dataset splits.
 
         Returns:
             Test predictions when the configured test loop runs, otherwise
@@ -494,14 +552,28 @@ class Trainer:
             dataloaders["validation"],
             use_distributed_sampler=self.hparams.get("use_distributed_sampler", False),
         )
+        test_loader = None
         if run_test_loop:
             test_loader = self.fabric.setup_dataloaders(dataloaders["test"])
             if test_loader is None:
                 raise RuntimeError("Failed to setup test dataloader")
 
+        if self.hparams.get("scale_target", False) and target_scaler is None:
+            raise RuntimeError(
+                "Target scaling is enabled, but no target scaler was provided."
+            )
+        else:
+            self.scaler = target_scaler
+
         model, optimizer = self.fabric.setup(model, optimizer)
 
-        state = {"model": model, "optim": optimizer, "scheduler": scheduler}
+        state: dict[str, Any] = {
+            "model": model,
+            "optim": optimizer,
+            "scheduler": scheduler,
+        }
+        if self.scaler is not None:
+            state["scaler"] = self.scaler
 
         checkpoint_path = None
         if self.hparams.get("ckpt_path") is not None:
@@ -582,12 +654,16 @@ class Trainer:
             best_checkpoint = os.path.join(
                 self.hparams.get("checkpoint_dir", "."), "best_model.ckpt"
             )
-            self.fabric.save(best_checkpoint, {"model": model})
+            best_state: dict[str, Any] = {"model": model}
+            if self.scaler is not None:
+                best_state["scaler"] = self.scaler
+            self.fabric.save(best_checkpoint, best_state)
             if self.log_model is True or self.log_model == "all":
                 self._log_checkpoint_artifact(best_checkpoint, aliases=["best"])
         rank_zero_log(logger, logging.INFO, "Training/Validation completed")
 
         if run_test_loop:
+            assert test_loader is not None
             return self.predict(model, test_loader)
 
     def _progbar_wrapper(self, iterable: Iterable, total: int, **kwargs: Any):

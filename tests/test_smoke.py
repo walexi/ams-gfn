@@ -34,6 +34,7 @@ def test_training_logger_mode_controls_project_debug_logging(
                 trainer=SimpleNamespace(fit=lambda *args: None),
                 model=None,
                 dataloaders={},
+                target_scaler=None,
             )
 
     project_logger = logging.getLogger("ams_gfn")

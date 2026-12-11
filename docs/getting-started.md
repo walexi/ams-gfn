@@ -43,7 +43,11 @@ overridden with Hydra syntax, for example
 
 The trainer logs configured hyperparameters, per-batch losses, epoch losses,
 and validation metrics, then finalizes the selected logger. Epoch and best-model
-checkpoints are written under the timestamped Hydra run directory.
+checkpoints, including the fitted target scaler, are written under the timestamped
+Hydra run directory. By default, PEX targets are transformed with `log1p` and
+standardized using training-split statistics. Validation metrics remain in
+`log1p` space; test metrics and W&B test prediction/target rows are in original
+PEX units.
 
 ## Running data-pipeline tests
 
