@@ -75,6 +75,12 @@ Lightning Fabric, Hydra-instantiated metrics/optimizer/scheduler configurations,
 and saves epoch and best-model checkpoints under the current timestamped Hydra
 run. Training updates the combined aggregate/per-band loss once per batch, while
 validation reports per-batch loss plus epoch-level aggregate and per-band metrics.
+By default, `data.scale_target: true` transforms each PEX RMSE target with
+`log1p`, fits a per-band mean and standard deviation on the training split, and
+applies that scaler to all splits. Losses use standardized targets. Training and
+validation metrics are unstandardized but remain in `log1p` space; test metrics
+and the W&B `test/predictions` table are converted back to the original PEX
+units. The fitted scaler is stored in checkpoints.
 
 ### Data pipeline
 
@@ -125,7 +131,10 @@ them to PyG `HeteroData`, processes graph samples, and creates data splits:
 The OSIRIS summary uses `circuit_family` for stratified splitting and must
 include `netlist_member`, `layout_member`, and `pex_score`. The third column of
 each `pex_score` row is the RMSE target for one frequency band; targets are
-stored as `log10` values in graph-level `y`.
+transformed with `log1p` in graph-level `y`. By default, `OsirisCircuitDataset`
+fits a shared per-band `TargetScaler` on training targets only and uses it to
+standardize targets in all three splits. Set `data.scale_target: false` to leave
+targets in `log1p` space without standardization.
 
 Application code can load YAML configuration files with
 `ams_gfn.utils.yaml.load_yaml`. It uses `yaml.safe_load`, requires the document
@@ -257,7 +266,8 @@ ams-gfn/
 │   │   │   ├── json.py
 │   │   │   └── pyg.py              # Convert circuits to PyG HeteroData
 │   │   ├── dataloaders.py          # Create train/validation/test loaders
-│   │   ├── datasets.py             # Load and split OSIRIS data
+│   │   ├── datasets.py             # Load, split, and scale OSIRIS targets
+│   │   └── target_scaler.py        # Fit and apply target standardization
 │   │   ├── enum.py
 │   │   ├── parsers/
 │   │   │   ├── __init__.py

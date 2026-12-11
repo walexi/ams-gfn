@@ -45,6 +45,13 @@ scheduler Hydra targets, loop limits, checkpoint directory, and test options.
 Metrics, optimizers, and schedulers are instantiated by `Trainer`; model and
 dataset instances are constructed by `TrainingFactory`.
 
+`training.scale_target` is interpolated from `data.scale_target`. When enabled,
+the dataset applies `log1p` to PEX targets, fits the per-band mean and standard
+deviation on the training split only, then applies that fitted scaler to train,
+validation, and test targets. Losses are computed in standardized target space.
+The scaler state is included in resumable and best-model checkpoints. Disable
+standardization with `data.scale_target: false`; targets remain in `log1p` space.
+
 Each invocation writes to a timestamped Hydra run directory. With
 `training.resume_from_checkpoint: true`, the trainer searches
 `training.resume_checkpoint_dir` for the newest `epoch-*.ckpt` from a previous
@@ -80,6 +87,9 @@ three graph-processing columns is absent.
 from component model names to integer vocabulary indices. The file is resolved
 relative to `src`. `missing_value_policy` accepts `mask`, `zero`, or `error`;
 `include_masks` controls whether missing-value masks are stored in graphs.
+`scale_target` controls target standardization and defaults to `true` in the
+provided config. Training and validation metrics are reported in `log1p` space;
+test metrics and the W&B prediction table are converted back to RMSE units.
 
 The dataset API uses `test_fraction`, `validation_fraction`, `split_seed`, and
 `validation_seed` to create reproducible splits. Variants sharing
