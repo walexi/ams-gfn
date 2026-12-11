@@ -1,8 +1,8 @@
 _target_: ams_gfn.training.trainer.Trainer
-accelerator: cpu
+accelerator: cuda
 strategy: auto            # Use 'auto' on 1 GPU; keep 'ddp' only if requesting 2+ GPUs in SLURM
-devices: 1
-num_workers: 2          # 4 workers per GPU is standard on Mila SLURM nodes (match cpus-per-task)
+devices: -1
+num_workers: 4          # 4 workers per GPU is standard on Mila SLURM nodes (match cpus-per-task)
 use_distributed_sampler: True
 scale_target: ${data.scale_target}
 
