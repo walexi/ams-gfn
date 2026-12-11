@@ -58,6 +58,83 @@ def test_initialization_configures_fabric_and_metric_prefixes(
     assert trainer.test_metric.prefix == "test_"
 
 
+def test_predict_unscales_to_pex_and_logs_targets_with_predictions(monkeypatch) -> None:
+    """Return original-unit PEX predictions and log paired W&B table rows."""
+    train_log_targets = torch.tensor([[0.0, 1.0, 2.0], [2.0, 3.0, 4.0]])
+    scaler = trainer_module.TargetScaler().fit(train_log_targets)
+    expected_log_predictions = torch.tensor([[1.0, 2.5, 3.0]])
+    expected_log_targets = torch.tensor([[0.5, 2.0, 4.0]])
+    batch = type("Batch", (), {})()
+    batch.y = scaler.scale(expected_log_targets)
+
+    class Model:
+        def eval(self):
+            return self
+
+        def __call__(self, _batch):
+            return scaler.scale(expected_log_predictions)
+
+    class FakeMetric:
+        predictions: torch.Tensor
+        targets: torch.Tensor
+
+        def update(self, predictions, targets):
+            self.predictions = predictions
+            self.targets = targets
+
+    fabric = type("Fabric", (), {"is_global_zero": True})()
+    experiment = Mock()
+    wandb_logger = Mock(spec=WandbLogger)
+    wandb_logger.experiment = experiment
+    table_data = []
+    table = object()
+
+    def make_table(*, columns, data):
+        table_data.extend((columns, data))
+        return table
+
+    monkeypatch.setattr(trainer_module.wandb, "Table", make_table)
+    monkeypatch.setattr(trainer_module, "log_wandb_metrics", lambda *args: None)
+    monkeypatch.setattr(
+        Trainer,
+        "_collect_and_reset_metrics",
+        lambda self, metric, prefix: {},
+    )
+
+    trainer = object.__new__(Trainer)
+    trainer.fabric = fabric
+    trainer.wandb_run = wandb_logger
+    trainer.scaler = scaler
+    trainer.hparams = {"scale_target": True}
+    metric = FakeMetric()
+    trainer.test_metric = cast(MetricCollection, metric)
+    trainer.global_step = 7
+
+    predictions = trainer.predict(Model(), [batch])
+
+    expected_predictions = torch.expm1(expected_log_predictions)
+    expected_targets = torch.expm1(expected_log_targets)
+    assert torch.allclose(predictions, expected_predictions)
+    assert torch.allclose(metric.predictions, expected_predictions)
+    assert torch.allclose(metric.targets, expected_targets)
+    assert table_data[0] == [
+        "sample_index",
+        "target_low",
+        "prediction_low",
+        "target_mid",
+        "prediction_mid",
+        "target_high",
+        "prediction_high",
+    ]
+    expected_row = [0]
+    for target, prediction in zip(
+        expected_targets[0].tolist(), expected_predictions[0].tolist()
+    ):
+        expected_row.extend((target, prediction))
+    assert table_data[1][0] == pytest.approx(expected_row)
+    experiment.log.assert_called_once_with({"test/predictions": table}, step=7)
+
+
 def test_configure_optimizers_builds_optimizer_and_scheduler(monkeypatch) -> None:
     """Instantiate optimizer and scheduler, passing the optimizer to the latter."""
     optimizer_config = {"_target_": "test.Optimizer"}

@@ -25,7 +25,7 @@ def test_build_constructs_and_connects_training_components(
     }
     datasets = cast(
         factory_module.OsirisCircuitDataset,
-        SimpleNamespace(n_components=3),
+        SimpleNamespace(n_components=3, scaler=None),
     )
     dataloaders = cast(
         dict[str, DataLoader],
@@ -63,6 +63,7 @@ def test_build_constructs_and_connects_training_components(
     assert bundle.dataloaders is dataloaders
     assert bundle.model is model
     assert bundle.trainer is trainer
+    assert bundle.target_scaler is None
     assert loader_calls == [(datasets, 16, 2)]
     assert instantiated == [
         (data_config, (), {"_recursive_": False}),

@@ -1,6 +1,7 @@
 """Tests for graph dataset construction and OSIRIS table preprocessing."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -203,7 +204,7 @@ def test_circuit_graph_dataset_builds_loads_graphs_and_includes_target(
     assert dataset[0]["sample"].x.item() == 1
     torch.testing.assert_close(
         dataset[0].y,
-        torch.log10(torch.tensor([[0.1, 0.2, 0.3]])),
+        torch.log1p(torch.tensor([[0.1, 0.2, 0.3]])),
     )
     assert built_paths == [
         (tmp_path.parent / "netlist_0.sp", tmp_path.parent / "layout_0.gds", 12.5),
@@ -392,7 +393,7 @@ def test_osiris_dataset_initializes_three_split_datasets(
     """Load the summary table and initialize train, validation, and test sets."""
     table = _sample_table()
     captured: list[pd.DataFrame] = []
-    reload_settings: list[object] = []
+    split_options: list[dict[str, object]] = []
     parquet_paths: list[Path] = []
 
     def fake_read_parquet(path: str | Path) -> pd.DataFrame:
@@ -423,10 +424,29 @@ def test_osiris_dataset_initializes_three_split_datasets(
         ):
             """Store the split table, root, vocabulary, and reload setting."""
             captured.append(split_table)
-            reload_settings.append(kwargs["force_reload"])
+            split_options.append(kwargs)
             self.table = split_table
             self.root = root
             self.components_model_vocab = components_model_vocab
+            self.target_scaler = kwargs.get("target_scaler")
+            self.scale_target = kwargs.get("scale_target", True)
+            self.graphs = [
+                SimpleNamespace(
+                    y=torch.log1p(
+                        torch.tensor(row.pex_score[:, 2], dtype=torch.float).unsqueeze(
+                            0
+                        )
+                    )
+                )
+                for row in split_table.itertuples(index=False)
+            ]
+
+        def __iter__(self):
+            return iter(self.graphs)
+
+        def fit_target_scaler(self, targets: torch.Tensor):
+            self.target_scaler = datasets_module.TargetScaler().fit(targets)
+            return self.target_scaler
 
     monkeypatch.setattr(
         datasets_module,
@@ -454,10 +474,15 @@ def test_osiris_dataset_initializes_three_split_datasets(
     assert dataset.train.root == str(tmp_path / "osiris" / "train")
     assert dataset.validation.root == str(tmp_path / "osiris" / "val")
     assert dataset.test.root == str(tmp_path / "osiris" / "test")
-    assert reload_settings == [True, True, True]
+    assert [options["force_reload"] for options in split_options] == [True] * 3
+    assert dataset.scaler is dataset.train.target_scaler
+    assert dataset.validation.target_scaler is dataset.scaler
+    assert dataset.test.target_scaler is dataset.scaler
+    assert split_options[1]["scale_target"] is True
+    assert split_options[2]["scale_target"] is True
 
 
-def test_circuit_graph_dataset_stores_pex_values_as_graph_target(
+def test_circuit_graph_dataset_stores_log1p_pex_values_as_graph_target(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -491,5 +516,6 @@ def test_circuit_graph_dataset_stores_pex_values_as_graph_target(
     batch = next(iter(DataLoader(dataset, batch_size=2)))
 
     assert torch.allclose(
-        batch.y, torch.tensor([[-3.0, -2.0, -1.0], [-6.0, -4.0, 0.0]])
+        batch.y,
+        torch.log1p(torch.tensor([[1e-3, 1e-2, 1e-1], [1e-6, 1e-4, 1.0]])),
     )
