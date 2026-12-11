@@ -56,7 +56,7 @@ def run_pipeline(cfg: DictConfig) -> None:
         rank_zero_log(logger, logging.INFO, "Training bundle built successfully.")
 
         rank_zero_log(logger, logging.INFO, "Starting training")
-        bundle.trainer.fit(bundle.model, bundle.dataloaders)
+        bundle.trainer.fit(bundle.model, bundle.dataloaders, bundle.target_scaler)
         rank_zero_log(logger, logging.INFO, "Training completed")
     except Exception:
         status = "failed"
