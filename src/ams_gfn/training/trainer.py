@@ -209,8 +209,8 @@ class Trainer:
                 output = self.scaler.unscale(output)
                 y = self.scaler.unscale(y)
 
-            output = torch.pow(10.0, output)
-            y = torch.pow(10.0, y)
+            output = torch.expm1(output)
+            y = torch.expm1(y)
             self.test_metric.update(output, y)
 
         return output, y
