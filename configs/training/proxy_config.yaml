@@ -1,9 +1,10 @@
 _target_: ams_gfn.training.trainer.Trainer
-accelerator: cuda
+accelerator: cpu
 strategy: auto            # Use 'auto' on 1 GPU; keep 'ddp' only if requesting 2+ GPUs in SLURM
-devices: -1
+devices: 1
 num_workers: 2          # 4 workers per GPU is standard on Mila SLURM nodes (match cpus-per-task)
 use_distributed_sampler: True
+scale_target: ${data.scale_target}
 
 max_epochs: 150           # Gives ReduceLROnPlateau enough epochs to decay 3–4 times
 per_band_loss_weight: 0.1 # Weight of mean per-band MSE in the combined loss.
