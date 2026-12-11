@@ -105,12 +105,12 @@ Only `training.per_band_loss_weight` varies between the three follow-up runs.
 sbatch --gres=gpu:rtx8000:1 scripts/train_model.sbatch training.per_band_loss_weight=0 'logger.logger.name="norm_pbl_weight=0"'
 ```
 
-- Slurm job: `12182560`, completed after early stopping at epoch 19.
-- W&B run: [norm_pbl_weight=0](https://forge.coreweave.com/wandb/walexi/ams_gfn/runs/7nmz8v1k).
-- Local W&B files: `/network/scratch/o/onabolao/ams_gfn/runs/wandb/run-20261210_200059-7nmz8v1k`.
-- Hydra output: `/network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-10_20-00-58`.
-- Epoch checkpoint: `checkpoints/epoch-0019.ckpt`. W&B artifacts: model `ams-gfn-model:v5` and test table `run-7nmz8v1k-testpredictions-yBYb6Q:v0`.
-- Slurm logs: `slurm-12182560.out` and `slurm-12182560.err`.
+- Slurm job: `12184079`, completed after early stopping at epoch 19.
+- W&B run: [norm_pbl_weight=0](https://forge.coreweave.com/wandb/walexi/ams_gfn/runs/nh504x63).
+- Local W&B files: `/network/scratch/o/onabolao/ams_gfn/runs/wandb/run-20261210_215116-nh504x63`.
+- Hydra output: `/network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-10_21-51-16`.
+- Epoch checkpoint: `checkpoints/epoch-0019.ckpt`. W&B artifacts: model `ams-gfn-model:v8` and test table `run-nh504x63-testpredictions-rH-pHw:v0`.
+- Slurm logs: `slurm-12184079.out` and `slurm-12184079.err`.
 
 #### Per-band weight 0.2
 
@@ -118,12 +118,12 @@ sbatch --gres=gpu:rtx8000:1 scripts/train_model.sbatch training.per_band_loss_we
 sbatch --gres=gpu:rtx8000:1 scripts/train_model.sbatch training.per_band_loss_weight=0.2 'logger.logger.name="norm_pbl_weight=0.2"'
 ```
 
-- Slurm job: `12182559`, completed after early stopping at epoch 28.
-- W&B run: [norm_pbl_weight=0.2](https://forge.coreweave.com/wandb/walexi/ams_gfn/runs/q4btj341).
-- Local W&B files: `/network/scratch/o/onabolao/ams_gfn/runs/wandb/run-20261210_200059-q4btj341`.
-- Hydra output: `/network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-10_20-00-58` (shared with job `12182560`).
-- Epoch checkpoint: `checkpoints/epoch-0028.ckpt`. W&B artifacts: model `ams-gfn-model:v6` and test table `run-q4btj341-testpredictions-CkF0ow:v0`.
-- Slurm logs: `slurm-12182559.out` and `slurm-12182559.err`.
+- Slurm job: `12184078`, completed after early stopping at epoch 38.
+- W&B run: [norm_pbl_weight=0.2](https://forge.coreweave.com/wandb/walexi/ams_gfn/runs/gv01db3m).
+- Local W&B files: `/network/scratch/o/onabolao/ams_gfn/runs/wandb/run-20261210_215104-gv01db3m`.
+- Hydra output: `/network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-10_21-50-59` (shared with job `12184080`).
+- Epoch checkpoint: `checkpoints/epoch-0038.ckpt`. W&B artifacts: model `ams-gfn-model:v9` and test table `run-gv01db3m-testpredictions-D_xzvw:v0`.
+- Slurm logs: `slurm-12184078.out` and `slurm-12184078.err`.
 
 #### Per-band weight 0.5
 
@@ -131,16 +131,16 @@ sbatch --gres=gpu:rtx8000:1 scripts/train_model.sbatch training.per_band_loss_we
 sbatch --gres=gpu:rtx8000:1 scripts/train_model.sbatch training.per_band_loss_weight=0.5 'logger.logger.name="norm_pbl_weight=0.5"'
 ```
 
-- Slurm job: `12182619`, completed after early stopping at epoch 43.
-- W&B run: [norm_pbl_weight=0.5](https://forge.coreweave.com/wandb/walexi/ams_gfn/runs/xa1t805e).
-- Local W&B files: `/network/scratch/o/onabolao/ams_gfn/runs/wandb/run-20261210_200657-xa1t805e`.
-- Hydra output: `/network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-10_20-06-56`.
-- Checkpoints: `best_model.ckpt` and `epoch-0043.ckpt`. W&B artifacts: model `ams-gfn-model:v7` and test table `run-xa1t805e-testpredictions-_ATHJw:v0`.
-- Slurm logs: `slurm-12182619.out` and `slurm-12182619.err`.
+- Slurm job: `12184080`, completed after early stopping at epoch 40.
+- W&B run: [norm_pbl_weight=0.5](https://forge.coreweave.com/wandb/walexi/ams_gfn/runs/3n7cpupa).
+- Local W&B files: `/network/scratch/o/onabolao/ams_gfn/runs/wandb/run-20261210_215104-3n7cpupa`.
+- Hydra output: `/network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-10_21-50-59` (shared with job `12184078`).
+- Epoch checkpoint: `checkpoints/epoch-0040.ckpt`. W&B artifacts: model `ams-gfn-model:v10` and test table `run-3n7cpupa-testpredictions-K3X2kg:v0`.
+- Slurm logs: `slurm-12184080.out` and `slurm-12184080.err`.
 
 ### Shared configuration and scaler
 
-- Git commit recorded by W&B: `ca573c19393087617064f2cfe2875da036ebe7e0`.
+- Git commit recorded by W&B: `859372e9ef1cb00e8e92705e6b39e7e2e0669340`.
 - Model seed: `12345`; split seeds: `split_seed=42`, `validation_seed=43`.
 - Data: OSIRIS dataset, 47,570 training rows, 5,295 validation rows, and 13,344 test rows; same dataset files and split definitions as the previous experiment.
 - Target transform: `log1p` of each per-band RMSE target in volts, then standardized independently per band. The scaler was fitted once on training targets and shared by validation and test.
@@ -150,42 +150,47 @@ sbatch --gres=gpu:rtx8000:1 scripts/train_model.sbatch training.per_band_loss_we
 
 ### Results and comparison
 
-The lowest logged validation MAE values were `0.01883`, `0.01445`, and
-`0.01402` for weights `0`, `0.2`, and `0.5`, respectively. These validation
-metrics are in unstandardized `log1p` target space.
+The minimum logged validation MAE values were `0.01866`, `0.01453`, and
+`0.01389` for weights `0`, `0.2`, and `0.5`, respectively. These values are
+computed in unstandardized `log1p` space.
 
-The table gives final test metrics reported by W&B. In the follow-up, test
-predictions and targets have target standardization reversed and then use
-`expm1`, so the metrics are in original PEX RMSE units (volts). The previous
-experiment had no target standardization, but its test metrics were computed
-directly on `log10`-transformed values. The metrics therefore use different
-target domains and their absolute values are not directly comparable.
-Here, “unscaled” in the previous-run labels means no mean/std target scaler was
-applied; it does not mean the metrics were measured in volts.
+The reruns report two test metric domains. The first table uses predictions and
+targets after reversing target standardization, but before applying `expm1`.
+The second table uses original PEX RMSE values in volts after `expm1`.
 
-| Setup | Weight | Test MAE, overall | Low / mid / high | Test RMSE, overall | Low / mid / high |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Previous: log10, unscaled, no feature normalization | 0 | 1.3225 | 1.9726 / 0.3655 / 1.6295 | 1.6669 | 2.4986 / 0.5072 / 1.9950 |
-| Previous: log10, unscaled, no feature normalization | 0.2 | 0.3149 | 0.6211 / 0.2216 / 0.1021 | 0.4697 | 0.8914 / 0.3675 / 0.1502 |
-| Follow-up: log1p, target-scaled, feature-normalized | 0 | 0.0300 | 0.0036 / 0.0109 / 0.0756 | 0.0423 | 0.0092 / 0.0154 / 0.1023 |
-| Follow-up: log1p, target-scaled, feature-normalized | 0.2 | 0.0239 | 0.0025 / 0.0047 / 0.0643 | 0.0364 | 0.0084 / 0.0097 / 0.0912 |
-| Follow-up: log1p, target-scaled, feature-normalized | 0.5 | 0.0232 | 0.0025 / 0.0042 / 0.0629 | 0.0361 | 0.0087 / 0.0090 / 0.0906 |
+| Weight | Test MAE, `log1p` overall | Low / mid / high | Test RMSE, `log1p` overall | Low / mid / high |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 0.02520 | 0.00388 / 0.01060 / 0.06112 | 0.03491 | 0.00909 / 0.01451 / 0.08114 |
+| 0.2 | 0.01817 | 0.00240 / 0.00416 / 0.04794 | 0.02795 | 0.00797 / 0.00837 / 0.06752 |
+| 0.5 | 0.01717 | 0.00240 / 0.00409 / 0.04504 | 0.02747 | 0.00838 / 0.00893 / 0.06512 |
 
-Within the follow-up, weight `0.5` has the lowest overall test MAE and RMSE;
-weight `0.2` has a slightly lower low-band test RMSE. These are single-seed
-results. The previous and follow-up groups differ in target scaling and feature
-normalization, so the table does not isolate those preprocessing changes from
-run-to-run variation.
+| Weight | Test MAE, volts overall | Low / mid / high | Test RMSE, volts overall | Low / mid / high |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 0.03153 | 0.00393 / 0.01095 / 0.07971 | 0.04400 | 0.00940 / 0.01513 / 0.10746 |
+| 0.2 | 0.02323 | 0.00245 / 0.00438 / 0.06288 | 0.03559 | 0.00828 / 0.00890 / 0.08958 |
+| 0.5 | 0.02196 | 0.00244 / 0.00430 / 0.05912 | 0.03490 | 0.00870 / 0.00948 / 0.08651 |
+
+Weight `0.5` has the lowest overall test MAE and RMSE in both metric domains;
+weight `0.2` has a slightly lower low-band RMSE in both domains. These are
+single-seed results.
+
+The original experiment above used `log10` targets, no target standardization,
+and no feature normalization. Its test metrics were measured directly in
+`log10` space. They are not directly comparable to either the `log1p` metrics or
+the raw-voltage metrics above. The earlier normalization runs `12182560`,
+`12182559`, and `12182619` logged only raw-voltage test metrics and are
+superseded by the reruns documented here, which log both domains.
 
 ### Artifact and cache caveats
 
-Jobs `12182560` and `12182559` started within the same second and resolved to
+Jobs `12184078` and `12184080` started within the same second and resolved to
 the same timestamped Hydra directory. Their W&B configs, histories, model
 artifacts, and test prediction tables are separate and identify each run's
 actual settings. However, the shared `.hydra/` files and `best_model.ckpt` path
 may have been overwritten; use the per-run W&B artifacts as the authoritative
 best-model records. Their epoch checkpoint filenames differ, and both contain
-the same scaler statistics.
+the same scaler statistics. The weight-0 run `12184079` used a separate Hydra
+directory.
 
 All three jobs used `force_reload=true` and rebuilt the same split cache
 concurrently. This duplicates preprocessing and writes identical graph IDs to
