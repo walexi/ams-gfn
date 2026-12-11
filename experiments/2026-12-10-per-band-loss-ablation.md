@@ -1,4 +1,4 @@
-# Per-band loss weight ablation
+# Per-band loss ablation and normalization follow-up
 
 ## Objective
 
@@ -7,7 +7,7 @@ splits, model, and random seed fixed. The working hypothesis is that adding
 per-band supervision may improve individual-band prediction accuracy compared
 with optimizing the aggregate across bands alone.
 
-The objective is MSE of the mean predicted and target log10 PEX across bands,
+The original objective is MSE of the mean predicted and target log10 PEX across bands,
 plus `per_band_loss_weight` times the mean per-band MSE. The completed runs'
 W&B configurations use the same settings except for this weight and their
 run-specific checkpoint directories.
@@ -87,3 +87,105 @@ The baseline and the failed V100 job rebuilt the same processed-data directories
 concurrently because `force_reload=true`. Graph files are written using atomic
 replacement, but concurrent preprocessing duplicates work and shared inputs
 must remain unchanged for the comparison to be reproducible.
+
+## Normalization follow-up
+
+This follow-up repeats the per-band loss ablation after changing the target
+transform and enabling feature normalization. The previous experiment above
+used `log10` targets without target standardization or feature normalization.
+These runs use `log1p` targets, a per-band `TargetScaler` fitted on the training
+split, and PyG `NormalizeFeatures()` as `pre_transform` for all three splits.
+Only `training.per_band_loss_weight` varies between the three follow-up runs.
+
+### Runs
+
+#### Per-band weight 0
+
+```bash
+sbatch --gres=gpu:rtx8000:1 scripts/train_model.sbatch training.per_band_loss_weight=0 'logger.logger.name="norm_pbl_weight=0"'
+```
+
+- Slurm job: `12182560`, completed after early stopping at epoch 19.
+- W&B run: [norm_pbl_weight=0](https://forge.coreweave.com/wandb/walexi/ams_gfn/runs/7nmz8v1k).
+- Local W&B files: `/network/scratch/o/onabolao/ams_gfn/runs/wandb/run-20261210_200059-7nmz8v1k`.
+- Hydra output: `/network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-10_20-00-58`.
+- Epoch checkpoint: `checkpoints/epoch-0019.ckpt`. W&B artifacts: model `ams-gfn-model:v5` and test table `run-7nmz8v1k-testpredictions-yBYb6Q:v0`.
+- Slurm logs: `slurm-12182560.out` and `slurm-12182560.err`.
+
+#### Per-band weight 0.2
+
+```bash
+sbatch --gres=gpu:rtx8000:1 scripts/train_model.sbatch training.per_band_loss_weight=0.2 'logger.logger.name="norm_pbl_weight=0.2"'
+```
+
+- Slurm job: `12182559`, completed after early stopping at epoch 28.
+- W&B run: [norm_pbl_weight=0.2](https://forge.coreweave.com/wandb/walexi/ams_gfn/runs/q4btj341).
+- Local W&B files: `/network/scratch/o/onabolao/ams_gfn/runs/wandb/run-20261210_200059-q4btj341`.
+- Hydra output: `/network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-10_20-00-58` (shared with job `12182560`).
+- Epoch checkpoint: `checkpoints/epoch-0028.ckpt`. W&B artifacts: model `ams-gfn-model:v6` and test table `run-q4btj341-testpredictions-CkF0ow:v0`.
+- Slurm logs: `slurm-12182559.out` and `slurm-12182559.err`.
+
+#### Per-band weight 0.5
+
+```bash
+sbatch --gres=gpu:rtx8000:1 scripts/train_model.sbatch training.per_band_loss_weight=0.5 'logger.logger.name="norm_pbl_weight=0.5"'
+```
+
+- Slurm job: `12182619`, completed after early stopping at epoch 43.
+- W&B run: [norm_pbl_weight=0.5](https://forge.coreweave.com/wandb/walexi/ams_gfn/runs/xa1t805e).
+- Local W&B files: `/network/scratch/o/onabolao/ams_gfn/runs/wandb/run-20261210_200657-xa1t805e`.
+- Hydra output: `/network/scratch/o/onabolao/ams_gfn/runs/hydra/train_model/2026-12-10_20-06-56`.
+- Checkpoints: `best_model.ckpt` and `epoch-0043.ckpt`. W&B artifacts: model `ams-gfn-model:v7` and test table `run-xa1t805e-testpredictions-_ATHJw:v0`.
+- Slurm logs: `slurm-12182619.out` and `slurm-12182619.err`.
+
+### Shared configuration and scaler
+
+- Git commit recorded by W&B: `ca573c19393087617064f2cfe2875da036ebe7e0`.
+- Model seed: `12345`; split seeds: `split_seed=42`, `validation_seed=43`.
+- Data: OSIRIS dataset, 47,570 training rows, 5,295 validation rows, and 13,344 test rows; same dataset files and split definitions as the previous experiment.
+- Target transform: `log1p` of each per-band RMSE target in volts, then standardized independently per band. The scaler was fitted once on training targets and shared by validation and test.
+- Feature preprocessing: PyG `NormalizeFeatures()` used as the pre-transform for train, validation, and test datasets.
+- The scaler mean in `log1p` target space (low, mid, high) is `[0.0036431740, 0.0213882420, 0.2480466217]`; the corresponding standard deviation is `[0.0066431859, 0.0346179307, 0.0853727013]`. These values were read from each run's epoch checkpoint and match across all three runs.
+- Hardware: one Quadro RTX 8000 per run. W&B project/group: `walexi/ams_gfn/experiment_01`; Python 3.13.12 and W&B 0.31.3. See each W&B run's `requirements.txt` for its complete environment.
+
+### Results and comparison
+
+The lowest logged validation MAE values were `0.01883`, `0.01445`, and
+`0.01402` for weights `0`, `0.2`, and `0.5`, respectively. These validation
+metrics are in unstandardized `log1p` target space.
+
+The table gives final test metrics reported by W&B. The follow-up's test
+predictions and targets are inverse-transformed with `expm1`, so those metrics
+are in original PEX RMSE units (volts). The previous experiment's metrics were
+computed in `log10` target space. Because their units and target transforms
+differ, absolute values across the two setups are not directly comparable.
+
+| Setup | Weight | Test MAE, overall | Low / mid / high | Test RMSE, overall | Low / mid / high |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Previous: log10, unscaled, no feature normalization | 0 | 1.3225 | 1.9726 / 0.3655 / 1.6295 | 1.6669 | 2.4986 / 0.5072 / 1.9950 |
+| Previous: log10, unscaled, no feature normalization | 0.2 | 0.3149 | 0.6211 / 0.2216 / 0.1021 | 0.4697 | 0.8914 / 0.3675 / 0.1502 |
+| Follow-up: log1p, target-scaled, feature-normalized | 0 | 0.0300 | 0.0036 / 0.0109 / 0.0756 | 0.0423 | 0.0092 / 0.0154 / 0.1023 |
+| Follow-up: log1p, target-scaled, feature-normalized | 0.2 | 0.0239 | 0.0025 / 0.0047 / 0.0643 | 0.0364 | 0.0084 / 0.0097 / 0.0912 |
+| Follow-up: log1p, target-scaled, feature-normalized | 0.5 | 0.0232 | 0.0025 / 0.0042 / 0.0629 | 0.0361 | 0.0087 / 0.0090 / 0.0906 |
+
+Within the follow-up, weight `0.5` has the lowest overall test MAE and RMSE;
+weight `0.2` has a slightly lower low-band test RMSE. These are single-seed
+results. The previous and follow-up groups differ in target scaling and feature
+normalization, so the table does not isolate those preprocessing changes from
+run-to-run variation.
+
+### Artifact and cache caveats
+
+Jobs `12182560` and `12182559` started within the same second and resolved to
+the same timestamped Hydra directory. Their W&B configs, histories, model
+artifacts, and test prediction tables are separate and identify each run's
+actual settings. However, the shared `.hydra/` files and `best_model.ckpt` path
+may have been overwritten; use the per-run W&B artifacts as the authoritative
+best-model records. Their epoch checkpoint filenames differ, and both contain
+the same scaler statistics.
+
+All three jobs used `force_reload=true` and rebuilt the same split cache
+concurrently. This duplicates preprocessing and writes identical graph IDs to
+shared locations; it should not change results while inputs and preprocessing
+remain identical. Avoid concurrent runs with different dataset or preprocessing
+settings against this shared cache.
