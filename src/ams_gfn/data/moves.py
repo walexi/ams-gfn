@@ -2,7 +2,7 @@
 
 The GP is fitted on one circuit instance at a time. Its inputs are the per-tile
 moves of each OSIRIS variant (``moves.npy``, in nm) and its targets the log10
-PEX per band, the same targets as the graph dataset (``_pex_target``).
+PEX per band (``log10_pex``).
 
 Unlike ``CircuitGraphDataset``, nothing is built from the netlist or the GDS
 layout: the GP only needs the moves, so this dataset reads the summary table
@@ -11,6 +11,7 @@ and the small ``moves.npy`` files.
 
 import os.path as osp
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -18,8 +19,28 @@ import torch
 from torch import Tensor
 from torch.utils.data import Dataset
 
-from ams_gfn.data.datasets import _pex_target
 from ams_gfn.models.base import moves_to_features
+
+# Keeps a zero score finite; below the smallest PEX value in OSIRIS (3e-10).
+PEX_FLOOR = 1e-12
+
+
+def log10_pex(pex_score: Any) -> Tensor | None:
+    """Return the log10 PEX values of one OSIRIS row, as a ``[1, n_bands]`` tensor.
+
+    ``pex_score`` holds one ``[band_start, band_end, pex_value]`` row per band.
+    Returns ``None`` when the row has no score.
+    """
+    if pex_score is None or (np.isscalar(pex_score) and pd.isna(pex_score)):
+        return None
+    try:
+        bands = np.asarray([list(band) for band in pex_score], dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Expected pex_score rows of 3 values") from exc
+    if bands.ndim != 2 or bands.shape[1] != 3:
+        raise ValueError(f"Expected pex_score rows of 3 values, got {bands.shape}")
+    values = torch.tensor(bands[:, 2], dtype=torch.float).unsqueeze(0)
+    return torch.log10(values.clamp(min=PEX_FLOOR))
 
 
 class MovesDataset(Dataset):
@@ -81,7 +102,7 @@ class MovesDataset(Dataset):
         self.x: Tensor = torch.stack(
             [moves_to_features(m, self.n_tiles) for m in moves]
         )
-        targets = [_pex_target(score) for score in rows["pex_score"]]
+        targets = [log10_pex(score) for score in rows["pex_score"]]
         self.y: Tensor = torch.cat([t for t in targets if t is not None])
 
     @classmethod

@@ -65,7 +65,7 @@ def test_moves_dataset_reads_one_instance(table: pd.DataFrame, tmp_path: Path):
 
 
 def test_moves_dataset_fits_a_gp(table: pd.DataFrame, tmp_path: Path):
-    """x and y go straight into the GP."""
+    """The dataset's x and y go straight into the GP."""
     ds = MovesDataset(table, "inst_a", tmp_path)
     gp = GPSurrogate()
     gp.fit(ds.x, ds.y)
