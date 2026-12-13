@@ -16,7 +16,7 @@ from ams_gfn.gflownet.routing import LayoutScorer, Router
 
 
 class HPWLProxy(Proxy):
-    """Placeholder energy: mean normalised half-perimeter wirelength.
+    """Baseline energy: mean normalised half-perimeter wirelength.
 
     Each net's HPWL is measured between the centres of its placed components and
     divided by (W + H). Incomplete placements (dead ends) add
@@ -71,8 +71,8 @@ class OsirisSurrogateProxy(Proxy):
     """Route each complete placement, then score it with the surrogate (issue #5).
 
     Energy = the mean over frequency bands of the surrogate's predicted
-    ``log10`` PEX values (lower is better). In OSIRIS, PEX values are between
-    about 1e-10 and 1, so the energy is between about -10 and 0.
+    ``log(1 + PEX)`` values (lower is better). In OSIRIS, PEX values are between
+    about 1e-10 and 1, so the energy is between 0 and about 0.7.
     Incomplete placements (dead ends) and unroutable ones get
     ``unroutable_energy``.
 
@@ -85,7 +85,7 @@ class OsirisSurrogateProxy(Proxy):
     Args:
         router: Has ``route(placement_json) -> routed layout | None``
             (see ``routing.Router``); e.g. ``routing.OsirisRouter``.
-        scorer: Has ``score(layouts) -> (B, n_bands)`` log10 PEX values (see
+        scorer: Has ``score(layouts) -> (B, n_bands)`` ``log(1 + PEX)`` values (see
             ``routing.LayoutScorer``); e.g. the surrogate of issue #1.
         export: What is sent to the router: ``"placement"`` for
             ``env.to_placement_dict()`` or ``"circuit_graph"`` for
@@ -138,7 +138,7 @@ class OsirisSurrogateProxy(Proxy):
                 routed_idx.append(b)
                 routed.append(layout)
         if routed:
-            # (B, n_bands) log10 PEX per band -> one energy per layout.
+            # (B, n_bands) log(1 + PEX) per band -> one energy per layout.
             log_pex = self.scorer.score(routed)
             energy[torch.tensor(routed_idx, device=self.device)] = log_pex.mean(
                 dim=-1

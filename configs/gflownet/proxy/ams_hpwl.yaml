@@ -1,7 +1,7 @@
 defaults:
   - base
 
-# Placeholder proxy until the OSIRIS router + the surrogate are wired in.
+# Optional fast baseline proxy for placement-only experiments and smoke tests.
 _target_: ams_gfn.gflownet.proxy.HPWLProxy
 
 # Energy added per unplaced device (dead-end trajectories).

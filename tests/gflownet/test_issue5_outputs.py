@@ -31,7 +31,10 @@ def test_placement_by_component(make_env):
         env.step(action)
     # Orientation index 1 is the second default orientation, MY.
     assert env.placement_by_component() == {"M1": (2, 3, OrientationType.MY)}
-    assert env.to_placement_dict()["components"][0]["orientation"] == "MY"
+    placed = env.to_placement_dict()["components"][0]
+    assert placed["orientation"] == "MY"
+    assert placed["target_x_um"] == pytest.approx(-0.15)
+    assert placed["target_y_um"] == pytest.approx(0.1)
 
 
 def test_orientations_accept_names_ints_and_enums(make_env):

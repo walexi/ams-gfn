@@ -25,6 +25,7 @@ The state is ``S_t = [O, D, G]``:
 Both are fused into the state vector ``z``, which conditions the three models.
 """
 
+from pathlib import Path
 from typing import Any, cast
 
 import torch
@@ -36,10 +37,13 @@ from torch_geometric.nn import GINEConv, HeteroConv
 
 from ams_gfn.data.enum import DeviceType, TerminalType
 from ams_gfn.gflownet.env import PlacementEnv
+from ams_gfn.gflownet.surrogate import resolve_surrogate_checkpoint
+from ams_gfn.utils.logging import get_logger
 
 # Edge types of the data pipeline's graph (CircuitHeteroDataConverter).
 PIN_EDGE = ("component", "connects_to", "net")
 PIN_EDGE_REVERSE = ("net", "connected_by", "component")
+logger = get_logger(__name__)
 
 
 def _mlp(i: int, h: int, o: int) -> nn.Sequential:
@@ -49,7 +53,7 @@ def _mlp(i: int, h: int, o: int) -> nn.Sequential:
 def _with_mask(values: Tensor, mask: Tensor | None, width: int) -> Tensor:
     """Symlog-scaled features followed by their missing-value mask.
 
-    Same input scaling as the surrogate GNN (``models.surrogate.PEXGNN``), so
+    Same input scaling as the surrogate GNN (``models.pex_gnn.PEXGNN``), so
     both read the converter's features the same way.
     """
     values = values.reshape(-1, width).float()
@@ -71,8 +75,9 @@ class CircuitGraphEncoder(nn.Module):
     surrogate GNN. Proximity edges are not used: the ConvNet sees where
     components are on the grid.
 
-    TODO: share the input encoders and layers with ``PEXGNN`` once the
-    surrogate model (PR #17) is merged.
+    Compatible static encoders and pin-message weights can be initialized from
+    a trained ``PEXGNN``. Placement-specific normalization and state heads remain
+    independently trainable because the policy adds dynamic placement features.
     """
 
     # Fixed graph inputs (registered as buffers in __init__).
@@ -91,6 +96,7 @@ class CircuitGraphEncoder(nn.Module):
         hidden: int,
         n_layers: int,
         num_component_models: int,
+        surrogate_checkpoint: str | None = None,
     ) -> None:
         """Store the fixed graph and build the encoders and GNN layers.
 
@@ -100,6 +106,8 @@ class CircuitGraphEncoder(nn.Module):
             hidden: Width of the node and edge embeddings.
             n_layers: Number of message-passing layers.
             num_component_models: Size of the component model vocabulary.
+            surrogate_checkpoint: Optional PEXGNN checkpoint to initialize compatible
+                graph encoder weights.
         """
         super().__init__()
         comp, net, pin = graph["component"], graph["net"], graph[PIN_EDGE]
@@ -156,6 +164,52 @@ class CircuitGraphEncoder(nn.Module):
             )
             for _ in range(n_layers)
         )
+        if surrogate_checkpoint:
+            self.initialize_from_surrogate(surrogate_checkpoint)
+
+    def initialize_from_surrogate(self, checkpoint_path: str | Path) -> None:
+        """Copy shape-compatible graph and pin encoders from a PEXGNN checkpoint."""
+        resolved = resolve_surrogate_checkpoint(checkpoint_path)
+        checkpoint = torch.load(resolved, map_location="cpu", weights_only=False)
+        source = checkpoint.get("model", checkpoint)
+        if "state_dict" in source:
+            source = source["state_dict"]
+        target = self.state_dict()
+        shared_names = {
+            "component_encoder": "component_encoder",
+            "device_type_embedding": "device_type_embedding",
+            "model_embedding": "model_embedding",
+            "net_encoder": "net_encoder",
+            "pin_edge_encoder": "edge_encoder",
+            "terminal_embedding": "terminal_embedding",
+        }
+        copied: dict[str, Tensor] = {}
+        for source_name, target_name in shared_names.items():
+            for suffix in ("weight", "bias"):
+                source_key = f"{source_name}.{suffix}"
+                target_key = f"{target_name}.{suffix}"
+                if (
+                    source_key in source
+                    and target_key in target
+                    and source[source_key].shape == target[target_key].shape
+                ):
+                    copied[target_key] = source[source_key]
+
+        for key, value in source.items():
+            if not key.startswith("convs.") or "near" in key:
+                continue
+            if key in target and value.shape == target[key].shape:
+                copied[key] = value
+        if not copied:
+            raise ValueError(
+                f"No compatible PEXGNN encoder weights found in {resolved}"
+            )
+        self.load_state_dict(copied, strict=False)
+        logger.info(
+            "Initialized %d policy graph tensors from PEXGNN checkpoint %s",
+            len(copied),
+            resolved,
+        )
 
     def forward(self, placement: Tensor) -> tuple[Tensor, Tensor]:
         """Encode a batch of placements of the circuit.
@@ -208,7 +262,12 @@ class StateEncoder(nn.Module):
     """Encodes a state into node embeddings, grid features and a state vector."""
 
     def __init__(
-        self, env: PlacementEnv, hidden: int, conv_channels: int, n_graph_layers: int
+        self,
+        env: PlacementEnv,
+        hidden: int,
+        conv_channels: int,
+        n_graph_layers: int,
+        surrogate_checkpoint: str | None = None,
     ) -> None:
         """Build the grid ConvNet, the circuit GNN and the fusion MLP."""
         super().__init__()
@@ -221,6 +280,7 @@ class StateEncoder(nn.Module):
             hidden,
             n_graph_layers,
             env.num_component_models,
+            surrogate_checkpoint=surrogate_checkpoint,
         )
         self.conv = nn.Sequential(
             nn.Conv2d(self.n_grid, c, 3, padding=1),
@@ -325,10 +385,17 @@ class PlacementNet(nn.Module):
         conv_channels: int = 16,
         n_graph_layers: int = 2,
         component_model: str = "learned",
+        surrogate_checkpoint: str | None = None,
     ) -> None:
         """Build the encoder and the three models."""
         super().__init__()
-        self.encoder = StateEncoder(env, hidden, conv_channels, n_graph_layers)
+        self.encoder = StateEncoder(
+            env,
+            hidden,
+            conv_channels,
+            n_graph_layers,
+            surrogate_checkpoint=surrogate_checkpoint,
+        )
         self.component_model = ComponentModel(hidden, component_model)
         self.spatial_model = SpatialModel(hidden, conv_channels)
         self.orientation_model = OrientationModel(hidden, env.n_orientations)
@@ -373,6 +440,7 @@ class PlacementPolicy(Policy):
         self.conv_channels = int(config.get("conv_channels", 16))
         self.n_graph_layers = int(config.get("n_graph_layers", 2))
         self.component_model = str(config.get("component_model", "learned"))
+        self.surrogate_checkpoint = config.get("surrogate_checkpoint")
 
     def instantiate(self) -> None:
         """Build ``PlacementNet`` for ``type: placement``, else defer to the library."""
@@ -385,5 +453,6 @@ class PlacementPolicy(Policy):
             conv_channels=self.conv_channels,
             n_graph_layers=self.n_graph_layers,
             component_model=self.component_model,
+            surrogate_checkpoint=self.surrogate_checkpoint,
         ).to(device=self.device, dtype=self.float)
         self.is_model = True

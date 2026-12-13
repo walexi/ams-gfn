@@ -1,0 +1,19 @@
+_target_: ams_gfn.gflownet.proxy.OsirisSurrogateProxy
+export: placement
+unroutable_energy: 2.0
+reward_function: exponential
+reward_function_kwargs:
+  beta: -20.0
+  alpha: 1.0
+reward_min: 0
+do_clip_rewards: true
+
+router:
+  osiris_root: /home/mila/o/onabolao/scratch/amsgfn/osiris/downloads/code/extracted/osiris
+  template_dir: null # Null generates a baseline from the selected SPICE and family const.
+  baseline_gds: null # Used only with a custom prepared template_dir.
+  pdk_dir: ${proxy.router.osiris_root}/0_install/pdk/SKY130_PDK
+  schematic2layout: ${proxy.router.osiris_root}/schematic2layout/schematic2layout
+  timeout_seconds: 600
+  require_lvs: true
+  tools_bin_dir: /home/mila/o/onabolao/scratch/amsgfn/osiris/tools/bin

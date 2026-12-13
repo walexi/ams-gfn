@@ -4,13 +4,14 @@ shared: null
 
 forward:
   type: placement
-  n_hid: 64
+  n_hid: ${model.hidden_dim}
   conv_channels: 16
-  n_graph_layers: 2
+  n_graph_layers: ${model.num_layers}
   # learned: component head; uniform: random component among the valid ones.
   component_model: learned
   checkpoint: null
   reload_ckpt: false
+  surrogate_checkpoint: ${surrogate.checkpoint}
 
 # null = uniform backward policy over the valid parents (1 with a fixed order).
 backward: null

@@ -9,6 +9,7 @@ from omegaconf import OmegaConf
 
 from ams_gfn.gflownet.policy import PlacementPolicy
 from ams_gfn.gflownet.proxy import HPWLProxy
+from ams_gfn.models.pex_gnn import PEXGNN
 
 
 @pytest.fixture
@@ -46,6 +47,47 @@ def test_backward_policy_falls_back_to_uniform(make_env):
     env = make_env()
     policy = PlacementPolicy(None, env, "cpu", 32)
     assert policy.type == "uniform" and not policy.is_model
+
+
+def test_policy_initializes_shared_encoders_from_pexgnn(make_env, tmp_path):
+    """Copy compatible PEXGNN graph weights into the placement state encoder."""
+    env = make_env()
+    surrogate = PEXGNN(
+        env.num_component_models,
+        hidden_dim=32,
+        num_layers=1,
+        dropout=0.0,
+    )
+    checkpoint = tmp_path / "best_model.ckpt"
+    torch.save({"model": surrogate.state_dict()}, checkpoint)
+    config = OmegaConf.create(
+        {
+            "type": "placement",
+            "n_hid": 32,
+            "conv_channels": 8,
+            "n_graph_layers": 1,
+            "surrogate_checkpoint": str(checkpoint),
+        }
+    )
+
+    policy = PlacementPolicy(config, env, "cpu", 32)
+
+    torch.testing.assert_close(
+        policy.model.encoder.graph.component_encoder.weight,
+        surrogate.component_encoder.weight,
+    )
+    torch.testing.assert_close(
+        policy.model.encoder.graph.edge_encoder.weight,
+        surrogate.pin_edge_encoder.weight,
+    )
+    surrogate_state = surrogate.state_dict()
+    graph_state = policy.model.encoder.graph.state_dict()
+    conv_key = next(
+        key
+        for key in surrogate_state
+        if key.startswith("convs.0.convs.") and "near" not in key
+    )
+    torch.testing.assert_close(graph_state[conv_key], surrogate_state[conv_key])
 
 
 def test_hpwl_proxy(make_env):
