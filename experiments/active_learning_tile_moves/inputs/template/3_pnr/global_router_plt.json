@@ -1,0 +1,2103 @@
+{
+    "Blocks": [
+        {
+            "Box": {
+                "LLx": 12900,
+                "LLy": 38640,
+                "Physical Layer": "null",
+                "URx": 69660,
+                "URy": 101640
+            },
+            "Height": 63000,
+            "Name": "X_C0",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 16010,
+                            "LLy": 42880,
+                            "Physical Layer": "M4",
+                            "URx": 65690,
+                            "URy": 44480
+                        }
+                    ],
+                    "Name": "MINUS"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 15940,
+                            "LLy": 46720,
+                            "Physical Layer": "M3",
+                            "URx": 16740,
+                            "URy": 95240
+                        }
+                    ],
+                    "Name": "PLUS"
+                }
+            ],
+            "Width": 56760
+        },
+        {
+            "Box": {
+                "LLx": 0,
+                "LLy": 10080,
+                "Physical Layer": "null",
+                "URx": 12900,
+                "URy": 101640
+            },
+            "Height": 91560,
+            "Name": "X_R0",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 8180,
+                            "LLy": 10640,
+                            "Physical Layer": "M2",
+                            "URx": 12460,
+                            "URy": 11200
+                        }
+                    ],
+                    "Name": "MINUS"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 440,
+                            "LLy": 10640,
+                            "Physical Layer": "M2",
+                            "URx": 4720,
+                            "URy": 11200
+                        }
+                    ],
+                    "Name": "PLUS"
+                }
+            ],
+            "Width": 12900
+        },
+        {
+            "Box": {
+                "LLx": 36980,
+                "LLy": 19320,
+                "Physical Layer": "null",
+                "URx": 49880,
+                "URy": 38640
+            },
+            "Height": 19320,
+            "Name": "X_M10",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 42600,
+                            "LLy": 21520,
+                            "Physical Layer": "M3",
+                            "URx": 43400,
+                            "URy": 30560
+                        }
+                    ],
+                    "Name": "D"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 43460,
+                            "LLy": 22360,
+                            "Physical Layer": "M3",
+                            "URx": 44260,
+                            "URy": 34760
+                        }
+                    ],
+                    "Name": "S"
+                }
+            ],
+            "Width": 12900
+        },
+        {
+            "Box": {
+                "LLx": 57620,
+                "LLy": 0,
+                "Physical Layer": "null",
+                "URx": 72240,
+                "URy": 19320
+            },
+            "Height": 19320,
+            "Name": "X_M4",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 64960,
+                            "LLy": 8080,
+                            "Physical Layer": "M3",
+                            "URx": 65760,
+                            "URy": 17120
+                        }
+                    ],
+                    "Name": "D"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 64100,
+                            "LLy": 3880,
+                            "Physical Layer": "M3",
+                            "URx": 64900,
+                            "URy": 16280
+                        }
+                    ],
+                    "Name": "S"
+                }
+            ],
+            "Width": 14620
+        },
+        {
+            "Box": {
+                "LLx": 17200,
+                "LLy": 0,
+                "Physical Layer": "null",
+                "URx": 30100,
+                "URy": 19320
+            },
+            "Height": 19320,
+            "Name": "X_M8",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 23680,
+                            "LLy": 8080,
+                            "Physical Layer": "M3",
+                            "URx": 24480,
+                            "URy": 17120
+                        }
+                    ],
+                    "Name": "D"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 22820,
+                            "LLy": 3880,
+                            "Physical Layer": "M3",
+                            "URx": 23620,
+                            "URy": 16280
+                        }
+                    ],
+                    "Name": "S"
+                }
+            ],
+            "Width": 12900
+        },
+        {
+            "Box": {
+                "LLx": 30100,
+                "LLy": 0,
+                "Physical Layer": "null",
+                "URx": 43000,
+                "URy": 19320
+            },
+            "Height": 19320,
+            "Name": "X_M1",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 35780,
+                            "LLy": 16520,
+                            "Physical Layer": "M2",
+                            "URx": 38180,
+                            "URy": 17080
+                        }
+                    ],
+                    "Name": "D"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 35780,
+                            "LLy": 8120,
+                            "Physical Layer": "M2",
+                            "URx": 38180,
+                            "URy": 8680
+                        }
+                    ],
+                    "Name": "G"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 35720,
+                            "LLy": 3880,
+                            "Physical Layer": "M3",
+                            "URx": 36520,
+                            "URy": 16280
+                        }
+                    ],
+                    "Name": "S"
+                }
+            ],
+            "Width": 12900
+        },
+        {
+            "Box": {
+                "LLx": 25800,
+                "LLy": 19320,
+                "Physical Layer": "null",
+                "URx": 36980,
+                "URy": 38640
+            },
+            "Height": 19320,
+            "Name": "X_M6",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 28900,
+                            "LLy": 35840,
+                            "Physical Layer": "M2",
+                            "URx": 31300,
+                            "URy": 36400
+                        }
+                    ],
+                    "Name": "D"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 28900,
+                            "LLy": 27440,
+                            "Physical Layer": "M2",
+                            "URx": 31300,
+                            "URy": 28000
+                        }
+                    ],
+                    "Name": "G"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 31420,
+                            "LLy": 23200,
+                            "Physical Layer": "M3",
+                            "URx": 32220,
+                            "URy": 35600
+                        }
+                    ],
+                    "Name": "S"
+                }
+            ],
+            "Width": 11180
+        },
+        {
+            "Box": {
+                "LLx": 43000,
+                "LLy": 0,
+                "Physical Layer": "null",
+                "URx": 57620,
+                "URy": 19320
+            },
+            "Height": 19320,
+            "Name": "X_M3",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 48680,
+                            "LLy": 16520,
+                            "Physical Layer": "M2",
+                            "URx": 52800,
+                            "URy": 17080
+                        }
+                    ],
+                    "Name": "D"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 48680,
+                            "LLy": 8120,
+                            "Physical Layer": "M2",
+                            "URx": 52800,
+                            "URy": 8680
+                        }
+                    ],
+                    "Name": "G"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 49480,
+                            "LLy": 3880,
+                            "Physical Layer": "M3",
+                            "URx": 50280,
+                            "URy": 16280
+                        }
+                    ],
+                    "Name": "S"
+                }
+            ],
+            "Width": 14620
+        },
+        {
+            "Box": {
+                "LLx": 12900,
+                "LLy": 19320,
+                "Physical Layer": "null",
+                "URx": 25800,
+                "URy": 38640
+            },
+            "Height": 19320,
+            "Name": "X_M5",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 17720,
+                            "LLy": 35840,
+                            "Physical Layer": "M2",
+                            "URx": 20120,
+                            "URy": 36400
+                        }
+                    ],
+                    "Name": "D"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 17720,
+                            "LLy": 27440,
+                            "Physical Layer": "M2",
+                            "URx": 20120,
+                            "URy": 28000
+                        }
+                    ],
+                    "Name": "G"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 19380,
+                            "LLy": 23200,
+                            "Physical Layer": "M3",
+                            "URx": 20180,
+                            "URy": 35600
+                        }
+                    ],
+                    "Name": "S"
+                }
+            ],
+            "Width": 12900
+        },
+        {
+            "Box": {
+                "LLx": 61060,
+                "LLy": 19320,
+                "Physical Layer": "null",
+                "URx": 72240,
+                "URy": 38640
+            },
+            "Height": 19320,
+            "Name": "X_M0",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 64160,
+                            "LLy": 34160,
+                            "Physical Layer": "M2",
+                            "URx": 66560,
+                            "URy": 34720
+                        }
+                    ],
+                    "Name": "B"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 64160,
+                            "LLy": 21560,
+                            "Physical Layer": "M2",
+                            "URx": 66560,
+                            "URy": 22120
+                        }
+                    ],
+                    "Name": "D"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 64160,
+                            "LLy": 29960,
+                            "Physical Layer": "M2",
+                            "URx": 66560,
+                            "URy": 30520
+                        }
+                    ],
+                    "Name": "G"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 65020,
+                            "LLy": 22400,
+                            "Physical Layer": "M2",
+                            "URx": 67420,
+                            "URy": 22960
+                        }
+                    ],
+                    "Name": "S"
+                }
+            ],
+            "Width": 11180
+        },
+        {
+            "Box": {
+                "LLx": 49880,
+                "LLy": 19320,
+                "Physical Layer": "null",
+                "URx": 61060,
+                "URy": 38640
+            },
+            "Height": 19320,
+            "Name": "X_M2",
+            "Pins": [
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 52980,
+                            "LLy": 34160,
+                            "Physical Layer": "M2",
+                            "URx": 55380,
+                            "URy": 34720
+                        }
+                    ],
+                    "Name": "B"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 52980,
+                            "LLy": 21560,
+                            "Physical Layer": "M2",
+                            "URx": 55380,
+                            "URy": 22120
+                        }
+                    ],
+                    "Name": "D"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 52980,
+                            "LLy": 29960,
+                            "Physical Layer": "M2",
+                            "URx": 55380,
+                            "URy": 30520
+                        }
+                    ],
+                    "Name": "G"
+                },
+                {
+                    "Internal Metal": [
+                        {
+                            "LLx": 53840,
+                            "LLy": 22400,
+                            "Physical Layer": "M2",
+                            "URx": 56240,
+                            "URy": 22960
+                        }
+                    ],
+                    "Name": "S"
+                }
+            ],
+            "Width": 11180
+        }
+    ],
+    "Cell Name": "MILLER_OTA_422",
+    "Cell box": {
+        "LLx": 0,
+        "LLy": 0,
+        "Physical Layer": "null",
+        "URx": 72240,
+        "URy": 101640
+    },
+    "Gcell": [
+        {
+            "Physical Layer": 0,
+            "x": 8600,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 8600,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 0,
+            "x": 8600,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 0,
+            "x": 8600,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 0,
+            "x": 8600,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 0,
+            "x": 8600,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 8600,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 0,
+            "x": 25800,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 25800,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 0,
+            "x": 25800,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 0,
+            "x": 25800,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 0,
+            "x": 25800,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 0,
+            "x": 25800,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 25800,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 0,
+            "x": 43000,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 43000,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 0,
+            "x": 43000,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 0,
+            "x": 43000,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 0,
+            "x": 43000,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 0,
+            "x": 43000,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 43000,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 0,
+            "x": 60200,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 60200,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 0,
+            "x": 60200,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 0,
+            "x": 60200,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 0,
+            "x": 60200,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 0,
+            "x": 60200,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 60200,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 0,
+            "x": 70520,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 70520,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 0,
+            "x": 70520,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 0,
+            "x": 70520,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 0,
+            "x": 70520,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 0,
+            "x": 70520,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 0,
+            "x": 70520,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 1,
+            "x": 8600,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 8600,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 1,
+            "x": 8600,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 1,
+            "x": 8600,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 1,
+            "x": 8600,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 1,
+            "x": 8600,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 8600,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 1,
+            "x": 25800,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 25800,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 1,
+            "x": 25800,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 1,
+            "x": 25800,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 1,
+            "x": 25800,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 1,
+            "x": 25800,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 25800,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 1,
+            "x": 43000,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 43000,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 1,
+            "x": 43000,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 1,
+            "x": 43000,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 1,
+            "x": 43000,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 1,
+            "x": 43000,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 43000,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 1,
+            "x": 60200,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 60200,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 1,
+            "x": 60200,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 1,
+            "x": 60200,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 1,
+            "x": 60200,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 1,
+            "x": 60200,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 60200,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 1,
+            "x": 70520,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 70520,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 1,
+            "x": 70520,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 1,
+            "x": 70520,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 1,
+            "x": 70520,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 1,
+            "x": 70520,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 1,
+            "x": 70520,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 2,
+            "x": 8600,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 8600,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 2,
+            "x": 8600,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 2,
+            "x": 8600,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 2,
+            "x": 8600,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 2,
+            "x": 8600,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 8600,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 2,
+            "x": 25800,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 25800,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 2,
+            "x": 25800,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 2,
+            "x": 25800,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 2,
+            "x": 25800,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 2,
+            "x": 25800,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 25800,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 2,
+            "x": 43000,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 43000,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 2,
+            "x": 43000,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 2,
+            "x": 43000,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 2,
+            "x": 43000,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 2,
+            "x": 43000,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 43000,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 2,
+            "x": 60200,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 60200,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 2,
+            "x": 60200,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 2,
+            "x": 60200,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 2,
+            "x": 60200,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 2,
+            "x": 60200,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 60200,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 2,
+            "x": 70520,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 70520,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 2,
+            "x": 70520,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 2,
+            "x": 70520,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 2,
+            "x": 70520,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 2,
+            "x": 70520,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 2,
+            "x": 70520,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 3,
+            "x": 8600,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 8600,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 3,
+            "x": 8600,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 3,
+            "x": 8600,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 3,
+            "x": 8600,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 3,
+            "x": 8600,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 8600,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 3,
+            "x": 25800,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 25800,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 3,
+            "x": 25800,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 3,
+            "x": 25800,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 3,
+            "x": 25800,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 3,
+            "x": 25800,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 25800,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 3,
+            "x": 43000,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 43000,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 3,
+            "x": 43000,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 3,
+            "x": 43000,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 3,
+            "x": 43000,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 3,
+            "x": 43000,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 43000,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 3,
+            "x": 60200,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 60200,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 3,
+            "x": 60200,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 3,
+            "x": 60200,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 3,
+            "x": 60200,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 3,
+            "x": 60200,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 60200,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 3,
+            "x": 70520,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 70520,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 3,
+            "x": 70520,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 3,
+            "x": 70520,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 3,
+            "x": 70520,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 3,
+            "x": 70520,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 3,
+            "x": 70520,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 4,
+            "x": 8600,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 8600,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 4,
+            "x": 8600,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 4,
+            "x": 8600,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 4,
+            "x": 8600,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 4,
+            "x": 8600,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 8600,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 4,
+            "x": 25800,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 25800,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 4,
+            "x": 25800,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 4,
+            "x": 25800,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 4,
+            "x": 25800,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 4,
+            "x": 25800,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 25800,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 4,
+            "x": 43000,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 43000,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 4,
+            "x": 43000,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 4,
+            "x": 43000,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 4,
+            "x": 43000,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 4,
+            "x": 43000,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 43000,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 4,
+            "x": 60200,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 60200,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 4,
+            "x": 60200,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 4,
+            "x": 60200,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 4,
+            "x": 60200,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 4,
+            "x": 60200,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 60200,
+            "y": 101220
+        },
+        {
+            "Physical Layer": 4,
+            "x": 70520,
+            "y": 8400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 70520,
+            "y": 25200
+        },
+        {
+            "Physical Layer": 4,
+            "x": 70520,
+            "y": 42000
+        },
+        {
+            "Physical Layer": 4,
+            "x": 70520,
+            "y": 58800
+        },
+        {
+            "Physical Layer": 4,
+            "x": 70520,
+            "y": 75600
+        },
+        {
+            "Physical Layer": 4,
+            "x": 70520,
+            "y": 92400
+        },
+        {
+            "Physical Layer": 4,
+            "x": 70520,
+            "y": 101220
+        }
+    ],
+    "Glbaol_Routes": [
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 3,
+                    "llx": 25800,
+                    "lly": 42000,
+                    "urx": 25800,
+                    "ury": 42000
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 2,
+                    "llx": 25800,
+                    "lly": 42000,
+                    "urx": 25800,
+                    "ury": 42000
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 25800,
+                    "lly": 42000,
+                    "urx": 25800,
+                    "ury": 42000
+                }
+            ],
+            "name": "OUT",
+            "terminals": [
+                {
+                    "Physical Layer": 1,
+                    "x": 25800,
+                    "y": 42000
+                },
+                {
+                    "Physical Layer": 3,
+                    "x": 8600,
+                    "y": 42000
+                },
+                {
+                    "Physical Layer": 3,
+                    "x": 25800,
+                    "y": 42000
+                },
+                {
+                    "Physical Layer": 3,
+                    "x": 43000,
+                    "y": 42000
+                },
+                {
+                    "Physical Layer": 3,
+                    "x": 60200,
+                    "y": 42000
+                }
+            ]
+        },
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 2,
+                    "llx": 8600,
+                    "lly": 42000,
+                    "urx": 8600,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 2,
+                    "llx": 8600,
+                    "lly": 25200,
+                    "urx": 8600,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 8600,
+                    "lly": 8400,
+                    "urx": 8600,
+                    "ury": 8400
+                }
+            ],
+            "name": "NET12",
+            "terminals": [
+                {
+                    "Physical Layer": 1,
+                    "x": 8600,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 8600,
+                    "y": 42000
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 8600,
+                    "y": 58800
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 8600,
+                    "y": 75600
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 8600,
+                    "y": 92400
+                }
+            ]
+        },
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 1,
+                    "Physical Layer ur": 2,
+                    "llx": 8600,
+                    "lly": 8400,
+                    "urx": 8600,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 3,
+                    "llx": 8600,
+                    "lly": 8400,
+                    "urx": 8600,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 4,
+                    "llx": 8600,
+                    "lly": 8400,
+                    "urx": 8600,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 4,
+                    "Physical Layer ur": 4,
+                    "llx": 8600,
+                    "lly": 8400,
+                    "urx": 8600,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 4,
+                    "Physical Layer ur": 3,
+                    "llx": 8600,
+                    "lly": 25200,
+                    "urx": 8600,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 3,
+                    "llx": 8600,
+                    "lly": 25200,
+                    "urx": 25800,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 2,
+                    "llx": 25800,
+                    "lly": 25200,
+                    "urx": 25800,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 25800,
+                    "lly": 25200,
+                    "urx": 25800,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 3,
+                    "llx": 25800,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 2,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 1,
+                    "Physical Layer ur": 1,
+                    "llx": 60200,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 25200
+                }
+            ],
+            "name": "OUT1",
+            "terminals": [
+                {
+                    "Physical Layer": 1,
+                    "x": 8600,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 25800,
+                    "y": 25200
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 43000,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 43000,
+                    "y": 25200
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 60200,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 60200,
+                    "y": 25200
+                }
+            ]
+        },
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 1,
+                    "Physical Layer ur": 0,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 0,
+                    "Physical Layer ur": 0,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 0,
+                    "Physical Layer ur": 1,
+                    "llx": 43000,
+                    "lly": 8400,
+                    "urx": 43000,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 1,
+                    "Physical Layer ur": 1,
+                    "llx": 43000,
+                    "lly": 8400,
+                    "urx": 25800,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 1,
+                    "Physical Layer ur": 2,
+                    "llx": 25800,
+                    "lly": 8400,
+                    "urx": 25800,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 25800,
+                    "lly": 25200,
+                    "urx": 25800,
+                    "ury": 25200
+                }
+            ],
+            "name": "VBIAS",
+            "terminals": [
+                {
+                    "Physical Layer": 1,
+                    "x": 25800,
+                    "y": 25200
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 43000,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 25800,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 25800,
+                    "y": 25200
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 43000,
+                    "y": 25200
+                }
+            ]
+        },
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 3,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 4,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 4,
+                    "Physical Layer ur": 4,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 4,
+                    "Physical Layer ur": 3,
+                    "llx": 43000,
+                    "lly": 8400,
+                    "urx": 43000,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 2,
+                    "llx": 43000,
+                    "lly": 8400,
+                    "urx": 43000,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 3,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 25800,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 2,
+                    "llx": 25800,
+                    "lly": 25200,
+                    "urx": 25800,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 3,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 2,
+                    "llx": 60200,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 2,
+                    "llx": 60200,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 42000
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 60200,
+                    "lly": 42000,
+                    "urx": 60200,
+                    "ury": 42000
+                }
+            ],
+            "name": "GND",
+            "terminals": [
+                {
+                    "Physical Layer": 1,
+                    "x": 60200,
+                    "y": 42000
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 25800,
+                    "y": 25200
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 25800,
+                    "y": 42000
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 43000,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 43000,
+                    "y": 25200
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 43000,
+                    "y": 42000
+                }
+            ]
+        },
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 60200,
+                    "lly": 8400,
+                    "urx": 60200,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 60200,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 25200
+                }
+            ],
+            "name": "NET10",
+            "terminals": [
+                {
+                    "Physical Layer": 1,
+                    "x": 43000,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 60200,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 60200,
+                    "y": 25200
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 60200,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 60200,
+                    "y": 25200
+                }
+            ]
+        },
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 3,
+                    "llx": 60200,
+                    "lly": 8400,
+                    "urx": 60200,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 3,
+                    "llx": 60200,
+                    "lly": 8400,
+                    "urx": 43000,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 2,
+                    "llx": 43000,
+                    "lly": 8400,
+                    "urx": 43000,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 3,
+                    "llx": 43000,
+                    "lly": 8400,
+                    "urx": 25800,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 2,
+                    "llx": 25800,
+                    "lly": 8400,
+                    "urx": 25800,
+                    "ury": 8400
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 2,
+                    "llx": 25800,
+                    "lly": 8400,
+                    "urx": 25800,
+                    "ury": 25200
+                }
+            ],
+            "name": "VDD",
+            "terminals": [
+                {
+                    "Physical Layer": 2,
+                    "x": 25800,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 25800,
+                    "y": 25200
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 25800,
+                    "y": 42000
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 43000,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 2,
+                    "x": 60200,
+                    "y": 8400
+                }
+            ]
+        },
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 1,
+                    "Physical Layer ur": 1,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 1,
+                    "Physical Layer ur": 2,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 3,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 43000,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 3,
+                    "llx": 43000,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 3,
+                    "Physical Layer ur": 2,
+                    "llx": 60200,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 25200
+                },
+                {
+                    "Physical Layer ll": 2,
+                    "Physical Layer ur": 1,
+                    "llx": 60200,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 25200
+                }
+            ],
+            "name": "NET11",
+            "terminals": [
+                {
+                    "Physical Layer": 1,
+                    "x": 43000,
+                    "y": 8400
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 43000,
+                    "y": 25200
+                },
+                {
+                    "Physical Layer": 1,
+                    "x": 60200,
+                    "y": 25200
+                }
+            ]
+        },
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 1,
+                    "Physical Layer ur": 1,
+                    "llx": 60200,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 25200
+                }
+            ],
+            "name": "INM",
+            "terminals": [
+                {
+                    "Physical Layer": 1,
+                    "x": 60200,
+                    "y": 25200
+                }
+            ]
+        },
+        {
+            "global_path": [
+                {
+                    "Physical Layer ll": 1,
+                    "Physical Layer ur": 1,
+                    "llx": 60200,
+                    "lly": 25200,
+                    "urx": 60200,
+                    "ury": 25200
+                }
+            ],
+            "name": "INP",
+            "terminals": [
+                {
+                    "Physical Layer": 1,
+                    "x": 60200,
+                    "y": 25200
+                }
+            ]
+        }
+    ],
+    "Istop": true,
+    "Units": "0.5nm"
+}

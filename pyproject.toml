@@ -56,9 +56,17 @@ ignore_missing_imports = true
 [tool.ruff]
 line-length = 88
 target-version = "py313"
+# OSIRIS's own scripts, copied as experiment inputs.
+extend-exclude = ["experiments/*/inputs"]
+# Apply the excludes to files that pre-commit passes explicitly.
+force-exclude = true
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "D"]
+
+[tool.ruff.lint.per-file-ignores]
+# Experiment scripts: keep error checks (F), skip docstring and style rules.
+"experiments/**" = ["D", "E402", "E501", "E731", "E741"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

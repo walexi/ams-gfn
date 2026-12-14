@@ -1,0 +1,251 @@
+2026-12-10 19:21:20 align.main INFO : Reading netlist: /w/base/miller_ota_422.sp subckt=MILLER_OTA_422, flat=0
+2026-12-10 19:21:20 align.compiler.compiler INFO : Starting topology identification...
+2026-12-10 19:21:20 align.compiler.user_const INFO : Reading constraint file: [PosixPath('/w/base/miller_ota_422.const.json')]
+2026-12-10 19:21:20 align.compiler.compiler INFO : Power and ground nets not found. Power grid will not be constructed.
+2026-12-10 19:21:20 align.compiler.compiler INFO : Completed topology identification.
+2026-12-10 19:21:20 align.cell_fabric.remove_duplicates WARNING : -864 not in self.store_scan_lines[M3]. Skipping...
+2026-12-10 19:21:20 align.cell_fabric.remove_duplicates WARNING : -864 not in self.store_scan_lines[M5]. Skipping...
+2026-12-10 19:21:20 align.cell_fabric.remove_duplicates ERROR : Found errors: SHORT: 0 OPEN: 2 DIFFERENT WIDTH: 0
+2026-12-10 19:21:21 align.pnr.main INFO : Running Place & Route for MILLER_OTA_422
+2026-12-10 19:21:21 align.pnr.build_pnr_model INFO : Reading contraint json file MILLER_OTA_422.pnr.const.json
+2026-12-10 19:21:21 align.pnr.build_pnr_model INFO : Reading contraint json file MILLER_OTA_422.pnr.const.json
+2026-12-10 19:21:21 align.pnr.placer INFO : Starting bottom-up placement on MILLER_OTA_422 0
+2026-12-10 19:21:21 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : Required 1 perturbations to generate a feasible solution.
+2026-12-10 19:21:27 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : ..... 10 %
+2026-12-10 19:21:33 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : ..... 20 %
+2026-12-10 19:21:38 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : ..... 30 %
+2026-12-10 19:21:44 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : ..... 40 %
+2026-12-10 19:21:49 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : ..... 50 %
+2026-12-10 19:21:54 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : ..... 60 %
+2026-12-10 19:21:59 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : ..... 70 %
+2026-12-10 19:22:04 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : ..... 80 %
+2026-12-10 19:22:09 PnR.placer.Placer.PlacementCoreAspectRatio_ILP INFO : ..... 90 %
+2026-12-10 19:22:14 align.pnr.build_pnr_model INFO : Reading contraint json file MILLER_OTA_422.pnr.const.json
+2026-12-10 19:22:15 align.pnr.router INFO : Starting top_down routing on MILLER_OTA_422 0 restricted to None
+2026-12-10 19:22:15 PnR.router.Router.RouteWork INFO : GcellGlobalRouter: MILLER_OTA_422
+2026-12-10 19:22:15 PnR.router.Router.RouteWork INFO : GcellDetailRouter: MILLER_OTA_422
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Grid.Map_from_seg2gridseg_pin_detail INFO : Setting margin = grid_unit_x / 2 -> 860 / 2 = 430
+2026-12-10 19:22:15 PnR.router.Router.RouteWork INFO : Create power grid: MILLER_OTA_422
+2026-12-10 19:22:15 PnR.router.Router.RouteWork INFO : Power routing MILLER_OTA_422
+2026-12-10 19:22:15 align.pnr.checkers ERROR : Off grid:blockPin M4 OUT [16010, 42880, 65690, 44480] 49680 1600: 21840 doesn't land on grid, lb and ub are: ((17, 0), (17, 1))
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer CapMIMContact not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer CapMIMLayer not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : Layer Li_res not in OrderedDict([('M1', 'v'), ('M2', 'h'), ('V1', '*'), ('M3', 'v'), ('V2', '*'), ('M4', 'h'), ('V3', '*'), ('M5', 'v'), ('V4', '*'), ('M6', 'h'), ('V5', '*'), ('Poly', 'v'), ('Fin', 'h'), ('Diff', 'h'), ('Tap', 'v'), ('Npc', 'h'), ('V0', '*'), ('Lvt', 'h'), ('Hvt', 'h')])
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : 16336 not in self.store_scan_lines[M3]. Skipping...
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates WARNING : 16336 not in self.store_scan_lines[M5]. Skipping...
+2026-12-10 19:22:15 align.cell_fabric.remove_duplicates ERROR : Found errors: SHORT: 0 OPEN: 5 DIFFERENT WIDTH: 50
+2026-12-10 19:22:15 align.pnr.main INFO : OUTPUT json at /w/base/3_pnr/MILLER_OTA_422_0.json
+2026-12-10 19:22:15 align.pnr.main ERROR : 6 LVS / DRC errors found !!!
+2026-12-10 19:22:15 align.pnr.main INFO : OUTPUT error file at /w/base/3_pnr/MILLER_OTA_422_0.errors
+2026-12-10 19:22:15 align.pnr.main INFO : OUTPUT gds.json /w/base/3_pnr/MILLER_OTA_422_0.python.gds.json
