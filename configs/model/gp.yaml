@@ -1,0 +1,11 @@
+# GP surrogate for active learning (ams_gfn.models.gp.GPSurrogate).
+# One GP per circuit instance, should be fitted on the per-tile moves and the 3 PEX bands. The training script calls gp.fit(x, y) on all
+# the data at once instead of the mini-batch training loop.
+_target_: ams_gfn.models.gp.GPSurrogate
+# Number of outputs: one per PEX band.
+n_targets: 3
+# Kernel: rbf (BoTorch's default) or matern52.
+kernel: rbf
+# BoTorch's lengthscale prior, which scales with the number of inputs
+# (Hvarfner et al., 2024). false: lengthscales by maximum likelihood alone.
+lengthscale_prior: true
