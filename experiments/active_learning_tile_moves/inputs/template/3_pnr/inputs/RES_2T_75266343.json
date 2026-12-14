@@ -1,0 +1,320 @@
+{
+  "bbox": [
+    0,
+    0,
+    6450,
+    45780
+  ],
+  "globalRoutes": [],
+  "globalRouteGrid": [],
+  "terminals": [
+    {
+      "netName": "boundary",
+      "layer": "Boundary",
+      "rect": [
+        0,
+        0,
+        6450,
+        45780
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": "Rboundary",
+      "layer": "Rboundary",
+      "rect": [
+        1720,
+        0,
+        6020,
+        45780
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "PLUS",
+      "rect": [
+        2025,
+        195,
+        2275,
+        45585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2025,
+        45235,
+        2705,
+        45485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2455,
+        195,
+        2705,
+        45585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2455,
+        295,
+        3135,
+        545
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2885,
+        195,
+        3135,
+        45585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2885,
+        45235,
+        3565,
+        45485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        3315,
+        195,
+        3565,
+        45585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        3315,
+        295,
+        3995,
+        545
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        3745,
+        195,
+        3995,
+        45585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        3745,
+        45235,
+        4425,
+        45485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "MINUS",
+      "rect": [
+        4175,
+        195,
+        4425,
+        45585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "PLUS",
+      "rect": [
+        220,
+        280,
+        2360,
+        560
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "MINUS",
+      "rect": [
+        4090,
+        280,
+        6230,
+        560
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "V1",
+      "netName": "PLUS",
+      "rect": [
+        2065,
+        335,
+        2235,
+        505
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "MINUS",
+      "rect": [
+        4215,
+        335,
+        4385,
+        505
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        2025,
+        615,
+        2275,
+        45585
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        2025,
+        45235,
+        2705,
+        45485
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        2455,
+        195,
+        2705,
+        45585
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        2455,
+        295,
+        3135,
+        545
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        2885,
+        195,
+        3135,
+        45585
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        2885,
+        45235,
+        3565,
+        45485
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        3315,
+        195,
+        3565,
+        45585
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        3315,
+        295,
+        3995,
+        545
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        3745,
+        195,
+        3995,
+        45585
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        3745,
+        45235,
+        4425,
+        45485
+      ],
+      "netType": "res"
+    },
+    {
+      "layer": "Li_res",
+      "netName": null,
+      "rect": [
+        4175,
+        615,
+        4425,
+        45585
+      ],
+      "netType": "res"
+    }
+  ]
+}

@@ -1,0 +1,7731 @@
+{
+  "bbox": [
+    0,
+    0,
+    36120,
+    50820
+  ],
+  "globalRoutes": [],
+  "globalRouteGrid": [],
+  "terminals": [
+    {
+      "layer": "Outline",
+      "netName": null,
+      "netType": "drawing",
+      "rect": [
+        0,
+        0,
+        36120,
+        50820
+      ]
+    },
+    {
+      "netName": "X_C0/Boundary",
+      "layer": "Boundary",
+      "rect": [
+        6450,
+        19320,
+        34830,
+        50820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": "X_R0/boundary",
+      "layer": "Boundary",
+      "rect": [
+        0,
+        5040,
+        6450,
+        50820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": "X_R0/Rboundary",
+      "layer": "Rboundary",
+      "rect": [
+        1720,
+        5040,
+        6020,
+        50820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nselect",
+      "rect": [
+        19780,
+        10500,
+        23220,
+        16380
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Pselect",
+      "rect": [
+        19780,
+        16380,
+        23220,
+        18060
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Boundary",
+      "rect": [
+        18490,
+        9660,
+        24940,
+        19320
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Pselect",
+      "rect": [
+        30530,
+        2940,
+        34830,
+        8820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nwell",
+      "rect": [
+        30530,
+        1260,
+        34830,
+        8820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nselect",
+      "rect": [
+        30530,
+        1260,
+        34830,
+        2940
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Boundary",
+      "rect": [
+        28810,
+        0,
+        36120,
+        9660
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Pselect",
+      "rect": [
+        10320,
+        2940,
+        13760,
+        8820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nwell",
+      "rect": [
+        10320,
+        1260,
+        13760,
+        8820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nselect",
+      "rect": [
+        10320,
+        1260,
+        13760,
+        2940
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Boundary",
+      "rect": [
+        8600,
+        0,
+        15050,
+        9660
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nselect",
+      "rect": [
+        16770,
+        2940,
+        20210,
+        8820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Pselect",
+      "rect": [
+        16770,
+        1260,
+        20210,
+        2940
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Boundary",
+      "rect": [
+        15050,
+        0,
+        21500,
+        9660
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nselect",
+      "rect": [
+        14190,
+        12600,
+        16770,
+        18480
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Pselect",
+      "rect": [
+        14190,
+        10920,
+        16770,
+        12600
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Boundary",
+      "rect": [
+        12900,
+        9660,
+        18490,
+        19320
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Pselect",
+      "rect": [
+        23220,
+        2940,
+        27520,
+        8820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nwell",
+      "rect": [
+        23220,
+        1260,
+        27520,
+        8820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nselect",
+      "rect": [
+        23220,
+        1260,
+        27520,
+        2940
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Boundary",
+      "rect": [
+        21500,
+        0,
+        28810,
+        9660
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Pselect",
+      "rect": [
+        7740,
+        12600,
+        11180,
+        18480
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nwell",
+      "rect": [
+        7740,
+        10920,
+        11180,
+        18480
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nselect",
+      "rect": [
+        7740,
+        10920,
+        11180,
+        12600
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Boundary",
+      "rect": [
+        6450,
+        9660,
+        12900,
+        19320
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nselect",
+      "rect": [
+        31820,
+        10500,
+        34400,
+        16380
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Pselect",
+      "rect": [
+        31820,
+        16380,
+        34400,
+        18060
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Boundary",
+      "rect": [
+        30530,
+        9660,
+        36120,
+        19320
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Nselect",
+      "rect": [
+        26230,
+        10500,
+        28810,
+        16380
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Pselect",
+      "rect": [
+        26230,
+        16380,
+        28810,
+        18060
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": null,
+      "layer": "Boundary",
+      "rect": [
+        24940,
+        9660,
+        30530,
+        19320
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        2025,
+        5235,
+        2275,
+        50625
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2025,
+        50275,
+        2705,
+        50525
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2455,
+        5235,
+        2705,
+        50625
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2455,
+        5335,
+        3135,
+        5585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2885,
+        5235,
+        3135,
+        50625
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        2885,
+        50275,
+        3565,
+        50525
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        3315,
+        5235,
+        3565,
+        50625
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        3315,
+        5335,
+        3995,
+        5585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        3745,
+        5235,
+        3995,
+        50625
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": null,
+      "rect": [
+        3745,
+        50275,
+        4425,
+        50525
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET12",
+      "rect": [
+        4175,
+        5235,
+        4425,
+        50625
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        20945,
+        10750,
+        21195,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        20945,
+        14530,
+        21195,
+        15710
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        20945,
+        16630,
+        21195,
+        17810
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        20515,
+        10750,
+        20765,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        21375,
+        10750,
+        21625,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        21805,
+        10750,
+        22055,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        21805,
+        14530,
+        22055,
+        15710
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        21805,
+        16630,
+        22055,
+        17810
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        22235,
+        10750,
+        22485,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        33415,
+        1510,
+        33665,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        33415,
+        3610,
+        33665,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        33415,
+        4870,
+        33665,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET11",
+      "rect": [
+        33415,
+        10750,
+        33665,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        33845,
+        4870,
+        34095,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        32985,
+        4870,
+        33235,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        32985,
+        10750,
+        33235,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "INM",
+      "rect": [
+        32985,
+        14530,
+        33235,
+        15710
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        32985,
+        16630,
+        33235,
+        17810
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        32555,
+        1510,
+        32805,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        32555,
+        3610,
+        32805,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        32555,
+        4870,
+        32805,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET11",
+      "rect": [
+        32555,
+        10750,
+        32805,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        32125,
+        4870,
+        32375,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        31695,
+        1510,
+        31945,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        31695,
+        3610,
+        31945,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        31695,
+        4870,
+        31945,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        31265,
+        4870,
+        31515,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        12345,
+        1510,
+        12595,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        12345,
+        3610,
+        12595,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        12345,
+        4870,
+        12595,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        12775,
+        4870,
+        13025,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        11915,
+        4870,
+        12165,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        11485,
+        1510,
+        11735,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        11485,
+        3610,
+        11735,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        11485,
+        4870,
+        11735,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        11055,
+        4870,
+        11305,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        18795,
+        1510,
+        19045,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        18795,
+        3610,
+        19045,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET11",
+      "rect": [
+        18795,
+        4870,
+        19045,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        19225,
+        4870,
+        19475,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        18365,
+        4870,
+        18615,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        17935,
+        1510,
+        18185,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        17935,
+        3610,
+        18185,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET11",
+      "rect": [
+        17935,
+        4870,
+        18185,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        17505,
+        4870,
+        17755,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        15355,
+        11170,
+        15605,
+        12350
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        15355,
+        13270,
+        15605,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT",
+      "rect": [
+        15355,
+        14530,
+        15605,
+        18230
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        14925,
+        14530,
+        15175,
+        18230
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        15785,
+        14530,
+        16035,
+        18230
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        26105,
+        1510,
+        26355,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        26105,
+        3610,
+        26355,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        26105,
+        4870,
+        26355,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        26535,
+        4870,
+        26785,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        25675,
+        4870,
+        25925,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        25245,
+        1510,
+        25495,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        25245,
+        3610,
+        25495,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        25245,
+        4870,
+        25495,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        24815,
+        4870,
+        25065,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        24385,
+        1510,
+        24635,
+        2690
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET10",
+      "rect": [
+        24385,
+        3610,
+        24635,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        24385,
+        4870,
+        24635,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        23955,
+        4870,
+        24205,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        8905,
+        11170,
+        9155,
+        12350
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        8905,
+        13270,
+        9155,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT",
+      "rect": [
+        8905,
+        14530,
+        9155,
+        18230
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        8430,
+        8230,
+        8770,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        8475,
+        8400,
+        8725,
+        13860
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        8430,
+        10330,
+        8770,
+        10670
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        8430,
+        13690,
+        8770,
+        14030
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        8475,
+        14530,
+        8725,
+        18230
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        9335,
+        14530,
+        9585,
+        18230
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        9765,
+        11170,
+        10015,
+        12350
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        9765,
+        13270,
+        10015,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT",
+      "rect": [
+        9765,
+        14530,
+        10015,
+        18230
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VDD",
+      "rect": [
+        10195,
+        14530,
+        10445,
+        18230
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        27395,
+        10750,
+        27645,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "INP",
+      "rect": [
+        27395,
+        14530,
+        27645,
+        15710
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "GND",
+      "rect": [
+        27395,
+        16630,
+        27645,
+        17810
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET11",
+      "rect": [
+        26965,
+        10750,
+        27215,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET11",
+      "rect": [
+        27825,
+        10750,
+        28075,
+        14450
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        22620,
+        10330,
+        22960,
+        10670
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        22665,
+        10500,
+        22915,
+        10920
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "OUT1",
+      "rect": [
+        22620,
+        10750,
+        22960,
+        11090
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        16600,
+        4030,
+        16940,
+        4370
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        16645,
+        4200,
+        16895,
+        4620
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "VBIAS",
+      "rect": [
+        16600,
+        4450,
+        16940,
+        4790
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET11",
+      "rect": [
+        23480,
+        8230,
+        23820,
+        8570
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET11",
+      "rect": [
+        23525,
+        8400,
+        23775,
+        11340
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M1",
+      "netName": "NET11",
+      "rect": [
+        23480,
+        11170,
+        23820,
+        11510
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "OUT1",
+      "rect": [
+        220,
+        5320,
+        3600,
+        5600
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "NET12",
+      "rect": [
+        4090,
+        5320,
+        8330,
+        5600
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "VBIAS",
+      "rect": [
+        20900,
+        10780,
+        22100,
+        11060
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "OUT1",
+      "rect": [
+        22620,
+        10780,
+        27690,
+        11060
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "NET10",
+      "rect": [
+        32080,
+        10780,
+        33280,
+        11060
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "VBIAS",
+      "rect": [
+        20900,
+        14980,
+        22100,
+        15260
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "INP",
+      "rect": [
+        26490,
+        14980,
+        27690,
+        15260
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "INM",
+      "rect": [
+        32080,
+        14980,
+        33280,
+        15260
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "GND",
+      "rect": [
+        15750,
+        11200,
+        18220,
+        11480
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "GND",
+      "rect": [
+        20470,
+        11200,
+        22530,
+        11480
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "NET11",
+      "rect": [
+        23480,
+        11200,
+        33710,
+        11480
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "GND",
+      "rect": [
+        20900,
+        17080,
+        22100,
+        17360
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "GND",
+      "rect": [
+        23060,
+        17080,
+        33280,
+        17360
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "OUT1",
+      "rect": [
+        3280,
+        8260,
+        8770,
+        8540
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VBIAS",
+      "rect": [
+        11440,
+        8260,
+        12640,
+        8540
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "NET11",
+      "rect": [
+        17890,
+        8260,
+        23820,
+        8540
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "OUT1",
+      "rect": [
+        24340,
+        8260,
+        26400,
+        8540
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "NET10",
+      "rect": [
+        31650,
+        8260,
+        33710,
+        8540
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VBIAS",
+      "rect": [
+        11440,
+        4060,
+        12640,
+        4340
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VBIAS",
+      "rect": [
+        16600,
+        4060,
+        19090,
+        4340
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "NET10",
+      "rect": [
+        24340,
+        4060,
+        31120,
+        4340
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "NET10",
+      "rect": [
+        31650,
+        4060,
+        33710,
+        4340
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        11010,
+        7840,
+        13070,
+        8120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "GND",
+      "rect": [
+        17460,
+        7840,
+        19520,
+        8120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        23910,
+        7840,
+        26830,
+        8120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        31220,
+        7840,
+        34140,
+        8120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        11440,
+        1960,
+        12640,
+        2240
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "GND",
+      "rect": [
+        17890,
+        1960,
+        19090,
+        2240
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        24340,
+        1960,
+        26400,
+        2240
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        31650,
+        1960,
+        33710,
+        2240
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "OUT",
+      "rect": [
+        8860,
+        17920,
+        15650,
+        18200
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "OUT1",
+      "rect": [
+        8430,
+        13720,
+        10060,
+        14000
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "VBIAS",
+      "rect": [
+        11880,
+        13720,
+        21660,
+        14000
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        8430,
+        17500,
+        10490,
+        17780
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "GND",
+      "rect": [
+        14880,
+        17500,
+        16080,
+        17780
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        8860,
+        11620,
+        10060,
+        11900
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "GND",
+      "rect": [
+        14880,
+        11620,
+        16080,
+        11900
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "OUT1",
+      "rect": [
+        8430,
+        10360,
+        22960,
+        10640
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VBIAS",
+      "rect": [
+        11880,
+        4480,
+        16940,
+        4760
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "NET10",
+      "rect": [
+        30800,
+        4480,
+        32840,
+        4760
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "GND",
+      "rect": [
+        21770,
+        16660,
+        23380,
+        16940
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        9730,
+        8680,
+        11770,
+        8960
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M2",
+      "netName": "VDD",
+      "rect": [
+        11450,
+        7420,
+        32410,
+        7700
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        2065,
+        5375,
+        2235,
+        5545
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET12",
+      "rect": [
+        4215,
+        5375,
+        4385,
+        5545
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        20985,
+        10835,
+        21155,
+        11005
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        20985,
+        15035,
+        21155,
+        15205
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        20985,
+        17135,
+        21155,
+        17305
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        21845,
+        10835,
+        22015,
+        11005
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        21845,
+        15035,
+        22015,
+        15205
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        21845,
+        17135,
+        22015,
+        17305
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        20555,
+        11255,
+        20725,
+        11425
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        21415,
+        11255,
+        21585,
+        11425
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        22275,
+        11255,
+        22445,
+        11425
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        31735,
+        2015,
+        31905,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        31735,
+        4115,
+        31905,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        31735,
+        8315,
+        31905,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        33455,
+        2015,
+        33625,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        33455,
+        4115,
+        33625,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        33455,
+        8315,
+        33625,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET11",
+      "rect": [
+        33455,
+        11255,
+        33625,
+        11425
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        32595,
+        2015,
+        32765,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        32595,
+        4115,
+        32765,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        32595,
+        8315,
+        32765,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET11",
+      "rect": [
+        32595,
+        11255,
+        32765,
+        11425
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        31305,
+        7895,
+        31475,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        33885,
+        7895,
+        34055,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        7895,
+        33195,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        33025,
+        10835,
+        33195,
+        11005
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "INM",
+      "rect": [
+        33025,
+        15035,
+        33195,
+        15205
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        33025,
+        17135,
+        33195,
+        17305
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        7895,
+        32335,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        12385,
+        2015,
+        12555,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        12385,
+        4115,
+        12555,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        12385,
+        8315,
+        12555,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        11525,
+        2015,
+        11695,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        11525,
+        4115,
+        11695,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        11525,
+        8315,
+        11695,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        12815,
+        7895,
+        12985,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        11955,
+        7895,
+        12125,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        11095,
+        7895,
+        11265,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        18835,
+        2015,
+        19005,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        18835,
+        4115,
+        19005,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET11",
+      "rect": [
+        18835,
+        8315,
+        19005,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        17975,
+        2015,
+        18145,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        17975,
+        4115,
+        18145,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET11",
+      "rect": [
+        17975,
+        8315,
+        18145,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        19265,
+        7895,
+        19435,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        18405,
+        7895,
+        18575,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        17545,
+        7895,
+        17715,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        15395,
+        11675,
+        15565,
+        11845
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        15395,
+        13775,
+        15565,
+        13945
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT",
+      "rect": [
+        15395,
+        17975,
+        15565,
+        18145
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        14965,
+        17555,
+        15135,
+        17725
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        15825,
+        17555,
+        15995,
+        17725
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        24425,
+        2015,
+        24595,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        24425,
+        4115,
+        24595,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        24425,
+        8315,
+        24595,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        26145,
+        2015,
+        26315,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        26145,
+        4115,
+        26315,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        26145,
+        8315,
+        26315,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        25285,
+        2015,
+        25455,
+        2185
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET10",
+      "rect": [
+        25285,
+        4115,
+        25455,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        25285,
+        8315,
+        25455,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        23995,
+        7895,
+        24165,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        26575,
+        7895,
+        26745,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        7895,
+        25885,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        7895,
+        25025,
+        8065
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        8945,
+        11675,
+        9115,
+        11845
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        8945,
+        13775,
+        9115,
+        13945
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT",
+      "rect": [
+        8945,
+        17975,
+        9115,
+        18145
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        9805,
+        11675,
+        9975,
+        11845
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        9805,
+        13775,
+        9975,
+        13945
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT",
+      "rect": [
+        9805,
+        17975,
+        9975,
+        18145
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        8515,
+        8315,
+        8685,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        8515,
+        10415,
+        8685,
+        10585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        8515,
+        13775,
+        8685,
+        13945
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        8515,
+        17555,
+        8685,
+        17725
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        9375,
+        17555,
+        9545,
+        17725
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VDD",
+      "rect": [
+        10235,
+        17555,
+        10405,
+        17725
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        27435,
+        10835,
+        27605,
+        11005
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "INP",
+      "rect": [
+        27435,
+        15035,
+        27605,
+        15205
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "GND",
+      "rect": [
+        27435,
+        17135,
+        27605,
+        17305
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET11",
+      "rect": [
+        27005,
+        11255,
+        27175,
+        11425
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET11",
+      "rect": [
+        27865,
+        11255,
+        28035,
+        11425
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        22705,
+        10415,
+        22875,
+        10585
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "OUT1",
+      "rect": [
+        22705,
+        10835,
+        22875,
+        11005
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        16685,
+        4115,
+        16855,
+        4285
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "VBIAS",
+      "rect": [
+        16685,
+        4535,
+        16855,
+        4705
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET11",
+      "rect": [
+        23565,
+        8315,
+        23735,
+        8485
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V1",
+      "netName": "NET11",
+      "rect": [
+        23565,
+        11255,
+        23735,
+        11425
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M3",
+      "netName": "NET12",
+      "rect": [
+        7970,
+        5300,
+        8370,
+        47620
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "VBIAS",
+      "rect": [
+        21300,
+        10760,
+        21700,
+        15280
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "GND",
+      "rect": [
+        21730,
+        11155,
+        22130,
+        17380
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "NET10",
+      "rect": [
+        32480,
+        4040,
+        32880,
+        11080
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "VDD",
+      "rect": [
+        32050,
+        1940,
+        32450,
+        8140
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "VBIAS",
+      "rect": [
+        11840,
+        4040,
+        12240,
+        14020
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "VDD",
+      "rect": [
+        11410,
+        1940,
+        11810,
+        8980
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "GND",
+      "rect": [
+        17860,
+        1940,
+        18260,
+        11525
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "GND",
+      "rect": [
+        15710,
+        11180,
+        16110,
+        17800
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "VDD",
+      "rect": [
+        24740,
+        1940,
+        25140,
+        8140
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "VDD",
+      "rect": [
+        9690,
+        8660,
+        10090,
+        17800
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M3",
+      "netName": "OUT",
+      "rect": [
+        14850,
+        17900,
+        15250,
+        21605
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M3",
+      "netName": "OUT1",
+      "rect": [
+        3240,
+        5300,
+        3640,
+        8560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M3",
+      "netName": "OUT1",
+      "rect": [
+        24310,
+        8240,
+        24710,
+        11080
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M3",
+      "netName": "GND",
+      "rect": [
+        23020,
+        16640,
+        23420,
+        17380
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M3",
+      "netName": "NET10",
+      "rect": [
+        30760,
+        4040,
+        31160,
+        4780
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VBIAS",
+      "rect": [
+        21425,
+        10845,
+        21575,
+        10995
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VBIAS",
+      "rect": [
+        21425,
+        13785,
+        21575,
+        13935
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VBIAS",
+      "rect": [
+        21425,
+        15045,
+        21575,
+        15195
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        21855,
+        11265,
+        22005,
+        11415
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        21855,
+        16725,
+        22005,
+        16875
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        21855,
+        17145,
+        22005,
+        17295
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "NET10",
+      "rect": [
+        32605,
+        4125,
+        32755,
+        4275
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "NET10",
+      "rect": [
+        32605,
+        4545,
+        32755,
+        4695
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "NET10",
+      "rect": [
+        32605,
+        8325,
+        32755,
+        8475
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "NET10",
+      "rect": [
+        32605,
+        10845,
+        32755,
+        10995
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        32175,
+        2025,
+        32325,
+        2175
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        32175,
+        7485,
+        32325,
+        7635
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        32175,
+        7905,
+        32325,
+        8055
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VBIAS",
+      "rect": [
+        11965,
+        4125,
+        12115,
+        4275
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VBIAS",
+      "rect": [
+        11965,
+        4545,
+        12115,
+        4695
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VBIAS",
+      "rect": [
+        11965,
+        8325,
+        12115,
+        8475
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VBIAS",
+      "rect": [
+        11965,
+        13785,
+        12115,
+        13935
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        11535,
+        2025,
+        11685,
+        2175
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        11535,
+        7485,
+        11685,
+        7635
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        11535,
+        7905,
+        11685,
+        8055
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        11535,
+        8745,
+        11685,
+        8895
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        17985,
+        2025,
+        18135,
+        2175
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        17985,
+        7905,
+        18135,
+        8055
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        17985,
+        11265,
+        18135,
+        11415
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        15835,
+        11265,
+        15985,
+        11415
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        15835,
+        11685,
+        15985,
+        11835
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        15835,
+        17565,
+        15985,
+        17715
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        24865,
+        2025,
+        25015,
+        2175
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        24865,
+        7485,
+        25015,
+        7635
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        24865,
+        7905,
+        25015,
+        8055
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        9815,
+        8745,
+        9965,
+        8895
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        9815,
+        11685,
+        9965,
+        11835
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "VDD",
+      "rect": [
+        9815,
+        17565,
+        9965,
+        17715
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "OUT",
+      "rect": [
+        14975,
+        17985,
+        15125,
+        18135
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "NET12",
+      "rect": [
+        8095,
+        5385,
+        8245,
+        5535
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "OUT1",
+      "rect": [
+        3365,
+        5385,
+        3515,
+        5535
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "OUT1",
+      "rect": [
+        3365,
+        8325,
+        3515,
+        8475
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "OUT1",
+      "rect": [
+        24435,
+        8325,
+        24585,
+        8475
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "OUT1",
+      "rect": [
+        24435,
+        10845,
+        24585,
+        10995
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        23145,
+        16725,
+        23295,
+        16875
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "GND",
+      "rect": [
+        23145,
+        17145,
+        23295,
+        17295
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "NET10",
+      "rect": [
+        30885,
+        4125,
+        31035,
+        4275
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V2",
+      "netName": "NET10",
+      "rect": [
+        30885,
+        4545,
+        31035,
+        4695
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M4",
+      "netName": "NET12",
+      "rect": [
+        8600,
+        22890,
+        32900,
+        47190
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M4",
+      "netName": "OUT",
+      "rect": [
+        32450,
+        22040,
+        32900,
+        24560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M4",
+      "netName": "OUT",
+      "rect": [
+        8005,
+        21440,
+        32845,
+        22240
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M4",
+      "netName": "OUT",
+      "rect": [
+        14885,
+        21020,
+        15215,
+        21820
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M4",
+      "netName": "GND",
+      "rect": [
+        17895,
+        10940,
+        22095,
+        11740
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V3",
+      "netName": "NET12",
+      "rect": [
+        8068,
+        46540,
+        8268,
+        46740
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V3",
+      "netName": "OUT",
+      "rect": [
+        14950,
+        21320,
+        15150,
+        21520
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V3",
+      "netName": "GND",
+      "rect": [
+        17960,
+        11240,
+        18160,
+        11440
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V3",
+      "netName": "GND",
+      "rect": [
+        21830,
+        11240,
+        22030,
+        11440
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M5",
+      "netName": "NET12",
+      "rect": [
+        6910,
+        46365,
+        9430,
+        46815
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V4",
+      "netName": "NET12",
+      "rect": [
+        8068,
+        46540,
+        8268,
+        46740
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        20780,
+        11760,
+        20930,
+        15120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        21210,
+        11760,
+        21360,
+        15120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        20780,
+        14985,
+        21360,
+        15255
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        21640,
+        11760,
+        21790,
+        15120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        22070,
+        11760,
+        22220,
+        15120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        21640,
+        14985,
+        22220,
+        15255
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        33680,
+        4200,
+        33830,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        33250,
+        4200,
+        33400,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        33250,
+        11760,
+        33400,
+        15120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        33250,
+        4065,
+        33830,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        32820,
+        4200,
+        32970,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        32820,
+        11760,
+        32970,
+        15120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        32390,
+        4200,
+        32540,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        32390,
+        4065,
+        32970,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        31960,
+        4200,
+        32110,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        31530,
+        4200,
+        31680,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        31530,
+        4065,
+        32110,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        12610,
+        4200,
+        12760,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        12180,
+        4200,
+        12330,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        12180,
+        4065,
+        12760,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        11750,
+        4200,
+        11900,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        11320,
+        4200,
+        11470,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        11320,
+        4065,
+        11900,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        19060,
+        4200,
+        19210,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        18630,
+        4200,
+        18780,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        18630,
+        4065,
+        19210,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        18200,
+        4200,
+        18350,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        17770,
+        4200,
+        17920,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        17770,
+        4065,
+        18350,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        15190,
+        13860,
+        15340,
+        17220
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        15620,
+        13860,
+        15770,
+        17220
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        15190,
+        13725,
+        15770,
+        13995
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        26370,
+        4200,
+        26520,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        25940,
+        4200,
+        26090,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        25940,
+        4065,
+        26520,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        25510,
+        4200,
+        25660,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        25080,
+        4200,
+        25230,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        25080,
+        4065,
+        25660,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        24650,
+        4200,
+        24800,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        24220,
+        4200,
+        24370,
+        7560
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        24220,
+        4065,
+        24800,
+        4335
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        8740,
+        13860,
+        8890,
+        17220
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        9170,
+        13860,
+        9320,
+        17220
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        8740,
+        13725,
+        9320,
+        13995
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        9600,
+        13860,
+        9750,
+        17220
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        10030,
+        13860,
+        10180,
+        17220
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        9600,
+        13725,
+        10180,
+        13995
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        32820,
+        14985,
+        33400,
+        15255
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        27230,
+        11760,
+        27380,
+        15120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        27660,
+        11760,
+        27810,
+        15120
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Poly",
+      "netName": null,
+      "rect": [
+        27230,
+        14985,
+        27810,
+        15255
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Diff",
+      "netName": null,
+      "rect": [
+        20515,
+        12810,
+        22485,
+        13860
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Diff",
+      "netName": null,
+      "rect": [
+        26965,
+        12600,
+        28075,
+        14070
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Diff",
+      "netName": null,
+      "rect": [
+        32555,
+        12285,
+        33665,
+        14385
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Diff",
+      "netName": null,
+      "rect": [
+        11055,
+        5775,
+        13025,
+        6195
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Diff",
+      "netName": null,
+      "rect": [
+        17505,
+        5460,
+        19475,
+        6510
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Diff",
+      "netName": null,
+      "rect": [
+        23955,
+        4935,
+        26785,
+        7035
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Diff",
+      "netName": null,
+      "rect": [
+        31265,
+        4935,
+        34095,
+        7035
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Diff",
+      "netName": null,
+      "rect": [
+        8475,
+        15435,
+        10445,
+        15855
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Diff",
+      "netName": null,
+      "rect": [
+        14925,
+        14595,
+        16035,
+        16695
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        20985,
+        16575,
+        21155,
+        17865
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        21845,
+        16575,
+        22015,
+        17865
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        33455,
+        1455,
+        33625,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        32595,
+        1455,
+        32765,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        31735,
+        1455,
+        31905,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        12385,
+        1455,
+        12555,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        11525,
+        1455,
+        11695,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        18835,
+        1455,
+        19005,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        17975,
+        1455,
+        18145,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        15395,
+        11115,
+        15565,
+        12405
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        26145,
+        1455,
+        26315,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        25285,
+        1455,
+        25455,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        24425,
+        1455,
+        24595,
+        2745
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        8945,
+        11115,
+        9115,
+        12405
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        9805,
+        11115,
+        9975,
+        12405
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        33025,
+        16575,
+        33195,
+        17865
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "Tap",
+      "netName": null,
+      "rect": [
+        27435,
+        16575,
+        27605,
+        17865
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        20985,
+        12890,
+        21155,
+        13060
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        20985,
+        13230,
+        21155,
+        13400
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        20985,
+        13570,
+        21155,
+        13740
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        20985,
+        15035,
+        21155,
+        15205
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        20985,
+        17135,
+        21155,
+        17305
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        20555,
+        12890,
+        20725,
+        13060
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        20555,
+        13230,
+        20725,
+        13400
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        20555,
+        13570,
+        20725,
+        13740
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        21415,
+        12890,
+        21585,
+        13060
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        21415,
+        12890,
+        21585,
+        13060
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        21415,
+        13230,
+        21585,
+        13400
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        21415,
+        13230,
+        21585,
+        13400
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        21415,
+        13570,
+        21585,
+        13740
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        21415,
+        13570,
+        21585,
+        13740
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        21845,
+        12890,
+        22015,
+        13060
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        21845,
+        13230,
+        22015,
+        13400
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        21845,
+        13570,
+        22015,
+        13740
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        21845,
+        15035,
+        22015,
+        15205
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        21845,
+        17135,
+        22015,
+        17305
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        22275,
+        12890,
+        22445,
+        13060
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        22275,
+        13230,
+        22445,
+        13400
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        22275,
+        13570,
+        22445,
+        13740
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M10/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33455,
+        2015,
+        33625,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33455,
+        4115,
+        33625,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33455,
+        5425,
+        33625,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33455,
+        5765,
+        33625,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33455,
+        6105,
+        33625,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33455,
+        6445,
+        33625,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33455,
+        6785,
+        33625,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        33455,
+        12365,
+        33625,
+        12535
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        33455,
+        12705,
+        33625,
+        12875
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        33455,
+        13045,
+        33625,
+        13215
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        33455,
+        13385,
+        33625,
+        13555
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        33455,
+        13725,
+        33625,
+        13895
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33885,
+        5425,
+        34055,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33885,
+        5765,
+        34055,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33885,
+        6105,
+        34055,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33885,
+        6445,
+        34055,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33885,
+        6785,
+        34055,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        5425,
+        33195,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        5425,
+        33195,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        5765,
+        33195,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        5765,
+        33195,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        6105,
+        33195,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        6105,
+        33195,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        6445,
+        33195,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        6445,
+        33195,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        6785,
+        33195,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        33025,
+        6785,
+        33195,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33025,
+        12365,
+        33195,
+        12535
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33025,
+        12705,
+        33195,
+        12875
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33025,
+        13045,
+        33195,
+        13215
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33025,
+        13385,
+        33195,
+        13555
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        33025,
+        13725,
+        33195,
+        13895
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "INM",
+      "rect": [
+        33025,
+        15035,
+        33195,
+        15205
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        33025,
+        17135,
+        33195,
+        17305
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32595,
+        2015,
+        32765,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        32595,
+        4115,
+        32765,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        32595,
+        5425,
+        32765,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        32595,
+        5765,
+        32765,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        32595,
+        6105,
+        32765,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        32595,
+        6445,
+        32765,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        32595,
+        6785,
+        32765,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        32595,
+        12365,
+        32765,
+        12535
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        32595,
+        12705,
+        32765,
+        12875
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        32595,
+        13045,
+        32765,
+        13215
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        32595,
+        13385,
+        32765,
+        13555
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        32595,
+        13725,
+        32765,
+        13895
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M0/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        5425,
+        32335,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        5425,
+        32335,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        5765,
+        32335,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        5765,
+        32335,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        6105,
+        32335,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        6105,
+        32335,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        6445,
+        32335,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        6445,
+        32335,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        6785,
+        32335,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        32165,
+        6785,
+        32335,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        31735,
+        2015,
+        31905,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        31735,
+        4115,
+        31905,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        31735,
+        5425,
+        31905,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        31735,
+        5765,
+        31905,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        31735,
+        6105,
+        31905,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        31735,
+        6445,
+        31905,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        31735,
+        6785,
+        31905,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        31305,
+        5425,
+        31475,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        31305,
+        5765,
+        31475,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        31305,
+        6105,
+        31475,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        31305,
+        6445,
+        31475,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        31305,
+        6785,
+        31475,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M4/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        12385,
+        2015,
+        12555,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X0_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        12385,
+        4115,
+        12555,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X0_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        12385,
+        5945,
+        12555,
+        6115
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        12815,
+        5945,
+        12985,
+        6115
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        11955,
+        5945,
+        12125,
+        6115
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        11955,
+        5945,
+        12125,
+        6115
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        11525,
+        2015,
+        11695,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X1_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        11525,
+        4115,
+        11695,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X1_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        11525,
+        5945,
+        11695,
+        6115
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        11095,
+        5945,
+        11265,
+        6115
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M8/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        18835,
+        2015,
+        19005,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        18835,
+        4115,
+        19005,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        18835,
+        5580,
+        19005,
+        5750
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        18835,
+        5920,
+        19005,
+        6090
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        18835,
+        6260,
+        19005,
+        6430
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        19265,
+        5580,
+        19435,
+        5750
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        19265,
+        5920,
+        19435,
+        6090
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        19265,
+        6260,
+        19435,
+        6430
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        18405,
+        5580,
+        18575,
+        5750
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        18405,
+        5580,
+        18575,
+        5750
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        18405,
+        5920,
+        18575,
+        6090
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        18405,
+        5920,
+        18575,
+        6090
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        18405,
+        6260,
+        18575,
+        6430
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        18405,
+        6260,
+        18575,
+        6430
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        17975,
+        2015,
+        18145,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        17975,
+        4115,
+        18145,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        17975,
+        5580,
+        18145,
+        5750
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        17975,
+        5920,
+        18145,
+        6090
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        17975,
+        6260,
+        18145,
+        6430
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        17545,
+        5580,
+        17715,
+        5750
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        17545,
+        5920,
+        17715,
+        6090
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        17545,
+        6260,
+        17715,
+        6430
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M1/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        15395,
+        11675,
+        15565,
+        11845
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VBIAS",
+      "rect": [
+        15395,
+        13775,
+        15565,
+        13945
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT",
+      "rect": [
+        15395,
+        15085,
+        15565,
+        15255
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT",
+      "rect": [
+        15395,
+        15425,
+        15565,
+        15595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT",
+      "rect": [
+        15395,
+        15765,
+        15565,
+        15935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT",
+      "rect": [
+        15395,
+        16105,
+        15565,
+        16275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT",
+      "rect": [
+        15395,
+        16445,
+        15565,
+        16615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        14965,
+        15085,
+        15135,
+        15255
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        14965,
+        15425,
+        15135,
+        15595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        14965,
+        15765,
+        15135,
+        15935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        14965,
+        16105,
+        15135,
+        16275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        14965,
+        16445,
+        15135,
+        16615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        15825,
+        15085,
+        15995,
+        15255
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        15825,
+        15425,
+        15995,
+        15595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        15825,
+        15765,
+        15995,
+        15935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        15825,
+        16105,
+        15995,
+        16275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        15825,
+        16445,
+        15995,
+        16615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M6/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        26145,
+        2015,
+        26315,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        26145,
+        4115,
+        26315,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        26145,
+        5425,
+        26315,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        26145,
+        5765,
+        26315,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        26145,
+        6105,
+        26315,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        26145,
+        6445,
+        26315,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        26145,
+        6785,
+        26315,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        26575,
+        5425,
+        26745,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        26575,
+        5765,
+        26745,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        26575,
+        6105,
+        26745,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        26575,
+        6445,
+        26745,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        26575,
+        6785,
+        26745,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        5425,
+        25885,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        5425,
+        25885,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        5765,
+        25885,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        5765,
+        25885,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        6105,
+        25885,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        6105,
+        25885,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        6445,
+        25885,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        6445,
+        25885,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        6785,
+        25885,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25715,
+        6785,
+        25885,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        25285,
+        2015,
+        25455,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        25285,
+        4115,
+        25455,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        25285,
+        5425,
+        25455,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        25285,
+        5765,
+        25455,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        25285,
+        6105,
+        25455,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        25285,
+        6445,
+        25455,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        25285,
+        6785,
+        25455,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        5425,
+        25025,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        5425,
+        25025,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        5765,
+        25025,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        5765,
+        25025,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        6105,
+        25025,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        6105,
+        25025,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        6445,
+        25025,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        6445,
+        25025,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        6785,
+        25025,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24855,
+        6785,
+        25025,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        24425,
+        2015,
+        24595,
+        2185
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET10",
+      "rect": [
+        24425,
+        4115,
+        24595,
+        4285
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        24425,
+        5425,
+        24595,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        24425,
+        5765,
+        24595,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        24425,
+        6105,
+        24595,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        24425,
+        6445,
+        24595,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        24425,
+        6785,
+        24595,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        23995,
+        5425,
+        24165,
+        5595
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        23995,
+        5765,
+        24165,
+        5935
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        23995,
+        6105,
+        24165,
+        6275
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        23995,
+        6445,
+        24165,
+        6615
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        23995,
+        6785,
+        24165,
+        6955
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M3/M1_X2_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        8945,
+        11675,
+        9115,
+        11845
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X0_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        8945,
+        13775,
+        9115,
+        13945
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X0_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT",
+      "rect": [
+        8945,
+        15605,
+        9115,
+        15775
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        8515,
+        15605,
+        8685,
+        15775
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        9375,
+        15605,
+        9545,
+        15775
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        9375,
+        15605,
+        9545,
+        15775
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        9805,
+        11675,
+        9975,
+        11845
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X1_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        9805,
+        13775,
+        9975,
+        13945
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X1_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT",
+      "rect": [
+        9805,
+        15605,
+        9975,
+        15775
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X1_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "VDD",
+      "rect": [
+        10235,
+        15605,
+        10405,
+        15775
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M5/M1_X1_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        27435,
+        12680,
+        27605,
+        12850
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        27435,
+        13020,
+        27605,
+        13190
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "OUT1",
+      "rect": [
+        27435,
+        13360,
+        27605,
+        13530
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "D"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "INP",
+      "rect": [
+        27435,
+        15035,
+        27605,
+        15205
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "G"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "GND",
+      "rect": [
+        27435,
+        17135,
+        27605,
+        17305
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "B"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        27005,
+        12680,
+        27175,
+        12850
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        27005,
+        13020,
+        27175,
+        13190
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        27005,
+        13360,
+        27175,
+        13530
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        27865,
+        12680,
+        28035,
+        12850
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        27865,
+        13020,
+        28035,
+        13190
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "S"
+      ]
+    },
+    {
+      "layer": "V0",
+      "netName": "NET11",
+      "rect": [
+        27865,
+        13360,
+        28035,
+        13530
+      ],
+      "netType": "drawing",
+      "terminal": [
+        "X_M2/M1_X0_Y0",
+        "S"
+      ]
+    }
+  ]
+}

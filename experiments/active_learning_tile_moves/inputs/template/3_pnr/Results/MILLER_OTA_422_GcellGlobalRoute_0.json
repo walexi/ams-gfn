@@ -1,0 +1,570 @@
+{
+    "wires": [
+        {
+            "connected_pins": [
+                {
+                    "layer": "M4",
+                    "rect": [
+                        16010,
+                        42880,
+                        65690,
+                        44480
+                    ],
+                    "sink_name": "X_C0/MINUS"
+                },
+                {
+                    "layer": "M2",
+                    "rect": [
+                        28900,
+                        35840,
+                        31300,
+                        36400
+                    ],
+                    "sink_name": "X_M6/D"
+                },
+                {
+                    "layer": "M2",
+                    "rect": [
+                        17720,
+                        35840,
+                        20120,
+                        36400
+                    ],
+                    "sink_name": "X_M5/D"
+                }
+            ],
+            "layer": "M4",
+            "net_name": "OUT",
+            "rect": [
+                25800,
+                42000,
+                25800,
+                42000
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M3",
+                    "rect": [
+                        15940,
+                        46720,
+                        16740,
+                        95240
+                    ],
+                    "sink_name": "X_C0/PLUS"
+                },
+                {
+                    "layer": "M2",
+                    "rect": [
+                        8180,
+                        10640,
+                        12460,
+                        11200
+                    ],
+                    "sink_name": "X_R0/MINUS"
+                }
+            ],
+            "layer": "M3",
+            "net_name": "NET12",
+            "rect": [
+                8600,
+                42000,
+                8600,
+                8400
+            ],
+            "width": 17200
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        440,
+                        10640,
+                        4720,
+                        11200
+                    ],
+                    "sink_name": "X_R0/PLUS"
+                }
+            ],
+            "layer": "M5",
+            "net_name": "OUT1",
+            "rect": [
+                8600,
+                8400,
+                8600,
+                25200
+            ],
+            "width": 17200
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        17720,
+                        27440,
+                        20120,
+                        28000
+                    ],
+                    "sink_name": "X_M5/G"
+                }
+            ],
+            "layer": "M4",
+            "net_name": "OUT1",
+            "rect": [
+                8600,
+                25200,
+                25800,
+                25200
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        17720,
+                        27440,
+                        20120,
+                        28000
+                    ],
+                    "sink_name": "X_M5/G"
+                },
+                {
+                    "layer": "M2",
+                    "rect": [
+                        48680,
+                        16520,
+                        52800,
+                        17080
+                    ],
+                    "sink_name": "X_M3/D"
+                }
+            ],
+            "layer": "M4",
+            "net_name": "OUT1",
+            "rect": [
+                25800,
+                25200,
+                43000,
+                25200
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        48680,
+                        16520,
+                        52800,
+                        17080
+                    ],
+                    "sink_name": "X_M3/D"
+                },
+                {
+                    "layer": "M2",
+                    "rect": [
+                        52980,
+                        21560,
+                        55380,
+                        22120
+                    ],
+                    "sink_name": "X_M2/D"
+                }
+            ],
+            "layer": "M2",
+            "net_name": "OUT1",
+            "rect": [
+                60200,
+                25200,
+                60200,
+                25200
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M3",
+                    "rect": [
+                        42600,
+                        21520,
+                        43400,
+                        30560
+                    ],
+                    "sink_name": "X_M10/D"
+                },
+                {
+                    "layer": "M2",
+                    "rect": [
+                        35780,
+                        8120,
+                        38180,
+                        8680
+                    ],
+                    "sink_name": "X_M1/G"
+                }
+            ],
+            "layer": "M1",
+            "net_name": "VBIAS",
+            "rect": [
+                43000,
+                25200,
+                43000,
+                8400
+            ],
+            "width": 17200
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        35780,
+                        8120,
+                        38180,
+                        8680
+                    ],
+                    "sink_name": "X_M1/G"
+                },
+                {
+                    "layer": "M3",
+                    "rect": [
+                        23680,
+                        8080,
+                        24480,
+                        17120
+                    ],
+                    "sink_name": "X_M8/D"
+                }
+            ],
+            "layer": "M2",
+            "net_name": "VBIAS",
+            "rect": [
+                43000,
+                8400,
+                25800,
+                8400
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M3",
+                    "rect": [
+                        43460,
+                        22360,
+                        44260,
+                        34760
+                    ],
+                    "sink_name": "X_M10/S"
+                },
+                {
+                    "layer": "M3",
+                    "rect": [
+                        35720,
+                        3880,
+                        36520,
+                        16280
+                    ],
+                    "sink_name": "X_M1/S"
+                }
+            ],
+            "layer": "M5",
+            "net_name": "GND",
+            "rect": [
+                43000,
+                25200,
+                43000,
+                8400
+            ],
+            "width": 17200
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M3",
+                    "rect": [
+                        31420,
+                        23200,
+                        32220,
+                        35600
+                    ],
+                    "sink_name": "X_M6/S"
+                }
+            ],
+            "layer": "M4",
+            "net_name": "GND",
+            "rect": [
+                43000,
+                25200,
+                25800,
+                25200
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [],
+            "layer": "M4",
+            "net_name": "GND",
+            "rect": [
+                43000,
+                25200,
+                60200,
+                25200
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        64160,
+                        34160,
+                        66560,
+                        34720
+                    ],
+                    "sink_name": "X_M0/B"
+                },
+                {
+                    "layer": "M2",
+                    "rect": [
+                        52980,
+                        34160,
+                        55380,
+                        34720
+                    ],
+                    "sink_name": "X_M2/B"
+                }
+            ],
+            "layer": "M3",
+            "net_name": "GND",
+            "rect": [
+                60200,
+                25200,
+                60200,
+                42000
+            ],
+            "width": 17200
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M3",
+                    "rect": [
+                        64100,
+                        3880,
+                        64900,
+                        16280
+                    ],
+                    "sink_name": "X_M4/S"
+                },
+                {
+                    "layer": "M3",
+                    "rect": [
+                        49480,
+                        3880,
+                        50280,
+                        16280
+                    ],
+                    "sink_name": "X_M3/S"
+                }
+            ],
+            "layer": "M4",
+            "net_name": "VDD",
+            "rect": [
+                60200,
+                8400,
+                43000,
+                8400
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M3",
+                    "rect": [
+                        49480,
+                        3880,
+                        50280,
+                        16280
+                    ],
+                    "sink_name": "X_M3/S"
+                },
+                {
+                    "layer": "M3",
+                    "rect": [
+                        22820,
+                        3880,
+                        23620,
+                        16280
+                    ],
+                    "sink_name": "X_M8/S"
+                }
+            ],
+            "layer": "M4",
+            "net_name": "VDD",
+            "rect": [
+                43000,
+                8400,
+                25800,
+                8400
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M3",
+                    "rect": [
+                        22820,
+                        3880,
+                        23620,
+                        16280
+                    ],
+                    "sink_name": "X_M8/S"
+                },
+                {
+                    "layer": "M3",
+                    "rect": [
+                        19380,
+                        23200,
+                        20180,
+                        35600
+                    ],
+                    "sink_name": "X_M5/S"
+                }
+            ],
+            "layer": "M3",
+            "net_name": "VDD",
+            "rect": [
+                25800,
+                8400,
+                25800,
+                25200
+            ],
+            "width": 17200
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        35780,
+                        16520,
+                        38180,
+                        17080
+                    ],
+                    "sink_name": "X_M1/D"
+                }
+            ],
+            "layer": "M2",
+            "net_name": "NET11",
+            "rect": [
+                43000,
+                25200,
+                43000,
+                25200
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        35780,
+                        16520,
+                        38180,
+                        17080
+                    ],
+                    "sink_name": "X_M1/D"
+                },
+                {
+                    "layer": "M2",
+                    "rect": [
+                        65020,
+                        22400,
+                        67420,
+                        22960
+                    ],
+                    "sink_name": "X_M0/S"
+                },
+                {
+                    "layer": "M2",
+                    "rect": [
+                        53840,
+                        22400,
+                        56240,
+                        22960
+                    ],
+                    "sink_name": "X_M2/S"
+                }
+            ],
+            "layer": "M4",
+            "net_name": "NET11",
+            "rect": [
+                43000,
+                25200,
+                60200,
+                25200
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        64160,
+                        29960,
+                        66560,
+                        30520
+                    ],
+                    "sink_name": "X_M0/G"
+                }
+            ],
+            "layer": "M2",
+            "net_name": "INM",
+            "rect": [
+                60200,
+                25200,
+                60200,
+                25200
+            ],
+            "width": 16800
+        },
+        {
+            "connected_pins": [
+                {
+                    "layer": "M2",
+                    "rect": [
+                        52980,
+                        29960,
+                        55380,
+                        30520
+                    ],
+                    "sink_name": "X_M2/G"
+                }
+            ],
+            "layer": "M2",
+            "net_name": "INP",
+            "rect": [
+                60200,
+                25200,
+                60200,
+                25200
+            ],
+            "width": 16800
+        }
+    ]
+}

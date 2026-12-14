@@ -1,0 +1,1092 @@
+[
+  "MILLER_OTA_422",
+  {
+    "CAP_2T_58636412": {
+      "CAP_2T_58636412": [
+        {
+          "width": 28.38,
+          "height": 31.5
+        },
+        [
+          [
+            [
+              0,
+              0,
+              28.38,
+              31.5
+            ],
+            "CAP_2T_58636412<br>0 0 28.38 31.5",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "DCL_NMOS_S_41676751": {
+      "DCL_NMOS_S_41676751_X1_Y2": [
+        {
+          "width": 5.59,
+          "height": 17.64
+        },
+        [
+          [
+            [
+              0,
+              0,
+              5.59,
+              17.64
+            ],
+            "DCL_NMOS_S_41676751_X1_Y2<br>0 0 5.59 17.64",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ],
+      "DCL_NMOS_S_41676751_X2_Y1": [
+        {
+          "width": 6.45,
+          "height": 9.66
+        },
+        [
+          [
+            [
+              0,
+              0,
+              6.45,
+              9.66
+            ],
+            "DCL_NMOS_S_41676751_X2_Y1<br>0 0 6.45 9.66",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "DCL_PMOS_S_49331811": {
+      "DCL_PMOS_S_49331811_X1_Y2": [
+        {
+          "width": 5.59,
+          "height": 17.64
+        },
+        [
+          [
+            [
+              0,
+              0,
+              5.59,
+              17.64
+            ],
+            "DCL_PMOS_S_49331811_X1_Y2<br>0 0 5.59 17.64",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ],
+      "DCL_PMOS_S_49331811_X2_Y1": [
+        {
+          "width": 6.45,
+          "height": 9.66
+        },
+        [
+          [
+            [
+              0,
+              0,
+              6.45,
+              9.66
+            ],
+            "DCL_PMOS_S_49331811_X2_Y1<br>0 0 6.45 9.66",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "DCL_PMOS_S_63622806": {
+      "DCL_PMOS_S_63622806_X1_Y3": [
+        {
+          "width": 5.59,
+          "height": 25.62
+        },
+        [
+          [
+            [
+              0,
+              0,
+              5.59,
+              25.62
+            ],
+            "DCL_PMOS_S_63622806_X1_Y3<br>0 0 5.59 25.62",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ],
+      "DCL_PMOS_S_63622806_X3_Y1": [
+        {
+          "width": 7.31,
+          "height": 9.66
+        },
+        [
+          [
+            [
+              0,
+              0,
+              7.31,
+              9.66
+            ],
+            "DCL_PMOS_S_63622806_X3_Y1<br>0 0 7.31 9.66",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "NMOS_4T_28296901": {
+      "NMOS_4T_28296901_X1_Y1": [
+        {
+          "width": 5.59,
+          "height": 9.66
+        },
+        [
+          [
+            [
+              0,
+              0,
+              5.59,
+              9.66
+            ],
+            "NMOS_4T_28296901_X1_Y1<br>0 0 5.59 9.66",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "NMOS_4T_66841880": {
+      "NMOS_4T_66841880_X1_Y1": [
+        {
+          "width": 5.59,
+          "height": 9.66
+        },
+        [
+          [
+            [
+              0,
+              0,
+              5.59,
+              9.66
+            ],
+            "NMOS_4T_66841880_X1_Y1<br>0 0 5.59 9.66",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "NMOS_S_49149329": {
+      "NMOS_S_49149329_X1_Y2": [
+        {
+          "width": 5.59,
+          "height": 17.64
+        },
+        [
+          [
+            [
+              0,
+              0,
+              5.59,
+              17.64
+            ],
+            "NMOS_S_49149329_X1_Y2<br>0 0 5.59 17.64",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ],
+      "NMOS_S_49149329_X2_Y1": [
+        {
+          "width": 6.45,
+          "height": 9.66
+        },
+        [
+          [
+            [
+              0,
+              0,
+              6.45,
+              9.66
+            ],
+            "NMOS_S_49149329_X2_Y1<br>0 0 6.45 9.66",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "NMOS_S_65458187": {
+      "NMOS_S_65458187_X1_Y1": [
+        {
+          "width": 5.59,
+          "height": 9.66
+        },
+        [
+          [
+            [
+              0,
+              0,
+              5.59,
+              9.66
+            ],
+            "NMOS_S_65458187_X1_Y1<br>0 0 5.59 9.66",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "PMOS_S_32193492": {
+      "PMOS_S_32193492_X1_Y3": [
+        {
+          "width": 5.59,
+          "height": 25.62
+        },
+        [
+          [
+            [
+              0,
+              0,
+              5.59,
+              25.62
+            ],
+            "PMOS_S_32193492_X1_Y3<br>0 0 5.59 25.62",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ],
+      "PMOS_S_32193492_X3_Y1": [
+        {
+          "width": 7.31,
+          "height": 9.66
+        },
+        [
+          [
+            [
+              0,
+              0,
+              7.31,
+              9.66
+            ],
+            "PMOS_S_32193492_X3_Y1<br>0 0 7.31 9.66",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "PMOS_S_55449779": {
+      "PMOS_S_55449779_X1_Y2": [
+        {
+          "width": 5.59,
+          "height": 17.64
+        },
+        [
+          [
+            [
+              0,
+              0,
+              5.59,
+              17.64
+            ],
+            "PMOS_S_55449779_X1_Y2<br>0 0 5.59 17.64",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ],
+      "PMOS_S_55449779_X2_Y1": [
+        {
+          "width": 6.45,
+          "height": 9.66
+        },
+        [
+          [
+            [
+              0,
+              0,
+              6.45,
+              9.66
+            ],
+            "PMOS_S_55449779_X2_Y1<br>0 0 6.45 9.66",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    },
+    "RES_2T_75266343": {
+      "RES_2T_75266343": [
+        {
+          "width": 6.45,
+          "height": 45.78
+        },
+        [
+          [
+            [
+              0,
+              0,
+              6.45,
+              45.78
+            ],
+            "RES_2T_75266343<br>0 0 6.45 45.78",
+            true,
+            0,
+            false
+          ]
+        ],
+        null
+      ]
+    }
+  },
+  [
+    [
+      "MILLER_OTA_422_0",
+      {
+        "modules": [
+          {
+            "parameters": [
+              "INM",
+              "INP",
+              "GND",
+              "VDD",
+              "OUT"
+            ],
+            "constraints": [],
+            "instances": [
+              {
+                "instance_name": "X_C0",
+                "fa_map": [
+                  {
+                    "formal": "MINUS",
+                    "actual": "OUT"
+                  },
+                  {
+                    "formal": "PLUS",
+                    "actual": "NET12"
+                  }
+                ],
+                "abstract_template_name": "CAP_2T_58636412",
+                "concrete_template_name": "CAP_2T_58636412",
+                "transformation": {
+                  "oX": 6450,
+                  "oY": 50820,
+                  "sX": 1,
+                  "sY": -1
+                }
+              },
+              {
+                "instance_name": "X_R0",
+                "fa_map": [
+                  {
+                    "formal": "MINUS",
+                    "actual": "NET12"
+                  },
+                  {
+                    "formal": "PLUS",
+                    "actual": "OUT1"
+                  }
+                ],
+                "abstract_template_name": "RES_2T_75266343",
+                "concrete_template_name": "RES_2T_75266343",
+                "transformation": {
+                  "oX": 0,
+                  "oY": 5040,
+                  "sX": 1,
+                  "sY": 1
+                }
+              },
+              {
+                "instance_name": "X_M10",
+                "fa_map": [
+                  {
+                    "formal": "D",
+                    "actual": "VBIAS"
+                  },
+                  {
+                    "formal": "S",
+                    "actual": "GND"
+                  }
+                ],
+                "abstract_template_name": "DCL_NMOS_S_41676751",
+                "concrete_template_name": "DCL_NMOS_S_41676751_X2_Y1",
+                "transformation": {
+                  "oX": 18490,
+                  "oY": 9660,
+                  "sX": 1,
+                  "sY": 1
+                }
+              },
+              {
+                "instance_name": "X_M4",
+                "fa_map": [
+                  {
+                    "formal": "D",
+                    "actual": "NET10"
+                  },
+                  {
+                    "formal": "S",
+                    "actual": "VDD"
+                  }
+                ],
+                "abstract_template_name": "DCL_PMOS_S_63622806",
+                "concrete_template_name": "DCL_PMOS_S_63622806_X3_Y1",
+                "transformation": {
+                  "oX": 36120,
+                  "oY": 9660,
+                  "sX": -1,
+                  "sY": -1
+                }
+              },
+              {
+                "instance_name": "X_M8",
+                "fa_map": [
+                  {
+                    "formal": "D",
+                    "actual": "VBIAS"
+                  },
+                  {
+                    "formal": "S",
+                    "actual": "VDD"
+                  }
+                ],
+                "abstract_template_name": "DCL_PMOS_S_49331811",
+                "concrete_template_name": "DCL_PMOS_S_49331811_X2_Y1",
+                "transformation": {
+                  "oX": 15050,
+                  "oY": 9660,
+                  "sX": -1,
+                  "sY": -1
+                }
+              },
+              {
+                "instance_name": "X_M1",
+                "fa_map": [
+                  {
+                    "formal": "D",
+                    "actual": "NET11"
+                  },
+                  {
+                    "formal": "G",
+                    "actual": "VBIAS"
+                  },
+                  {
+                    "formal": "S",
+                    "actual": "GND"
+                  }
+                ],
+                "abstract_template_name": "NMOS_S_49149329",
+                "concrete_template_name": "NMOS_S_49149329_X2_Y1",
+                "transformation": {
+                  "oX": 21500,
+                  "oY": 9660,
+                  "sX": -1,
+                  "sY": -1
+                }
+              },
+              {
+                "instance_name": "X_M6",
+                "fa_map": [
+                  {
+                    "formal": "D",
+                    "actual": "OUT"
+                  },
+                  {
+                    "formal": "G",
+                    "actual": "VBIAS"
+                  },
+                  {
+                    "formal": "S",
+                    "actual": "GND"
+                  }
+                ],
+                "abstract_template_name": "NMOS_S_65458187",
+                "concrete_template_name": "NMOS_S_65458187_X1_Y1",
+                "transformation": {
+                  "oX": 12900,
+                  "oY": 19320,
+                  "sX": 1,
+                  "sY": -1
+                }
+              },
+              {
+                "instance_name": "X_M3",
+                "fa_map": [
+                  {
+                    "formal": "D",
+                    "actual": "OUT1"
+                  },
+                  {
+                    "formal": "G",
+                    "actual": "NET10"
+                  },
+                  {
+                    "formal": "S",
+                    "actual": "VDD"
+                  }
+                ],
+                "abstract_template_name": "PMOS_S_32193492",
+                "concrete_template_name": "PMOS_S_32193492_X3_Y1",
+                "transformation": {
+                  "oX": 28810,
+                  "oY": 9660,
+                  "sX": -1,
+                  "sY": -1
+                }
+              },
+              {
+                "instance_name": "X_M5",
+                "fa_map": [
+                  {
+                    "formal": "D",
+                    "actual": "OUT"
+                  },
+                  {
+                    "formal": "G",
+                    "actual": "OUT1"
+                  },
+                  {
+                    "formal": "S",
+                    "actual": "VDD"
+                  }
+                ],
+                "abstract_template_name": "PMOS_S_55449779",
+                "concrete_template_name": "PMOS_S_55449779_X2_Y1",
+                "transformation": {
+                  "oX": 6450,
+                  "oY": 19320,
+                  "sX": 1,
+                  "sY": -1
+                }
+              },
+              {
+                "instance_name": "X_M0",
+                "fa_map": [
+                  {
+                    "formal": "B",
+                    "actual": "GND"
+                  },
+                  {
+                    "formal": "D",
+                    "actual": "NET10"
+                  },
+                  {
+                    "formal": "G",
+                    "actual": "INM"
+                  },
+                  {
+                    "formal": "S",
+                    "actual": "NET11"
+                  }
+                ],
+                "abstract_template_name": "NMOS_4T_66841880",
+                "concrete_template_name": "NMOS_4T_66841880_X1_Y1",
+                "transformation": {
+                  "oX": 30530,
+                  "oY": 9660,
+                  "sX": 1,
+                  "sY": 1
+                }
+              },
+              {
+                "instance_name": "X_M2",
+                "fa_map": [
+                  {
+                    "formal": "B",
+                    "actual": "GND"
+                  },
+                  {
+                    "formal": "D",
+                    "actual": "OUT1"
+                  },
+                  {
+                    "formal": "G",
+                    "actual": "INP"
+                  },
+                  {
+                    "formal": "S",
+                    "actual": "NET11"
+                  }
+                ],
+                "abstract_template_name": "NMOS_4T_28296901",
+                "concrete_template_name": "NMOS_4T_28296901_X1_Y1",
+                "transformation": {
+                  "oX": 24940,
+                  "oY": 9660,
+                  "sX": 1,
+                  "sY": 1
+                }
+              }
+            ],
+            "abstract_name": "MILLER_OTA_422",
+            "concrete_name": "MILLER_OTA_422_0",
+            "bbox": [
+              0,
+              0,
+              36120,
+              50820
+            ]
+          }
+        ],
+        "leaves": [
+          {
+            "abstract_name": "CAP_2T_58636412",
+            "concrete_name": "CAP_2T_58636412",
+            "bbox": [
+              0,
+              0,
+              28380,
+              31500
+            ],
+            "terminals": [
+              {
+                "name": "MINUS",
+                "rect": [
+                  1555,
+                  28580,
+                  26395,
+                  29380
+                ]
+              },
+              {
+                "name": "PLUS",
+                "rect": [
+                  1520,
+                  3200,
+                  1920,
+                  27460
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "RES_2T_75266343",
+            "concrete_name": "RES_2T_75266343",
+            "bbox": [
+              0,
+              0,
+              6450,
+              45780
+            ],
+            "terminals": [
+              {
+                "name": "MINUS",
+                "rect": [
+                  4090,
+                  280,
+                  6230,
+                  560
+                ]
+              },
+              {
+                "name": "PLUS",
+                "rect": [
+                  220,
+                  280,
+                  2360,
+                  560
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "DCL_NMOS_S_41676751",
+            "concrete_name": "DCL_NMOS_S_41676751_X2_Y1",
+            "bbox": [
+              0,
+              0,
+              6450,
+              9660
+            ],
+            "terminals": [
+              {
+                "name": "D",
+                "rect": [
+                  2810,
+                  1100,
+                  3210,
+                  5620
+                ]
+              },
+              {
+                "name": "S",
+                "rect": [
+                  3240,
+                  1520,
+                  3640,
+                  7720
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "DCL_PMOS_S_63622806",
+            "concrete_name": "DCL_PMOS_S_63622806_X3_Y1",
+            "bbox": [
+              0,
+              0,
+              7310,
+              9660
+            ],
+            "terminals": [
+              {
+                "name": "D",
+                "rect": [
+                  3240,
+                  1100,
+                  3640,
+                  5620
+                ]
+              },
+              {
+                "name": "S",
+                "rect": [
+                  3670,
+                  1520,
+                  4070,
+                  7720
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "DCL_PMOS_S_49331811",
+            "concrete_name": "DCL_PMOS_S_49331811_X2_Y1",
+            "bbox": [
+              0,
+              0,
+              6450,
+              9660
+            ],
+            "terminals": [
+              {
+                "name": "D",
+                "rect": [
+                  2810,
+                  1100,
+                  3210,
+                  5620
+                ]
+              },
+              {
+                "name": "S",
+                "rect": [
+                  3240,
+                  1520,
+                  3640,
+                  7720
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "NMOS_S_49149329",
+            "concrete_name": "NMOS_S_49149329_X2_Y1",
+            "bbox": [
+              0,
+              0,
+              6450,
+              9660
+            ],
+            "terminals": [
+              {
+                "name": "D",
+                "rect": [
+                  2410,
+                  1120,
+                  3610,
+                  1400
+                ]
+              },
+              {
+                "name": "G",
+                "rect": [
+                  2410,
+                  5320,
+                  3610,
+                  5600
+                ]
+              },
+              {
+                "name": "S",
+                "rect": [
+                  3240,
+                  1520,
+                  3640,
+                  7720
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "NMOS_S_65458187",
+            "concrete_name": "NMOS_S_65458187_X1_Y1",
+            "bbox": [
+              0,
+              0,
+              5590,
+              9660
+            ],
+            "terminals": [
+              {
+                "name": "D",
+                "rect": [
+                  1550,
+                  1120,
+                  2750,
+                  1400
+                ]
+              },
+              {
+                "name": "G",
+                "rect": [
+                  1550,
+                  5320,
+                  2750,
+                  5600
+                ]
+              },
+              {
+                "name": "S",
+                "rect": [
+                  2810,
+                  1520,
+                  3210,
+                  7720
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "PMOS_S_32193492",
+            "concrete_name": "PMOS_S_32193492_X3_Y1",
+            "bbox": [
+              0,
+              0,
+              7310,
+              9660
+            ],
+            "terminals": [
+              {
+                "name": "D",
+                "rect": [
+                  2410,
+                  1120,
+                  4470,
+                  1400
+                ]
+              },
+              {
+                "name": "G",
+                "rect": [
+                  2410,
+                  5320,
+                  4470,
+                  5600
+                ]
+              },
+              {
+                "name": "S",
+                "rect": [
+                  3670,
+                  1520,
+                  4070,
+                  7720
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "PMOS_S_55449779",
+            "concrete_name": "PMOS_S_55449779_X2_Y1",
+            "bbox": [
+              0,
+              0,
+              6450,
+              9660
+            ],
+            "terminals": [
+              {
+                "name": "D",
+                "rect": [
+                  2410,
+                  1120,
+                  3610,
+                  1400
+                ]
+              },
+              {
+                "name": "G",
+                "rect": [
+                  2410,
+                  5320,
+                  3610,
+                  5600
+                ]
+              },
+              {
+                "name": "S",
+                "rect": [
+                  3240,
+                  1520,
+                  3640,
+                  7720
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "NMOS_4T_66841880",
+            "concrete_name": "NMOS_4T_66841880_X1_Y1",
+            "bbox": [
+              0,
+              0,
+              5590,
+              9660
+            ],
+            "terminals": [
+              {
+                "name": "B",
+                "rect": [
+                  1550,
+                  7420,
+                  2750,
+                  7700
+                ]
+              },
+              {
+                "name": "D",
+                "rect": [
+                  1550,
+                  1120,
+                  2750,
+                  1400
+                ]
+              },
+              {
+                "name": "G",
+                "rect": [
+                  1550,
+                  5320,
+                  2750,
+                  5600
+                ]
+              },
+              {
+                "name": "S",
+                "rect": [
+                  1980,
+                  1540,
+                  3180,
+                  1820
+                ]
+              }
+            ]
+          },
+          {
+            "abstract_name": "NMOS_4T_28296901",
+            "concrete_name": "NMOS_4T_28296901_X1_Y1",
+            "bbox": [
+              0,
+              0,
+              5590,
+              9660
+            ],
+            "terminals": [
+              {
+                "name": "B",
+                "rect": [
+                  1550,
+                  7420,
+                  2750,
+                  7700
+                ]
+              },
+              {
+                "name": "D",
+                "rect": [
+                  1550,
+                  1120,
+                  2750,
+                  1400
+                ]
+              },
+              {
+                "name": "G",
+                "rect": [
+                  1550,
+                  5320,
+                  2750,
+                  5600
+                ]
+              },
+              {
+                "name": "S",
+                "rect": [
+                  1980,
+                  1540,
+                  3180,
+                  1820
+                ]
+              }
+            ]
+          }
+        ],
+        "global_signals": []
+      }
+    ]
+  ],
+  {
+    "MILLER_OTA_422_0": {
+      "hpwl": 243.0,
+      "cost": 35.8109055284076,
+      "constraint_penalty": 0.0,
+      "area_norm": 0.09033060789193033,
+      "hpwl_norm": 0.07591852036990752,
+      "abstract_name": "MILLER_OTA_422",
+      "concrete_name": "MILLER_OTA_422_0"
+    }
+  }
+]

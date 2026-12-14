@@ -1,0 +1,3 @@
+#!/bin/bash
+# Place and route with OSIRIS. Called by code/realsim.py, which sets the variables.
+exec docker run --rm --platform linux/amd64 --network none --cpus 3 --memory 2g -v "$OSIRIS_ROOT:$OSIRIS_ROOT:ro" -v "$EXP_DIR:$EXP_DIR" -v "$AL_RUNS:$AL_RUNS" -w "$1" ubuntu:22.04 "$OSIRIS_ROOT/schematic2layout/schematic2layout" "$@"
