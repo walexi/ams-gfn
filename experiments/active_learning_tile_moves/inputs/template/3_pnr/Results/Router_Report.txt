@@ -1,0 +1,38 @@
+Node MILLER_OTA_422_0
+  Net OUT
+    Pin X_M5.D Find a path 1
+    Pin X_M6.D Find a path 1
+    Pin X_C0.MINUS Find a path 1
+  Net NET12
+    Pin X_R0.MINUS Find a path 1
+    Pin X_C0.PLUS Find a path 1
+  Net OUT1
+    Pin X_R0.PLUS Find a path 1
+    Pin X_M5.G Find a path 1
+    Pin X_M2.D Find a path 1
+    Pin X_M3.D Find a path 1
+  Net VBIAS
+    Pin X_M8.D Find a path 1
+    Pin X_M1.G Find a path 1
+    Pin X_M6.G Find a path 1
+    Pin X_M10.D Find a path 1
+  Net GND
+    Pin X_M1.S Find a path 1
+    Pin X_M6.S Find a path 1
+    Pin X_M10.S Find a path 1
+    Pin X_M2.B Find a path 1
+    Pin X_M0.B Find a path 1
+  Net NET10
+    Pin X_M3.G Find a path 1
+    Pin X_M4.D Find a path 1
+    Pin X_M0.D Find a path 1
+  Net VDD
+    Pin X_M8.S Find a path 1
+    Pin X_M5.S Find a path 1
+    Pin X_M3.S Find a path 1
+    Pin X_M4.S Find a path 1
+  Net NET11
+    Pin X_M1.D Find a path 1
+    Pin X_M2.S Find a path 1
+    Pin X_M0.S Find a path 1
+Node 

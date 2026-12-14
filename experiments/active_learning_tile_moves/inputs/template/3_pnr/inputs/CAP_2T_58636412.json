@@ -1,0 +1,122 @@
+{
+  "bbox": [
+    0,
+    0,
+    28380,
+    31500
+  ],
+  "globalRoutes": [],
+  "globalRouteGrid": [],
+  "terminals": [
+    {
+      "netName": null,
+      "layer": "CapMIMContact",
+      "rect": [
+        2500,
+        4080,
+        2700,
+        4280
+      ],
+      "netType": "drawing"
+    },
+    {
+      "netName": "Boundary",
+      "layer": "Boundary",
+      "rect": [
+        0,
+        0,
+        28380,
+        31500
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M3",
+      "netName": "PLUS",
+      "rect": [
+        1520,
+        3200,
+        1920,
+        27460
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "M4",
+      "netName": "PLUS",
+      "rect": [
+        2150,
+        3630,
+        26450,
+        27930
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M4",
+      "netName": "MINUS",
+      "rect": [
+        26000,
+        26260,
+        26450,
+        28780
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M4",
+      "netName": "MINUS",
+      "rect": [
+        1555,
+        28580,
+        26395,
+        29380
+      ],
+      "netType": "pin"
+    },
+    {
+      "layer": "V3",
+      "netName": "PLUS",
+      "rect": [
+        1618,
+        4080,
+        1818,
+        4280
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "M5",
+      "netName": "PLUS",
+      "rect": [
+        460,
+        4005,
+        2980,
+        4455
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "V4",
+      "netName": "PLUS",
+      "rect": [
+        1618,
+        4080,
+        1818,
+        4280
+      ],
+      "netType": "drawing"
+    },
+    {
+      "layer": "CapMIMLayer",
+      "netName": "PLUS",
+      "rect": [
+        2300,
+        3780,
+        26300,
+        27780
+      ],
+      "netType": "drawing"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+FROM ubuntu:22.04
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git build-essential m4 csh tcl-dev tk-dev libx11-dev libcairo2-dev python3 ca-certificates netgen-lvs && ln -s /usr/bin/python3 /usr/local/bin/python && (ln -s $(command -v netgen-lvs || echo /usr/lib/netgen/bin/netgen) /usr/local/bin/netgen; true)
+RUN git clone -q --depth 1 https://github.com/RTimothyEdwards/magic /m && cd /m && (./configure > /dev/null && make -j6 > mk.log 2>&1 || (tail -30 mk.log; false)) && make install > /dev/null

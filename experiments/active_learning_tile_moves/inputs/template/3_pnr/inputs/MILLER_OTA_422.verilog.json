@@ -1,0 +1,204 @@
+{
+  "modules": [
+    {
+      "name": "MILLER_OTA_422",
+      "parameters": [
+        "INM",
+        "INP",
+        "GND",
+        "VDD",
+        "OUT"
+      ],
+      "constraints": [],
+      "instances": [
+        {
+          "instance_name": "X_C0",
+          "fa_map": [
+            {
+              "formal": "MINUS",
+              "actual": "OUT"
+            },
+            {
+              "formal": "PLUS",
+              "actual": "NET12"
+            }
+          ],
+          "abstract_template_name": "CAP_2T_58636412"
+        },
+        {
+          "instance_name": "X_R0",
+          "fa_map": [
+            {
+              "formal": "MINUS",
+              "actual": "NET12"
+            },
+            {
+              "formal": "PLUS",
+              "actual": "OUT1"
+            }
+          ],
+          "abstract_template_name": "RES_2T_75266343"
+        },
+        {
+          "instance_name": "X_M10",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "VBIAS"
+            },
+            {
+              "formal": "S",
+              "actual": "GND"
+            }
+          ],
+          "abstract_template_name": "DCL_NMOS_S_41676751"
+        },
+        {
+          "instance_name": "X_M4",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "NET10"
+            },
+            {
+              "formal": "S",
+              "actual": "VDD"
+            }
+          ],
+          "abstract_template_name": "DCL_PMOS_S_63622806"
+        },
+        {
+          "instance_name": "X_M8",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "VBIAS"
+            },
+            {
+              "formal": "S",
+              "actual": "VDD"
+            }
+          ],
+          "abstract_template_name": "DCL_PMOS_S_49331811"
+        },
+        {
+          "instance_name": "X_M1",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "NET11"
+            },
+            {
+              "formal": "G",
+              "actual": "VBIAS"
+            },
+            {
+              "formal": "S",
+              "actual": "GND"
+            }
+          ],
+          "abstract_template_name": "NMOS_S_49149329"
+        },
+        {
+          "instance_name": "X_M6",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "OUT"
+            },
+            {
+              "formal": "G",
+              "actual": "VBIAS"
+            },
+            {
+              "formal": "S",
+              "actual": "GND"
+            }
+          ],
+          "abstract_template_name": "NMOS_S_65458187"
+        },
+        {
+          "instance_name": "X_M3",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "OUT1"
+            },
+            {
+              "formal": "G",
+              "actual": "NET10"
+            },
+            {
+              "formal": "S",
+              "actual": "VDD"
+            }
+          ],
+          "abstract_template_name": "PMOS_S_32193492"
+        },
+        {
+          "instance_name": "X_M5",
+          "fa_map": [
+            {
+              "formal": "D",
+              "actual": "OUT"
+            },
+            {
+              "formal": "G",
+              "actual": "OUT1"
+            },
+            {
+              "formal": "S",
+              "actual": "VDD"
+            }
+          ],
+          "abstract_template_name": "PMOS_S_55449779"
+        },
+        {
+          "instance_name": "X_M0",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "GND"
+            },
+            {
+              "formal": "D",
+              "actual": "NET10"
+            },
+            {
+              "formal": "G",
+              "actual": "INM"
+            },
+            {
+              "formal": "S",
+              "actual": "NET11"
+            }
+          ],
+          "abstract_template_name": "NMOS_4T_66841880"
+        },
+        {
+          "instance_name": "X_M2",
+          "fa_map": [
+            {
+              "formal": "B",
+              "actual": "GND"
+            },
+            {
+              "formal": "D",
+              "actual": "OUT1"
+            },
+            {
+              "formal": "G",
+              "actual": "INP"
+            },
+            {
+              "formal": "S",
+              "actual": "NET11"
+            }
+          ],
+          "abstract_template_name": "NMOS_4T_28296901"
+        }
+      ]
+    }
+  ],
+  "global_signals": []
+}
