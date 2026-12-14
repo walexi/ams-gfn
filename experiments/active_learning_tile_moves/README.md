@@ -5,18 +5,24 @@ Starting from the OSIRIS baseline layout, a sampler proposes small modifications
 simulated layouts gives the reward and picks which proposals to simulate.
 Random search, GFlowNet and PPO, 100 simulated layouts per run, seeds 0-2.
 
-- `code/al4.py`: the experiment. It uses the project's GFlowNet
+The code is in `src/ams_gfn/active_learning/` and runs with
+`scripts/run_active_learning.py`:
+
+- `loop.py`: the active learning loop. It uses the project's GFlowNet
   (`src/ams_gfn/gflownet/baseline_moves.py`, `PlacementPolicy`, `gflownet` library)
   and PPO on the same environment.
-- `code/realsim.py`, `code/sim.py`: move tiles, route, LVS, extract, simulate
-- `code/paths.py`: where OSIRIS, the PDK and the outputs are
-- `results/al4/`: logs and metrics per method, seed and round (`res4_<arm>_<seed>_r4.json`)
+- `simulator.py`, `spice.py`: move tiles, route, LVS, extract, simulate
+
+This folder records the experiment:
+
+- `results/al4/`: logs and metrics per method, seed and round (`res4_<method>_<seed>_r4.json`)
 - `results/real_al4.jsonl`: the layouts simulated in this run
 - `results/real.jsonl`: layouts simulated in earlier tests
 - `inputs/`: OSIRIS template, baseline simulation, Docker and simulation files
 
-Arms: `random`, or `gfn` / `ppo` followed by `_al` (most uncertain), `_lcb`
-(lower confidence bound) or `_rand` (random pick).
+Methods: `random`, or `gfn` / `ppo` followed by `_al` (most uncertain), `_lcb`
+(lower confidence bound) or `_rand` (random pick). In the result files, the
+method is the `arm` field.
 
 Metrics: `best` and `mean_batch` are the mean log10 PEX over the 3 bands minus the
 baseline's, so negative is better. They only count layouts that pass LVS.
@@ -57,20 +63,23 @@ You need:
   `docker build -t osi-lvs -f Dockerfile.lvs .` then
   `docker build -t osi-sim -f Dockerfile.sim .`
   Another runtime (Podman, Apptainer on a cluster) works too, if you change the
-  `docker run` calls in `2_reroute_lvs.sh`, `realsim.py` and `sim.py`. The
+  `docker run` calls in `inputs/2_reroute_lvs.sh`, `inputs/schematic2layout_small`
+  and `src/ams_gfn/active_learning/simulator.py`. The
   container is only needed for layouts that are not already in
   `results/real*.jsonl`.
-- OSIRIS, in `~/Downloads/osiris`, or set `OSIRIS_ROOT`
-- the Sky130 PDK, in `pdk/` (not in git), or set `PDK_ROOT`. Put
+- OSIRIS, in `~/Downloads/osiris`, or set `OSIRIS_ROOT` (or `--osiris`)
+- the Sky130 PDK, in `pdk/` (not in git), or set `PDK_ROOT` (or `--pdk`). Put
   `inputs/mid.lib.spice` in its `sky130A/libs.tech/ngspice/`.
 
-Then run every arm for one seed:
+Then run every method for one seed:
 
     sh experiments/active_learning_tile_moves/results/al4/launch.sh 0
 
-or a single arm, from `code/`:
+or a single method, from the repository root:
 
-    ../../../.venv/bin/python al4.py <seed> <arm> 4
+    uv run python scripts/run_active_learning.py <seed> <method> --radius 4 --ppo-entropy 0.3
+
+The results in `results/al4/` were run with `--ppo-entropy 0.3`.
 
 Layouts in `results/real.jsonl` and `results/real_al4.jsonl` are not simulated
 again. New results go to `work/` (not in git); each new layout takes about 6 MB there.
