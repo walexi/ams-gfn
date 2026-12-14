@@ -64,10 +64,6 @@ force-exclude = true
 [tool.ruff.lint]
 select = ["E", "F", "I", "D"]
 
-[tool.ruff.lint.per-file-ignores]
-# Experiment scripts: keep error checks (F), skip docstring and style rules.
-"experiments/**" = ["D", "E402", "E501", "E731", "E741"]
-
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
