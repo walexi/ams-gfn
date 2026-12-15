@@ -29,7 +29,7 @@ uv run python scripts/run_active_learning.py <seed> <method> --radius 4 --ppo-en
 
 with `<method>` in `random`, `gfn_lcb`, `gfn_al`, `gfn_rand`, `ppo_al`, `ppo_lcb`.
 
-- Date: 2026-12-11, on a laptop (Apple M3, macOS, CPU only, 2 PyTorch threads).
+- Hardware: Apple M3 laptop, CPU only, 2 PyTorch threads.
   Simulations ran in Docker (`osi-lvs`, `osi-sim`, and OSIRIS's
   `schematic2layout` in `ubuntu:22.04`).
 - Code: the runs were made before the code was committed. That code was
