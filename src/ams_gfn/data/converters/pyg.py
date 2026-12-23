@@ -83,8 +83,23 @@ class CircuitHeteroDataConverter:
         self,
         values: FeatureInput,
         circuit_stage: CircuitStage,
-        stage_indexes: list[int] | None = None,
+        stage_indexes: list[int] = [],
     ) -> tuple[list[list[float | int]], list[list[bool]]]:
+        """Mask missing feature values according to the policy and circuit stage.
+
+        The circuit stage indicates the amount of layout information available,
+        which affects which features should be considered missing.
+
+        Args:
+            values: Raw feature values to be masked.
+            circuit_stage: The current stage of the circuit.
+            stage_indexes: Indexes of features not relevant to the current stage
+                           and should be masked.
+
+        Returns:
+            A tuple containing the masked feature rows and the corresponding
+            boolean masks.
+        """
         rows = _normalize_feature_rows(values)
         rank_zero_log(
             logger,
@@ -94,7 +109,7 @@ class CircuitHeteroDataConverter:
             circuit_stage.value,
             self.missing_value_policy.value,
         )
-        if stage_indexes is not None:
+        if stage_indexes:
             for row in rows:
                 for index in stage_indexes:
                     if not 0 <= index < len(row):
@@ -102,10 +117,6 @@ class CircuitHeteroDataConverter:
                             f"stage_index={index} is outside a feature row of "
                             f"length {len(row)}"
                         )
-        elif rows and stage_indexes is None:
-            stage_indexes = list(range(len(rows[0])))
-        else:
-            stage_indexes = []
 
         masked_rows: list[list[float | int]] = []
         masks: list[list[bool]] = []
@@ -114,12 +125,15 @@ class CircuitHeteroDataConverter:
             mask_row: list[bool] = []
             for index, value in enumerate(row):
                 is_stage_missing = (
-                    circuit_stage is CircuitStage.PLACEMENT
-                    and stage_indexes is not None
-                    and index in stage_indexes
+                    circuit_stage is CircuitStage.NONE and index in stage_indexes
                 )
                 is_missing = value is None or is_stage_missing
-                if is_missing and self.missing_value_policy is MissingValuePolicy.ERROR:
+                # Consider the feature missing if it
+                # is None or not relevant to the current stage.
+                if (
+                    value is None
+                    and self.missing_value_policy is MissingValuePolicy.ERROR
+                ):
                     rank_zero_log(
                         logger,
                         logging.ERROR,
@@ -154,7 +168,7 @@ class CircuitHeteroDataConverter:
         data = HeteroData()
         data.name = circuit.name
 
-        # 1. Component nodes (13 features; indices 7..12 are routing/layout-only)
+        # 1. Component nodes (13 features; indices 5..12 are placement-only)
         comp_index_by_name: dict[str, int] = {}
         comp_rows: list[list[FeatureValue]] = []
         comp_device_types: list[int] = []
@@ -163,7 +177,13 @@ class CircuitHeteroDataConverter:
         for idx, comp in enumerate(circuit.components):
             comp_index_by_name[comp.name] = idx
             comp_device_types.append(int(comp.device_type))
-            comp_models.append(self.components_model_vocab.get(comp.model, 0))
+            # get the model index from the vocabulary,
+            # defaulting to the UNKNOWN model if not found
+            comp_models.append(
+                self.components_model_vocab.get(
+                    comp.model, self.components_model_vocab["unknown"]
+                )
+            )
 
             angle_rad = radians(comp.orientation.angle) if comp.orientation else None
             comp_rows.append(
@@ -173,6 +193,7 @@ class CircuitHeteroDataConverter:
                     comp.nf,
                     comp.m,
                     log1p(comp.value) if comp.value is not None else None,
+                    # Placement-only features start here
                     comp.x,
                     comp.y,
                     float(comp.orientation.x_reflection) if comp.orientation else None,
@@ -185,7 +206,7 @@ class CircuitHeteroDataConverter:
             )
 
         comp_x, comp_mask = self._mask_missing_values(
-            comp_rows, circuit.stage, stage_indexes=[]
+            comp_rows, circuit.stage, stage_indexes=list(range(5, 13))
         )
         data["component"].x = _feature_tensor(comp_x, num_features=13)
         data["component"].device_type = torch.tensor(
@@ -246,7 +267,9 @@ class CircuitHeteroDataConverter:
             pin_rows.append([conn.x, conn.y])
             terminal_ids.append(int(conn.terminal))
 
-        pin_attr, pin_mask = self._mask_missing_values(pin_rows, circuit.stage)
+        pin_attr, pin_mask = self._mask_missing_values(
+            pin_rows, circuit.stage, stage_indexes=list(range(2))
+        )
         pin_attr_tensor = _feature_tensor(pin_attr, num_features=2)
         term_id_tensor = torch.tensor(terminal_ids, dtype=torch.long)
 
@@ -292,7 +315,9 @@ class CircuitHeteroDataConverter:
                 near_dst.append(n_idx)
                 near_rows.append([log1p(dist) if dist is not None else None])
 
-        near_attr, near_mask = self._mask_missing_values(near_rows, circuit.stage)
+        near_attr, near_mask = self._mask_missing_values(
+            near_rows, circuit.stage, stage_indexes=list(range(1))
+        )
         data["component", "near", "component"].edge_index = _edge_index_tensor(
             [near_src, near_dst]
         )
