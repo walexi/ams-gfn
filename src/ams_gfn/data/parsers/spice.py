@@ -329,7 +329,7 @@ def parse_netlist(spice_path: Path) -> Circuit:
         components=tuple(components),
         nets=tuple(nets),
         pin_connections=tuple(pin_connections),
-        stage=CircuitStage.PLACEMENT,
+        stage=CircuitStage.NONE,
     )
     rank_zero_log(
         logger,
