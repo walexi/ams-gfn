@@ -16,6 +16,7 @@ resume_checkpoint_dir: ${oc.env:SCRATCH,/tmp}/ams_gfn/runs/hydra/train_model # S
 checkpoint_dir: ${hydra:runtime.output_dir}/checkpoints
 test: True
 validation_frequency: 1   # Validate every epoch
+log_model: $(logger.logger.log_model)
 
 early_stopping:
   enabled: True
