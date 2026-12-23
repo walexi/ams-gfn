@@ -8,7 +8,6 @@ from typing import Any, cast
 
 import lightning as L
 import torch
-import wandb
 from hydra.utils import instantiate
 from lightning.pytorch.loggers.csv_logs import CSVLogger
 from torch import nn
@@ -16,6 +15,7 @@ from torchmetrics import MetricCollection
 from tqdm import tqdm
 from wandb.integration.lightning.fabric import WandbLogger
 
+import wandb
 from ams_gfn.data import TargetScaler
 from ams_gfn.utils.logging import get_logger, rank_zero_log
 from ams_gfn.utils.wandb import log_wandb_artifacts, log_wandb_metrics
@@ -57,7 +57,7 @@ class Trainer:
         )
         self.hparams = hparams
         self.wandb_run = wandb_run
-        self.log_model = getattr(wandb_run, "_log_model", False)
+        self.log_model = self.hparams.get("log_model", True)
         self.global_step = 0
         self.current_epoch = 0
         self.should_stop = False
