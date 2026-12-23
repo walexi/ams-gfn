@@ -15,6 +15,7 @@ class CircuitStage(StrEnum):
 
     PLACEMENT = "placement"
     ROUTING = "routing"
+    NONE = "none"  # equivalent to pre-layout netlist (connectivity & component info)
 
 
 class MissingValuePolicy(StrEnum):
