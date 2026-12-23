@@ -138,4 +138,4 @@ class Circuit:
     components: tuple[Component, ...]
     nets: tuple[Net, ...]
     pin_connections: tuple[PinConnection, ...] = field(default_factory=tuple)
-    stage: CircuitStage = CircuitStage.ROUTING
+    stage: CircuitStage = CircuitStage.NONE
